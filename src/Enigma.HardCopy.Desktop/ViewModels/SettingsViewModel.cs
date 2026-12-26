@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -34,8 +35,6 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly IAppSettingsStore _store;
     private readonly IAboutDialogService _about;
 
-    private ThemeOption _selectedTheme;
-
     /// <summary>Initializes a new instance of the <see cref="SettingsViewModel"/> class.</summary>
     /// <param name="theme">Repaints the application when the choice changes.</param>
     /// <param name="store">Holds the choice between runs.</param>
@@ -56,7 +55,10 @@ public sealed class SettingsViewModel : ObservableObject
         // A page that throws while being built is a blank window, so a stored value outside the enum falls
         // back here as well — the store already guards its own file, this guards the contract.
         AppTheme stored = store.Load().Theme;
-        _selectedTheme = Enum.IsDefined(stored) ? ThemeOption.For(stored) : ThemeOption.Default;
+        SelectedTheme = Enum.IsDefined(stored) ? ThemeOption.For(stored) : ThemeOption.Default;
+
+        // Last: what was stored is already applied, and only a choice made from here on is worth a repaint and a write.
+        PropertyChanged += OnThemeChosen;
     }
 
     /// <summary>Gets the about row's description: the product's name and the version of the running build.</summary>
@@ -75,18 +77,25 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Gets or sets the variant the application is painted in.</summary>
     public ThemeOption SelectedTheme
     {
-        get => _selectedTheme;
+        get;
         set
         {
-            // A selector can hand back null while its items are being replaced, and re-selecting what is
-            // already selected is not a change: neither is worth a repaint or a write.
-            if (value is null || !SetProperty(ref _selectedTheme, value))
+            // A selector can hand back null while its items are being replaced. That is not a choice.
+            if (value is not null)
             {
-                return;
+                SetProperty(ref field, value);
             }
-
-            _theme.Apply(value.Theme);
-            _store.Save(new AppSettings { Theme = value.Theme });
         }
+    }
+
+    private void OnThemeChosen(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SelectedTheme))
+        {
+            return;
+        }
+
+        _theme.Apply(SelectedTheme.Theme);
+        _store.Save(new AppSettings { Theme = SelectedTheme.Theme });
     }
 }

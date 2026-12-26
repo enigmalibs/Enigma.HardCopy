@@ -70,7 +70,7 @@
 | CODE-REVIEW-81BE | [Low] Log levels that match the event        | DONE   | docs/plan/CODE-REVIEW-81BE.md |
 | CODE-REVIEW-957A | [Low] Information log trail                  | DONE   | docs/plan/CODE-REVIEW-957A.md |
 | CODE-REVIEW-977E | [Low] Tokens on UI-service interfaces        | DONE   | docs/plan/CODE-REVIEW-977E.md |
-| CODE-REVIEW-9DD5 | [Low] Field-based SelectedTheme              | TODO   | docs/plan/CODE-REVIEW-9DD5.md |
+| CODE-REVIEW-9DD5 | [Low] Field-based SelectedTheme              | DONE   | docs/plan/CODE-REVIEW-9DD5.md |
 | CODE-REVIEW-A133 | [Low] Batch the activity entries             | TODO   | docs/plan/CODE-REVIEW-A133.md |
 | CODE-REVIEW-CD3E | [Low] Bound the two growing caches           | TODO   | docs/plan/CODE-REVIEW-CD3E.md |
 | CODE-REVIEW-DAA0 | [Low] ei:Icon in content slots               | TODO   | docs/plan/CODE-REVIEW-DAA0.md |

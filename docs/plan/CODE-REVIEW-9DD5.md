@@ -1,6 +1,6 @@
 # CODE-REVIEW-9DD5 — [Low] Field-based SelectedTheme
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-9dd5-field-selected-theme`
 **Run:** review/2026-12-26-solution-review-fixes
