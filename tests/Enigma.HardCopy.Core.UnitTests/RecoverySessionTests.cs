@@ -135,7 +135,10 @@ public sealed class RecoverySessionTests
             session,
             RecoveryFixtures.Shuffled(backup.Codes));
 
-        Assert.All(results, result => Assert.True(result.IsAccepted, $"code {result.Index} was {result.Outcome}"));
+        Assert.All(
+            results,
+            result => Assert.True(result.IsAccepted, $"code {result.Index} was {result.Outcome}"),
+            throwIfEmpty: true);
         RecoveryStatus status = session.Status;
         Assert.True(status.IsComplete);
         Assert.Empty(status.MissingIndexes);
@@ -491,7 +494,7 @@ public sealed class RecoverySessionTests
             session,
             backup.Codes.Select(AsTypedByHand));
 
-        Assert.All(results, result => Assert.True(result.IsAccepted));
+        Assert.All(results, result => Assert.True(result.IsAccepted), throwIfEmpty: true);
         Assert.True(session.TryAssemble().HashVerified);
     }
 
@@ -770,7 +773,10 @@ public sealed class RecoverySessionTests
         AddCodeResult[] results = new AddCodeResult[offered.Length];
         Parallel.For(0, offered.Length, index => results[index] = session.AddCode(offered[index]));
 
-        Assert.All(results, result => Assert.True(result.IsHeld, $"code {result.Index} was {result.Outcome}"));
+        Assert.All(
+            results,
+            result => Assert.True(result.IsHeld, $"code {result.Index} was {result.Outcome}"),
+            throwIfEmpty: true);
         Assert.Equal(backup.Codes.Count, results.Count(result => result.IsAccepted));
         RecoveryStatus status = session.Status;
         Assert.True(status.IsComplete);

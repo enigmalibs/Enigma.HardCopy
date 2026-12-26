@@ -90,7 +90,8 @@ public sealed class QrRendererTests
 
         Assert.All(
             Representative(backup),
-            code => Assert.Equal(QrRenderer.GetVersionForLength(code.Length), QrRenderer.GetVersion(code)));
+            code => Assert.Equal(QrRenderer.GetVersionForLength(code.Length), QrRenderer.GetVersion(code)),
+            throwIfEmpty: true);
     }
 
     [Theory]

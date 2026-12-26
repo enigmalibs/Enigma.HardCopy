@@ -83,7 +83,7 @@ public sealed class BackupEncoderTests
         EncodedBackup backup = await EncodeAsync(Incompressible(10_000));
 
         Assert.Equal(FixedBackupIdGenerator.DefaultBackupId, backup.BackupId);
-        Assert.All(backup.Codes, code => Assert.Equal(backup.BackupId, ParseHeader(code).BackupId));
+        Assert.All(backup.Codes, code => Assert.Equal(backup.BackupId, ParseHeader(code).BackupId), throwIfEmpty: true);
     }
 
     // The invariant the whole payload encoding exists to protect: if a single character fell outside the QR
@@ -104,7 +104,8 @@ public sealed class BackupEncoderTests
         {
             Assert.All(code, character => Assert.True(
                 HardCopyFormat.AlphanumericCharset.Contains(character, StringComparison.Ordinal),
-                $"'{character}' is outside the QR alphanumeric charset."));
+                $"'{character}' is outside the QR alphanumeric charset."),
+                throwIfEmpty: true);
         }
     }
 
@@ -117,7 +118,7 @@ public sealed class BackupEncoderTests
         {
             Assert.True(HeaderCodec.TryParseCode(code, out CodeHeader header, out string? payload));
             Assert.Equal(header.Crc, Crc32.Compute(Base32.Decode(payload!)));
-        });
+        }, throwIfEmpty: true);
     }
 
     [Fact]

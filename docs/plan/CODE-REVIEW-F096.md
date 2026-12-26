@@ -1,6 +1,6 @@
 # CODE-REVIEW-F096 — [Low] Assert.All fails on empty
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-f096-assert-all-empty`
 **Run:** review/2026-12-26-solution-review-fixes

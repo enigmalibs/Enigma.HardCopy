@@ -40,7 +40,8 @@ public sealed class HeaderCodecTests
 
         Assert.All(code, character => Assert.True(
             HardCopyFormat.AlphanumericCharset.Contains(character, StringComparison.Ordinal),
-            $"'{character}' is outside the QR alphanumeric charset."));
+            $"'{character}' is outside the QR alphanumeric charset."),
+            throwIfEmpty: true);
     }
 
     [Theory]

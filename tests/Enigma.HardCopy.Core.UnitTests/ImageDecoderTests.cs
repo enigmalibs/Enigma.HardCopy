@@ -150,7 +150,7 @@ public sealed class ImageDecoderTests
     private static void AssertSameCodes(IReadOnlyList<string> expected, IReadOnlyList<string> actual)
     {
         Assert.Equal(expected.Count, actual.Count);
-        Assert.All(expected, code => Assert.Contains(code, actual));
+        Assert.All(expected, code => Assert.Contains(code, actual), throwIfEmpty: true);
     }
 
     private static IReadOnlyList<string> ReadCodes(byte[] image)
