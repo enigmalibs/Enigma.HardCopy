@@ -50,7 +50,7 @@
 | CODE-REVIEW-3159 | [Medium] One shared UI library               | DONE   | docs/plan/CODE-REVIEW-3159.md |
 | - PHASE01        | Library, save target and safety net          | DONE   | (in CODE-REVIEW-3159.md)      |
 | - PHASE02        | Notifications and confirmations              | DONE   | (in CODE-REVIEW-3159.md)      |
-| CODE-REVIEW-3206 | [Medium] Delete partial files on failure     | TODO   | docs/plan/CODE-REVIEW-3206.md |
+| CODE-REVIEW-3206 | [Medium] Delete partial files on failure     | DONE   | docs/plan/CODE-REVIEW-3206.md |
 | CODE-REVIEW-320C | [Medium] Last-resort handlers in Recover     | TODO   | docs/plan/CODE-REVIEW-320C.md |
 | CODE-REVIEW-3A19 | [Medium] Size limits on external input       | TODO   | docs/plan/CODE-REVIEW-3A19.md |
 | CODE-REVIEW-3B15 | [Medium] Undo a mistyped index or total      | TODO   | docs/plan/CODE-REVIEW-3B15.md |

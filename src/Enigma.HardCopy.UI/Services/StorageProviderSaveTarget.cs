@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,17 +35,48 @@ public sealed class StorageProviderSaveTarget : ISaveTarget
     {
         ArgumentNullException.ThrowIfNull(content);
 
-        await using Stream stream = await _file.OpenWriteAsync();
+        // Checked while whatever is at the destination is still whole: opening it for writing already empties it.
+        cancellationToken.ThrowIfCancellationRequested();
 
-        // Overwriting an existing file has to shorten it too. Whether a write stream opens truncated is not
-        // documented, and is up to the provider on a phone. A backup or a recovered key file left with a previous,
-        // longer file's tail glued to its end would be corrupt while still looking like a success.
-        if (stream.CanSeek)
+        Stream stream = await _file.OpenWriteAsync();
+        try
         {
-            stream.SetLength(0);
-        }
+            await using (stream)
+            {
+                // Overwriting an existing file has to shorten it too. Whether a write stream opens truncated is not
+                // documented, and is up to the provider on a phone. A backup or a recovered key file left with a
+                // previous, longer file's tail glued to its end would be corrupt while still looking like a success.
+                if (stream.CanSeek)
+                {
+                    stream.SetLength(0);
+                }
 
-        await stream.WriteAsync(content, cancellationToken);
-        await stream.FlushAsync(cancellationToken);
+                await stream.WriteAsync(content, cancellationToken);
+                await stream.FlushAsync(cancellationToken);
+            }
+        }
+        catch
+        {
+            // Half a backup or half a key under the name the user chose is worse than no file: later, nothing
+            // tells it from a good one. The stream is closed by now, which deleting needs on Windows.
+            await DeletePartialFileAsync();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Deletes what a failed write left behind. Never throws: the failure worth reporting is the write's.
+    /// </summary>
+    private async Task DeletePartialFileAsync()
+    {
+        try
+        {
+            await _file.DeleteAsync();
+        }
+        catch (Exception ex)
+        {
+            // A drive that was unplugged, a provider that went away. The type only: a message may name the file.
+            Trace.TraceWarning($"A partly written file could not be deleted: {ex.GetType().Name}.");
+        }
     }
 }

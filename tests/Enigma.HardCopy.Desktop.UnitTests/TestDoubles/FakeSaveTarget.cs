@@ -32,6 +32,9 @@ internal sealed class FakeSaveTarget : ISaveTarget
     /// <summary>Gets what was written, or <see langword="null"/> if nothing was.</summary>
     internal byte[]? Written { get; private set; }
 
+    /// <summary>Gets or sets what runs when the write starts, with the token it was given.</summary>
+    internal Action<CancellationToken>? Writing { get; set; }
+
     /// <summary>Creates a destination whose write fails.</summary>
     /// <param name="name">The destination's name.</param>
     /// <param name="failure">The exception the write throws.</param>
@@ -42,6 +45,8 @@ internal sealed class FakeSaveTarget : ISaveTarget
     public Task WriteAllBytesAsync(byte[] content, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
+
+        Writing?.Invoke(cancellationToken);
 
         if (_failure is not null)
         {

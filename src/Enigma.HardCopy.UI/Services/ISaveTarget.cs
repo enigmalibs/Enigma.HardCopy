@@ -26,6 +26,10 @@ public interface ISaveTarget
     /// <param name="content">The bytes to write.</param>
     /// <param name="cancellationToken">A token to cancel the write.</param>
     /// <returns>A task that completes when the bytes have been flushed.</returns>
+    /// <remarks>
+    /// All or nothing, as far as the platform allows: when the write fails or is cancelled part-way, what it left is
+    /// deleted before the exception reaches the caller. What was at the destination before is gone by then.
+    /// </remarks>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.IO.IOException">The destination could not be written.</exception>
     /// <exception cref="System.UnauthorizedAccessException">The destination refused the write.</exception>

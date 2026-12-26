@@ -262,6 +262,33 @@ public sealed class BackupViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    // From here on a cancel could only destroy the file being replaced, so none is offered and none gets through.
+    [Fact]
+    public async Task Generate_OnceItIsWriting_CanNoLongerBeCancelled()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        bool? couldCancel = null;
+        bool? tokenCouldCancel = null;
+        FakeSaveTarget target = new("out.pdf")
+        {
+            Writing = token =>
+            {
+                couldCancel = viewModel.CancelCommand.CanExecute(null);
+                tokenCouldCancel = token.CanBeCanceled;
+            },
+        };
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = target;
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        Assert.False(couldCancel);
+        Assert.False(tokenCouldCancel);
+        Assert.NotNull(target.Written);
+    }
+
     [Fact]
     public async Task Generate_WhenCancelled_SaysSo_AndWritesNothing()
     {

@@ -93,7 +93,7 @@ public sealed class BackupViewModel : ObservableObject
         ChooseFileCommand = new AsyncRelayCommand(OnChooseFileAsync, () => !IsBusy);
         ChooseOutputCommand = new AsyncRelayCommand(OnChooseOutputAsync, () => !IsBusy);
         GenerateCommand = new AsyncRelayCommand(OnGenerateAsync, CanGenerate);
-        CancelCommand = new RelayCommand(OnCancel, () => IsBusy);
+        CancelCommand = new RelayCommand(OnCancel, () => _generation is not null);
     }
 
     /// <summary>Gets the barcode-density options offered.</summary>
@@ -332,8 +332,14 @@ public sealed class BackupViewModel : ObservableObject
                 },
                 token);
 
+            // The point of no return, so Cancel goes away here. The PDF is in memory and writing it takes a moment:
+            // stopping half-way would save nobody any time, and would cost the file being replaced.
+            token.ThrowIfCancellationRequested();
+            _generation = null;
+            CancelCommand.NotifyCanExecuteChanged();
+
             ProgressText = Strings.BackupStageWriting;
-            await output.WriteAllBytesAsync(pdf, token);
+            await output.WriteAllBytesAsync(pdf, CancellationToken.None);
 
             Message = StatusMessage.Success(
                 Format(Strings.BackupSuccessFormat, output.Name, backup.Codes.Count, pageCount));

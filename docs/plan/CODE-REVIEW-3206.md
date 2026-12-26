@@ -1,6 +1,6 @@
 # CODE-REVIEW-3206 — [Medium] Delete partial files on failure
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-3206-delete-partial-files`
 **Run:** review/2026-12-26-solution-review-fixes
