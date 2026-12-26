@@ -1,6 +1,6 @@
 # FEATURE-1F24 — Release 1.6.0
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-26-release-1-6-0
@@ -25,7 +25,7 @@ of 2026-12-26. The spec also asks for the local git side of the release: the wor
 
 ## PHASE01 — Refresh the packages
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-1f24-phase01-refresh-packages`
 
 1. In `Directory.Packages.props`: QuestPDF 2026.9.1 → 2026.9.2, QRCoder 1.8.1 → 1.10.0, `xunit.v3` with its two parts
