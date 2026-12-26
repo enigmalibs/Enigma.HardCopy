@@ -550,17 +550,14 @@ public sealed class RecoverViewModelTests
     {
         FakeFileDialogService dialogs = new();
         NullLogger<RecoverViewModel> logger = NullLogger<RecoverViewModel>.Instance;
-        FakeProgressOverlay overlay = new();
-        FakeNotificationService notifications = new();
         FakeConfirmationService confirmations = new();
         RecoveredFileWriter writer = Writer(dialogs, confirmations);
+        PageInteraction interaction = new(new FakeProgressOverlay(), new FakeNotificationService(), confirmations);
 
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(null!, logger, overlay, notifications, confirmations, writer));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, null!, overlay, notifications, confirmations, writer));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, null!, notifications, confirmations, writer));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, overlay, null!, confirmations, writer));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, overlay, notifications, null!, writer));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, overlay, notifications, confirmations, null!));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(null!, logger, writer, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, null!, writer, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, null!, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, writer, null!));
     }
 
     private static (RecoverViewModel ViewModel, FakeFileDialogService Dialogs) Create()
@@ -570,10 +567,8 @@ public sealed class RecoverViewModelTests
         RecoverViewModel viewModel = new(
             dialogs,
             NullLogger<RecoverViewModel>.Instance,
-            new FakeProgressOverlay(),
-            new FakeNotificationService(),
-            confirmations,
-            Writer(dialogs, confirmations));
+            Writer(dialogs, confirmations),
+            new PageInteraction(new FakeProgressOverlay(), new FakeNotificationService(), confirmations));
 
         return (viewModel, dialogs);
     }

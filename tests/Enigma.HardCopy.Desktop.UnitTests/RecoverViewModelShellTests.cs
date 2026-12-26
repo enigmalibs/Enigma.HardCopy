@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.UI;
@@ -249,10 +250,8 @@ public sealed class RecoverViewModelShellTests
         RecoverViewModel viewModel = new(
             dialogs,
             NullLogger<RecoverViewModel>.Instance,
-            overlay,
-            notifications,
-            confirmations,
-            RecoverViewModelTests.Writer(dialogs, confirmations));
+            RecoverViewModelTests.Writer(dialogs, confirmations),
+            new PageInteraction(overlay, notifications, confirmations));
 
         return new Shell(viewModel, dialogs, overlay, notifications, confirmations);
     }

@@ -40,11 +40,12 @@ public static class ServiceCollectionExtensions
         /// </remarks>
         public void AddEnigmaHardCopyDesktop()
         {
-            // Core.
+            // Core, and the pair the backup page uses as one.
             services.AddSingleton(TimeProvider.System);
             services.AddSingleton<IBackupIdGenerator, RandomBackupIdGenerator>();
             services.AddSingleton<IBackupEncoder, BackupEncoder>();
             services.AddSingleton<IPdfComposer, PdfComposer>();
+            services.AddSingleton<IBackupPdfBuilder, BackupPdfBuilder>();
 
             // Shell and platform services. The dialog service is built by hand because its constructor is
             // internal, and the container's activator only considers public ones. It adapts the library's
@@ -59,13 +60,14 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(_ => RecoveryTexts.Wording);
             services.AddSingleton<RecoveredFileWriter>();
 
-            // The three shell seams the pages report through, and the About dialog. Each wraps one of the
+            // The three shell seams the pages report through, the one interface they see of them, and the About dialog. Each wraps one of the
             // library's host-backed services and is registered by implementation type rather than by factory,
             // which is what keeps the library's own service names — IOverlayService, IInfoBarService,
             // IContentDialogService — out of this file and its IFileDialogService unambiguous.
             services.AddSingleton<IProgressOverlay, ProgressOverlay>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IConfirmationService, ConfirmationService>();
+            services.AddSingleton<IPageInteraction, PageInteraction>();
             services.AddSingleton(_ => new DiscardQuestion
             {
                 Title = Strings.ConfirmStartOverTitle,

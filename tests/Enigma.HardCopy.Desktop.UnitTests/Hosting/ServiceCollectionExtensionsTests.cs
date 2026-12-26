@@ -15,6 +15,8 @@ using AppErrorReporter = Enigma.HardCopy.UI.Services.IUnhandledErrorReporter;
 using AppErrorSeam = Enigma.HardCopy.UI.Services.IErrorDialog;
 using AppFileDialogs = Enigma.HardCopy.Desktop.Services.IFileDialogService;
 using AppNotifications = Enigma.HardCopy.UI.Services.INotificationService;
+using AppPageInteraction = Enigma.HardCopy.Desktop.Services.IPageInteraction;
+using AppPdfBuilder = Enigma.HardCopy.Desktop.Services.IBackupPdfBuilder;
 using AppProgressOverlay = Enigma.HardCopy.Desktop.Services.IProgressOverlay;
 using AppTheming = Enigma.HardCopy.Desktop.Services.IThemeService;
 using DiscardQuestion = Enigma.HardCopy.UI.Services.DiscardQuestion;
@@ -104,6 +106,8 @@ public sealed class ServiceCollectionExtensionsTests
     [InlineData(typeof(IBackupIdGenerator), ServiceLifetime.Singleton)]
     [InlineData(typeof(IBackupEncoder), ServiceLifetime.Singleton)]
     [InlineData(typeof(IPdfComposer), ServiceLifetime.Singleton)]
+    [InlineData(typeof(AppPdfBuilder), ServiceLifetime.Singleton)]
+    [InlineData(typeof(AppPageInteraction), ServiceLifetime.Singleton)]
     [InlineData(typeof(AppFileDialogs), ServiceLifetime.Singleton)]
     [InlineData(typeof(AppProgressOverlay), ServiceLifetime.Singleton)]
     [InlineData(typeof(AppNotifications), ServiceLifetime.Singleton)]

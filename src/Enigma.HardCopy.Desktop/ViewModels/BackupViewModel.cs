@@ -30,12 +30,11 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 /// <para>
 /// Progress is reported by stage rather than by percentage. Core's encoder and composer are single calls with
 /// no progress callback, so a percentage would be invented; naming the stage is honest and is what makes the
-/// wait legible. The stage goes to the modal <see cref="IProgressOverlay"/> and the outcome to the
-/// <see cref="INotificationService"/>: <see cref="ProgressText"/> and <see cref="Message"/> are still this
-/// ViewModel's own state and still say exactly what they said before, they are simply also published.
+/// wait legible. <see cref="ProgressText"/> and <see cref="Message"/> are this ViewModel's own state;
+/// <see cref="IPageInteraction"/> also shows the one on the modal card and the other in the info bar.
 /// </para>
 /// <para>
-/// Every command handler runs on the UI thread and moves the CPU-bound work — encoding, composing — onto a
+/// Every command handler runs on the UI thread, and the CPU-bound work — hashing, encoding, composing — on a
 /// background task, so the state mutated after each <c>await</c> is still touched from the UI thread and needs
 /// no marshaling.
 /// </para>
@@ -51,46 +50,36 @@ public sealed class BackupViewModel : ObservableObject
 
     private const int BytesPerMegabyte = 1024 * 1024;
 
-    private readonly IBackupEncoder _encoder;
-    private readonly IPdfComposer _composer;
+    private readonly IBackupPdfBuilder _builder;
     private readonly IFileDialogService _dialogs;
     private readonly ILogger<BackupViewModel> _logger;
-    private readonly IProgressOverlay _overlay;
-    private readonly INotificationService _notifications;
+    private readonly IPageInteraction _interaction;
 
     private SourceFile? _source;
     private ISaveTarget? _output;
     private CancellationTokenSource? _cancellation;
 
     /// <summary>Initializes a new instance of the <see cref="BackupViewModel"/> class.</summary>
-    /// <param name="encoder">Turns the chosen file into code strings.</param>
-    /// <param name="composer">Turns those codes into the printable PDF.</param>
+    /// <param name="builder">Turns the chosen file into the printable PDF.</param>
     /// <param name="dialogs">Asks the user for the file and the destination.</param>
     /// <param name="logger">Records failures for diagnosis; the user sees the friendly message instead.</param>
-    /// <param name="overlay">Puts a long run behind a modal card carrying its stage.</param>
-    /// <param name="notifications">Carries each outcome to the window's info bar.</param>
+    /// <param name="interaction">Puts a long run behind the modal card, and each outcome in the info bar.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     public BackupViewModel(
-        IBackupEncoder encoder,
-        IPdfComposer composer,
+        IBackupPdfBuilder builder,
         IFileDialogService dialogs,
         ILogger<BackupViewModel> logger,
-        IProgressOverlay overlay,
-        INotificationService notifications)
+        IPageInteraction interaction)
     {
-        ArgumentNullException.ThrowIfNull(encoder);
-        ArgumentNullException.ThrowIfNull(composer);
+        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(logger);
-        ArgumentNullException.ThrowIfNull(overlay);
-        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(interaction);
 
-        _encoder = encoder;
-        _composer = composer;
+        _builder = builder;
         _dialogs = dialogs;
         _logger = logger;
-        _overlay = overlay;
-        _notifications = notifications;
+        _interaction = interaction;
 
         ChooseFileCommand = new AsyncRelayCommand(OnChooseFileAsync, () => !IsBusy);
         ChooseOutputCommand = new AsyncRelayCommand(OnChooseOutputAsync, () => !IsBusy);
@@ -190,8 +179,7 @@ public sealed class BackupViewModel : ObservableObject
 
     /// <summary>Gets the stage currently running, or <see langword="null"/> when nothing is.</summary>
     /// <remarks>
-    /// Setting it also writes the stage onto the overlay card. Clearing it does not: the card is about to be
-    /// taken down by the same <c>finally</c> that cleared this.
+    /// Setting it also writes the stage onto the overlay card. Clearing it does not: the card is gone by then.
     /// </remarks>
     public string? ProgressText
     {
@@ -200,7 +188,7 @@ public sealed class BackupViewModel : ObservableObject
         {
             if (SetProperty(ref field, value) && value is not null)
             {
-                _overlay.Update(value);
+                _interaction.ReportStage(value);
             }
         }
     }
@@ -221,7 +209,7 @@ public sealed class BackupViewModel : ObservableObject
 
                 if (value is not null)
                 {
-                    _notifications.Publish(value);
+                    _interaction.Publish(value);
                 }
             }
         }
@@ -252,15 +240,11 @@ public sealed class BackupViewModel : ObservableObject
             return;
         }
 
-        using CancellationTokenSource cancellation = new();
-        _cancellation = cancellation;
-        CancellationToken token = cancellation.Token;
+        await RunAsync(Strings.OverlayReadTitle, token => ReadAsync(file, token));
+    }
 
-        IsBusy = true;
-        Message = null;
-
-        // Raised before the stage is named: an Update that arrives before the card does is a no-op.
-        await _overlay.ShowAsync(Strings.OverlayReadTitle, CancelCommand);
+    private async Task ReadAsync(IPickedFile file, CancellationToken token)
+    {
         ProgressText = Strings.BackupStageReading;
         try
         {
@@ -287,13 +271,6 @@ public sealed class BackupViewModel : ObservableObject
             Message = StatusMessage.Error(
                 Format(Strings.BackupFileTooLargeFormat, InputLimits.MaxFileSizeInBytes / BytesPerMegabyte));
         }
-        finally
-        {
-            _cancellation = null;
-            IsBusy = false;
-            ProgressText = null;
-            await _overlay.HideAsync();
-        }
     }
 
     private async Task OnChooseOutputAsync()
@@ -314,40 +291,23 @@ public sealed class BackupViewModel : ObservableObject
 
     private async Task OnGenerateAsync()
     {
-        if (_source is not SourceFile source || _output is not ISaveTarget output)
+        if (_source is SourceFile source && _output is ISaveTarget output)
         {
-            return;
+            await RunAsync(Strings.OverlayGenerateTitle, token => GenerateAsync(source, output, token));
         }
+    }
 
-        using CancellationTokenSource cancellation = new();
-        _cancellation = cancellation;
-        CancellationToken token = cancellation.Token;
-
-        IsBusy = true;
-        Message = null;
-
-        await _overlay.ShowAsync(Strings.OverlayGenerateTitle, CancelCommand);
+    private async Task GenerateAsync(SourceFile source, ISaveTarget output, CancellationToken token)
+    {
         try
         {
-            ProgressText = Strings.BackupStageEncoding;
-            EncodeOptions encodeOptions = EncodeOptions.FromPreset(SelectedChunkSize.Preset);
-            EncodedBackup backup = await Task.Run(
-                async () =>
-                {
-                    using MemoryStream stream = new(source.Content, writable: false);
-
-                    return await _encoder.EncodeAsync(stream, source.Name, encodeOptions, token);
-                },
-                token);
-
-            ProgressText = Strings.BackupStageComposing;
-            (byte[] pdf, int pageCount) = await Task.Run(
-                () =>
-                {
-                    PageLayout layout = PageLayout.ForBackup(backup, PdfOptions.Default);
-
-                    return (_composer.Compose(backup, PdfOptions.Default, token), layout.PageCount);
-                },
+            BackupPdf pdf = await _builder.BuildAsync(
+                source.Content,
+                source.Name,
+                EncodeOptions.FromPreset(SelectedChunkSize.Preset),
+                stage => ProgressText = stage is BackupStage.Encoding
+                    ? Strings.BackupStageEncoding
+                    : Strings.BackupStageComposing,
                 token);
 
             // The point of no return, so Cancel goes away here. The PDF is in memory and writing it takes a moment:
@@ -357,10 +317,10 @@ public sealed class BackupViewModel : ObservableObject
             CancelCommand.NotifyCanExecuteChanged();
 
             ProgressText = Strings.BackupStageWriting;
-            await output.WriteAllBytesAsync(pdf, CancellationToken.None);
+            await output.WriteAllBytesAsync(pdf.Content, CancellationToken.None);
 
             Message = StatusMessage.Success(
-                Format(Strings.BackupSuccessFormat, output.Name, backup.Codes.Count, pageCount));
+                Format(Strings.BackupSuccessFormat, output.Name, pdf.CodeCount, pdf.PageCount));
         }
         catch (OperationCanceledException)
         {
@@ -385,12 +345,25 @@ public sealed class BackupViewModel : ObservableObject
             _logger.LogError(ex, "Producing the backup PDF failed.");
             Message = StatusMessage.Error(Format(Strings.BackupGenerateFailedFormat, ex.Message));
         }
+    }
+
+    /// <summary>Runs a cancellable operation behind the overlay card, with every other command disabled.</summary>
+    private async Task RunAsync(string title, Func<CancellationToken, Task> work)
+    {
+        using CancellationTokenSource cancellation = new();
+        _cancellation = cancellation;
+
+        IsBusy = true;
+        Message = null;
+        try
+        {
+            await _interaction.RunBehindCardAsync(title, () => work(cancellation.Token), CancelCommand);
+        }
         finally
         {
             _cancellation = null;
             IsBusy = false;
             ProgressText = null;
-            await _overlay.HideAsync();
         }
     }
 

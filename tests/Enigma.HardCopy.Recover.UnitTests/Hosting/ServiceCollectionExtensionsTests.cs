@@ -117,6 +117,7 @@ public sealed class ServiceCollectionExtensionsTests
     [InlineData(typeof(IRecoveredFileSaver))]
     [InlineData(typeof(INotificationService))]
     [InlineData(typeof(IConfirmationService))]
+    [InlineData(typeof(IUserInteraction))]
     public void AddEnigmaHardCopyRecover_RegistersTheSessionAndItsServices_AsSingletons(Type service)
     {
         ServiceCollection services = [];

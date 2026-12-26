@@ -50,8 +50,7 @@ public sealed class ScanSessionViewModel : ObservableObject
     private readonly ICameraScanner _scanner;
     private readonly IHapticFeedback _haptics;
     private readonly RecoveredFileWriter _writer;
-    private readonly INotificationService _notifications;
-    private readonly IConfirmationService _confirmations;
+    private readonly IUserInteraction _interaction;
     private readonly ILogger<ScanSessionViewModel> _logger;
 
     /// <summary>Every code text handled in this session, so that a code held in view is handled once.</summary>
@@ -61,30 +60,28 @@ public sealed class ScanSessionViewModel : ObservableObject
     /// <param name="scanner">The camera.</param>
     /// <param name="haptics">The tick in the user's hand for each code.</param>
     /// <param name="writer">Saves the recovered file, and asks first when it did not verify.</param>
-    /// <param name="notifications">Carries what the user must not miss to the info bar.</param>
-    /// <param name="confirmations">Asks before the codes read so far are thrown away.</param>
+    /// <param name="interaction">
+    /// Carries what the user must not miss to the info bar, and asks before the codes read so far are thrown away.
+    /// </param>
     /// <param name="logger">Records failures for diagnosis; never a code's text.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     public ScanSessionViewModel(
         ICameraScanner scanner,
         IHapticFeedback haptics,
         RecoveredFileWriter writer,
-        INotificationService notifications,
-        IConfirmationService confirmations,
+        IUserInteraction interaction,
         ILogger<ScanSessionViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(scanner);
         ArgumentNullException.ThrowIfNull(haptics);
         ArgumentNullException.ThrowIfNull(writer);
-        ArgumentNullException.ThrowIfNull(notifications);
-        ArgumentNullException.ThrowIfNull(confirmations);
+        ArgumentNullException.ThrowIfNull(interaction);
         ArgumentNullException.ThrowIfNull(logger);
 
         _scanner = scanner;
         _haptics = haptics;
         _writer = writer;
-        _notifications = notifications;
-        _confirmations = confirmations;
+        _interaction = interaction;
         _logger = logger;
 
         StartScanningCommand = new AsyncRelayCommand(OnStartScanningAsync, () => State is ScanState.Ready && !IsBusy);
@@ -376,7 +373,7 @@ public sealed class ScanSessionViewModel : ObservableObject
             }
             else
             {
-                _notifications.Publish(StatusMessage.Success(Strings.SessionComplete));
+                _interaction.Publish(StatusMessage.Success(Strings.SessionComplete));
             }
         }
     }
@@ -406,7 +403,7 @@ public sealed class ScanSessionViewModel : ObservableObject
                 break;
             default:
                 _haptics.Rejected();
-                _notifications.Publish(message);
+                _interaction.Publish(message);
                 break;
         }
     }
@@ -435,7 +432,7 @@ public sealed class ScanSessionViewModel : ObservableObject
             Progress.HoldUnverified(result);
         }
 
-        _notifications.Publish(OutcomeMessages.Describe(result));
+        _interaction.Publish(OutcomeMessages.Describe(result));
     }
 
     private async Task OnVerifyAsync()
@@ -455,7 +452,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         // for a later save, which is what keeps it from ever producing the file.
         StatusMessage verdict = OutcomeMessages.DescribeCheck(result);
         CheckVerdict = verdict;
-        _notifications.Publish(verdict);
+        _interaction.Publish(verdict);
     }
 
     private async Task OnSaveAnywayAsync()
@@ -472,7 +469,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         RecoveredFileSave save = await _writer.SaveAsync(result, RunBusyAsync);
         if (save.Message is not null)
         {
-            _notifications.Publish(save.Message);
+            _interaction.Publish(save.Message);
         }
 
         return save.IsSaved;
@@ -494,7 +491,7 @@ public sealed class ScanSessionViewModel : ObservableObject
     private async Task OnNewSessionAsync(CancellationToken cancellationToken)
     {
         // Only a session that holds something is worth guarding: confirming the loss of nothing is noise.
-        if (Progress.HasAnyCode && !await _confirmations.ConfirmDiscardAsync())
+        if (Progress.HasAnyCode && !await _interaction.ConfirmDiscardAsync())
         {
             return;
         }

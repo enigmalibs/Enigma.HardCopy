@@ -1,6 +1,6 @@
 # CODE-REVIEW-49CD — [Medium] Split the three ViewModels
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** CODE-REVIEW (2 phases)
 **Branch:** `review/code-review-49cd-phaseNN-<slug>` (one per phase)
 **Run:** review/2026-12-26-solution-review-fixes
@@ -50,7 +50,7 @@ Locations, at `174706b`; earlier items of the run may have moved them:
 
 ## PHASE02 — One interaction facade
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-49cd-phase02-interaction-facade`
 
 ### Steps

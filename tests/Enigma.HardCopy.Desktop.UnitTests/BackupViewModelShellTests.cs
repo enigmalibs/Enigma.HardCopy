@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.UI;
@@ -218,12 +219,12 @@ public sealed class BackupViewModelShellTests
         FakeProgressOverlay overlay = new();
         FakeNotificationService notifications = new();
         BackupViewModel viewModel = new(
-            new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
-            composer ?? new FakePdfComposer(),
+            new BackupPdfBuilder(
+                new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
+                composer ?? new FakePdfComposer()),
             dialogs,
             NullLogger<BackupViewModel>.Instance,
-            overlay,
-            notifications);
+            new PageInteraction(overlay, notifications, new FakeConfirmationService()));
 
         return new Shell(viewModel, dialogs, overlay, notifications);
     }

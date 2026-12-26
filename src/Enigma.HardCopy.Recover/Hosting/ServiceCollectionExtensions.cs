@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<RecoveredFileWriter>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IConfirmationService, ConfirmationService>();
+            services.AddSingleton<IUserInteraction, UserInteraction>();
             services.AddSingleton(_ => new DiscardQuestion
             {
                 Title = Strings.ConfirmNewSessionTitle,

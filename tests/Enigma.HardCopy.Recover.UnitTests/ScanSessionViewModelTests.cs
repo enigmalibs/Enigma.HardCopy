@@ -612,16 +612,14 @@ public sealed class ScanSessionViewModelTests
             null!,
             _haptics,
             Writer(),
-            _notifications,
-            _confirmations,
+            new UserInteraction(_notifications, _confirmations),
             NullLogger<ScanSessionViewModel>.Instance));
 
     private ScanSessionViewModel CreateSession() => new(
         _scanner,
         _haptics,
         Writer(),
-        _notifications,
-        _confirmations,
+        new UserInteraction(_notifications, _confirmations),
         NullLogger<ScanSessionViewModel>.Instance);
 
     /// <summary>The shared writer, in this application's words, over the test's own doubles.</summary>

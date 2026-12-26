@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.UI;
@@ -347,19 +348,15 @@ public sealed class BackupViewModelTests
     [Fact]
     public void Constructor_RejectsMissingDependencies()
     {
-        BackupEncoder encoder = new(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System);
-        FakePdfComposer composer = new();
+        BackupPdfBuilder builder = new(new BackupEncoder(new RandomBackupIdGenerator(), TimeProvider.System), new FakePdfComposer());
         FakeFileDialogService dialogs = new();
         NullLogger<BackupViewModel> logger = NullLogger<BackupViewModel>.Instance;
-        FakeProgressOverlay overlay = new();
-        FakeNotificationService notifications = new();
+        PageInteraction interaction = Interaction();
 
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(null!, composer, dialogs, logger, overlay, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, null!, dialogs, logger, overlay, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, composer, null!, logger, overlay, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, composer, dialogs, null!, overlay, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, composer, dialogs, logger, null!, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, composer, dialogs, logger, overlay, null!));
+        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(null!, dialogs, logger, interaction));
+        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(builder, null!, logger, interaction));
+        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(builder, dialogs, null!, interaction));
+        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(builder, dialogs, logger, null!));
     }
 
     private static (BackupViewModel ViewModel, FakeFileDialogService Dialogs, IPdfComposer Composer) Create(
@@ -369,15 +366,18 @@ public sealed class BackupViewModelTests
         FakeFileDialogService dialogs = new();
         IPdfComposer pdf = composer ?? new FakePdfComposer();
         BackupViewModel viewModel = new(
-            encoder ?? new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
-            pdf,
+            new BackupPdfBuilder(
+                encoder ?? new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
+                pdf),
             dialogs,
             NullLogger<BackupViewModel>.Instance,
-            new FakeProgressOverlay(),
-            new FakeNotificationService());
+            Interaction());
 
         return (viewModel, dialogs, pdf);
     }
+
+    private static PageInteraction Interaction()
+        => new(new FakeProgressOverlay(), new FakeNotificationService(), new FakeConfirmationService());
 
     /// <summary>An encoder that refuses every file, for a refusal too costly to provoke with a real one.</summary>
     private sealed class RefusingEncoder(Exception refusal) : IBackupEncoder

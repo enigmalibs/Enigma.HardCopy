@@ -56,10 +56,8 @@ public sealed class RecoverViewModel : ObservableObject
 
     private readonly IFileDialogService _dialogs;
     private readonly ILogger<RecoverViewModel> _logger;
-    private readonly IProgressOverlay _overlay;
-    private readonly INotificationService _notifications;
-    private readonly IConfirmationService _confirmations;
     private readonly RecoveredFileWriter _writer;
+    private readonly IPageInteraction _interaction;
 
     private CancellationTokenSource? _import;
     private int? _knownTotal;
@@ -67,32 +65,27 @@ public sealed class RecoverViewModel : ObservableObject
     /// <summary>Initializes a new instance of the <see cref="RecoverViewModel"/> class.</summary>
     /// <param name="dialogs">Asks the user for the images to import.</param>
     /// <param name="logger">Records failures for diagnosis; the user sees the friendly message instead.</param>
-    /// <param name="overlay">Puts a long run behind a modal card carrying its stage.</param>
-    /// <param name="notifications">Carries each outcome to the window's info bar.</param>
-    /// <param name="confirmations">Asks before the codes read so far are thrown away.</param>
     /// <param name="writer">Saves the recovered file, and asks first when it did not verify.</param>
+    /// <param name="interaction">
+    /// Puts a long run behind the modal card and each outcome in the info bar, and asks before the codes read so far are
+    /// thrown away.
+    /// </param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     public RecoverViewModel(
         IFileDialogService dialogs,
         ILogger<RecoverViewModel> logger,
-        IProgressOverlay overlay,
-        INotificationService notifications,
-        IConfirmationService confirmations,
-        RecoveredFileWriter writer)
+        RecoveredFileWriter writer,
+        IPageInteraction interaction)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(logger);
-        ArgumentNullException.ThrowIfNull(overlay);
-        ArgumentNullException.ThrowIfNull(notifications);
-        ArgumentNullException.ThrowIfNull(confirmations);
         ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(interaction);
 
         _dialogs = dialogs;
         _logger = logger;
-        _overlay = overlay;
-        _notifications = notifications;
-        _confirmations = confirmations;
         _writer = writer;
+        _interaction = interaction;
 
         ImportImagesCommand = new AsyncRelayCommand(OnImportImagesAsync, () => !IsBusy);
         ImportFilesCommand = new AsyncRelayCommand<IReadOnlyList<IPickedFile>>(OnImportFilesAsync, _ => !IsBusy);
@@ -165,8 +158,7 @@ public sealed class RecoverViewModel : ObservableObject
 
     /// <summary>Gets the stage currently running, or <see langword="null"/> when nothing is.</summary>
     /// <remarks>
-    /// Setting it also writes the stage onto the overlay card. Clearing it does not: the card is about to be
-    /// taken down by the same <c>finally</c> that cleared this.
+    /// Setting it also writes the stage onto the overlay card. Clearing it does not: the card is gone by then.
     /// </remarks>
     public string? ProgressText
     {
@@ -175,7 +167,7 @@ public sealed class RecoverViewModel : ObservableObject
         {
             if (SetProperty(ref field, value) && value is not null)
             {
-                _overlay.Update(value);
+                _interaction.ReportStage(value);
             }
         }
     }
@@ -197,7 +189,7 @@ public sealed class RecoverViewModel : ObservableObject
 
                 if (value is not null)
                 {
-                    _notifications.Publish(value);
+                    _interaction.Publish(value);
                 }
             }
         }
@@ -462,24 +454,26 @@ public sealed class RecoverViewModel : ObservableObject
         return save.IsSaved;
     }
 
-    /// <summary>
-    /// Runs a long operation behind the overlay card, and takes the card down however it ends.
-    /// </summary>
+    /// <summary>Runs a long operation behind the overlay card, with every other command disabled.</summary>
     private async Task RunAsync(string title, string stage, Func<Task> work, ICommand? cancel = null)
     {
         IsBusy = true;
         try
         {
-            // Raised before the stage is named: an Update that arrives before the card does is a no-op.
-            await _overlay.ShowAsync(title, cancel);
-            ProgressText = stage;
-            await work();
+            await _interaction.RunBehindCardAsync(
+                title,
+                () =>
+                {
+                    ProgressText = stage;
+
+                    return work();
+                },
+                cancel);
         }
         finally
         {
             IsBusy = false;
             ProgressText = null;
-            await _overlay.HideAsync();
         }
     }
 
@@ -487,7 +481,7 @@ public sealed class RecoverViewModel : ObservableObject
     {
         // Only a session that has actually read something is worth guarding: asking to confirm the discarding
         // of nothing is noise, and this button is the one a user reaches for between two recoveries.
-        if (Progress.HasAnyCode && !await _confirmations.ConfirmDiscardAsync())
+        if (Progress.HasAnyCode && !await _interaction.ConfirmDiscardAsync())
         {
             return;
         }
