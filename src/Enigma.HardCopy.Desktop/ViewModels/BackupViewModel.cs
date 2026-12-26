@@ -426,8 +426,8 @@ public sealed class BackupViewModel : ObservableObject
         catch (ArgumentException ex)
         {
             // A density and a page size that cannot be reconciled — reported where the estimate would go,
-            // rather than left to fail later at the point of generation.
-            _logger.LogError(ex, "Estimating the page count failed.");
+            // rather than left to fail later at the point of generation. A warning: the user picks another density.
+            _logger.LogWarning(ex, "Estimating the page count failed.");
             EstimateText = null;
             LargeInputWarning = Strings.BackupEstimateFailed;
         }

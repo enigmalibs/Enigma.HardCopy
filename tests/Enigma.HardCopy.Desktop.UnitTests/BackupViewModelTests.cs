@@ -13,6 +13,7 @@ using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI;
 using Enigma.HardCopy.UI.Resources;
 using Enigma.HardCopy.UI.Services;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -353,6 +354,26 @@ public sealed class BackupViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    // No density on offer fails the layout, so the test brings its own.
+    [Fact]
+    public async Task ADensityThatCannotBeLaidOut_IsAWarning_AndTheUserPicksAnother()
+    {
+        RecordingLogger<BackupViewModel> logger = new();
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(logger: logger);
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        viewModel.SelectedChunkSize = new ChunkSizeOption((ChunkSizePreset)1, "not on offer");
+
+        Assert.Equal(LogLevel.Warning, Assert.Single(logger.Entries).Level);
+        Assert.Null(viewModel.EstimateText);
+        Assert.Equal(Strings.BackupEstimateFailed, viewModel.LargeInputWarning);
+
+        viewModel.SelectedChunkSize = ChunkSizeOption.Default;
+        Assert.NotNull(viewModel.EstimateText);
+        Assert.Null(viewModel.LargeInputWarning);
+    }
+
     [Fact]
     public void Constructor_RejectsMissingDependencies()
     {
@@ -369,7 +390,8 @@ public sealed class BackupViewModelTests
 
     private static (BackupViewModel ViewModel, FakeFileDialogService Dialogs, IPdfComposer Composer) Create(
         IPdfComposer? composer = null,
-        IBackupEncoder? encoder = null)
+        IBackupEncoder? encoder = null,
+        ILogger<BackupViewModel>? logger = null)
     {
         FakeFileDialogService dialogs = new();
         IPdfComposer pdf = composer ?? new FakePdfComposer();
@@ -378,7 +400,7 @@ public sealed class BackupViewModelTests
                 encoder ?? new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
                 pdf),
             dialogs,
-            NullLogger<BackupViewModel>.Instance,
+            logger ?? NullLogger<BackupViewModel>.Instance,
             Interaction());
 
         return (viewModel, dialogs, pdf);

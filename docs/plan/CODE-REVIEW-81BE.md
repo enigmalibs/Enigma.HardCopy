@@ -1,6 +1,6 @@
 # CODE-REVIEW-81BE — [Low] Log levels that match the event
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-81be-log-levels`
 **Run:** review/2026-12-26-solution-review-fixes
