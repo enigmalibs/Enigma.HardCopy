@@ -346,6 +346,12 @@ public sealed class BackupViewModel : ObservableObject
             _logger.LogError(ex, "Writing the backup PDF failed.");
             Message = StatusMessage.Error(Format(Strings.BackupWriteFailedFormat, ex.Message));
         }
+        catch (BackupTooLargeException ex)
+        {
+            _logger.LogWarning(ex, "The chosen file needs more codes than one backup holds.");
+            Message = StatusMessage.Error(
+                Format(Strings.BackupTooLargeFormat, ex.ChunkCount, HardCopyFormat.MaxChunkCount));
+        }
         catch (Exception ex)
         {
             // A backup that cannot be produced must be reported, not swallowed and not allowed to take the
@@ -408,6 +414,15 @@ public sealed class BackupViewModel : ObservableObject
             LargeInputWarning = layout.PageCount >= LargeInputPageThreshold
                 ? Format(Strings.BackupLargeInputWarningFormat, layout.PageCount)
                 : null;
+        }
+        catch (BackupTooLargeException ex)
+        {
+            // Not a refusal yet: the estimate assumes the worst, and a file that compresses well may still fit.
+            EstimateText = null;
+            LargeInputWarning = Format(
+                Strings.BackupEstimateTooLargeFormat,
+                ex.ChunkCount,
+                HardCopyFormat.MaxChunkCount);
         }
         catch (ArgumentException ex)
         {

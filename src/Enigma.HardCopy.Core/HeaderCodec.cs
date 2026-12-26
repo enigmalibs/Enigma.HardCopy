@@ -100,10 +100,13 @@ public static class HeaderCodec
         if (counters.Length != 2
             || !TryParseCounter(counters[0], out int index)
             || !TryParseCounter(counters[1], out int total)
+            || total > HardCopyFormat.MaxChunkCount
             || index > total)
         {
             // Index 0 is the metadata block and 1..total the data chunks, so an index above the total can
-            // only mean the code was damaged — there is no code it could legitimately be.
+            // only mean the code was damaged — there is no code it could legitimately be. The same goes for a
+            // total no backup is ever written with, which is refused here so that nothing downstream has to
+            // wonder whether it can afford to believe it.
             return false;
         }
 
@@ -153,6 +156,7 @@ public static class HeaderCodec
 
         ArgumentOutOfRangeException.ThrowIfNegative(header.Index, nameof(header));
         ArgumentOutOfRangeException.ThrowIfNegative(header.Total, nameof(header));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(header.Total, HardCopyFormat.MaxChunkCount, nameof(header));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(header.Index, header.Total, nameof(header));
     }
 

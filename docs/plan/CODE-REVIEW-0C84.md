@@ -1,6 +1,6 @@
 # CODE-REVIEW-0C84 — [High] Cap the claimed chunk count
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-0c84-cap-chunk-count`
 **Run:** review/2026-12-26-solution-review-fixes

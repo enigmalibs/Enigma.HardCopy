@@ -278,10 +278,13 @@ public sealed class ScanSessionViewModel : ObservableObject
         : 0d;
 
     /// <summary>Gets a value indicating whether some data codes are known to be missing.</summary>
-    public bool HasMissing => _status.MissingIndexes.Count > 0;
+    public bool HasMissing => _status.MissingCount > 0;
 
     /// <summary>Gets the data codes still missing, as ranges, the longest lists summarised.</summary>
-    public string MissingText => IndexRanges.Format(_status.MissingIndexes, MaxListedMissingRanges);
+    public string MissingText => IndexRanges.Format(
+        _status.MissingIndexes,
+        MaxListedMissingRanges,
+        _status.MissingCount);
 
     /// <summary>
     /// Gets a value indicating whether a rebuilt-but-unverified file is waiting for the user to decide about it.

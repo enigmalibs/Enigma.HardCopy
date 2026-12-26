@@ -45,6 +45,21 @@ public sealed class IndexRangesTests
     public void Format_OfAVeryLongRun_StaysOneRange()
         => Assert.Equal("1–400", IndexRanges.Format(Enumerable.Range(1, 400).ToArray(), 1));
 
+    // A snapshot lists only the first missing indexes; the ones it leaves out are still counted.
+    [Theory]
+    [InlineData(8, "1, 3–5", 96)]
+    [InlineData(1, "1", 99)]
+    public void Format_OfAListCutShort_CountsWhatWasLeftOut(int maxRanges, string listed, int remaining)
+    {
+        string expected = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MissingOverflowFormat,
+            listed,
+            remaining);
+
+        Assert.Equal(expected, IndexRanges.Format([1, 3, 4, 5], maxRanges, totalCount: 100));
+    }
+
     [Fact]
     public void Format_NullIndexes_Throws()
         => Assert.Throws<ArgumentNullException>(() => IndexRanges.Format(null!, 8));

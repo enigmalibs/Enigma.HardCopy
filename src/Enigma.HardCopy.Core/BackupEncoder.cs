@@ -62,6 +62,10 @@ public sealed class BackupEncoder : IBackupEncoder
 
         string sha256Hex = Convert.ToHexStringLower(SHA256.HashData(original));
         (byte[] payload, bool isCompressed) = Pack(original);
+
+        // Counted before anything is formatted: a recovery refuses a larger total, so a backup that claimed one
+        // would be paper nobody can read back.
+        BackupTooLargeException.ThrowIfTooMany(Chunker.CountChunks(payload.Length, options.ChunkSizeInBytes));
         IReadOnlyList<ReadOnlyMemory<byte>> chunks = Chunker.Split(payload, options.ChunkSizeInBytes);
         string backupId = _backupIdGenerator.NewBackupId();
 

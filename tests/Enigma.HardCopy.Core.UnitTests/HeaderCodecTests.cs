@@ -64,6 +64,12 @@ public sealed class HeaderCodecTests
         => Assert.Throws<ArgumentOutOfRangeException>(
             () => HeaderCodec.FormatHeader(new CodeHeader("K7QA", index, total, 0u)));
 
+    // A total above the cap would be refused by every recovery, so printing one would be unrecoverable paper.
+    [Fact]
+    public void FormatHeader_ATotalAboveTheCap_Throws()
+        => Assert.Throws<ArgumentOutOfRangeException>(
+            () => HeaderCodec.FormatHeader(new CodeHeader("K7QA", 1, HardCopyFormat.MaxChunkCount + 1, 0u)));
+
     [Fact]
     public void FormatCode_EmptyPayload_Throws()
         => Assert.Throws<ArgumentException>(() => HeaderCodec.FormatCode(new CodeHeader("K7QA", 1, 1, 0u), string.Empty));
@@ -150,6 +156,23 @@ public sealed class HeaderCodecTests
         Assert.Equal(default, header);
         Assert.Null(payload);
     }
+
+    [Fact]
+    public void TryParseCode_ATotalAtTheCap_IsAccepted()
+    {
+        string code = HeaderCodec.FormatCode(new CodeHeader("K7QA", 1, HardCopyFormat.MaxChunkCount, 0u), "MY");
+
+        Assert.True(HeaderCodec.TryParseCode(code, out CodeHeader header, out _));
+        Assert.Equal(HardCopyFormat.MaxChunkCount, header.Total);
+    }
+
+    // The CRC-32 does not cover the header, so a total is only what a code claims.
+    [Theory]
+    [InlineData("EHC1:K7QA:1/100000:00000000:MY")]
+    [InlineData("EHC1:K7QA:1/2000000000:00000000:MY")]
+    [InlineData("EHC1:K7QA:0/2147483647:00000000:MY")]
+    public void TryParseCode_ATotalAboveTheCap_ReturnsFalse(string code)
+        => Assert.False(HeaderCodec.TryParseCode(code, out _, out _));
 
     [Fact]
     public void TryParseCode_AcceptsTheEmptyBackupWhereTheTotalIsZero()

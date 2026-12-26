@@ -437,6 +437,19 @@ public sealed class RecoverViewModelTests
     }
 
     [Fact]
+    public void MissingText_CountsEveryMissingCode_WhenTheSnapshotListsOnlyTheFirst()
+    {
+        byte[] payload = [1, 2, 3];
+        CodeHeader header = new(BackupFixtures.BackupId, 1, HardCopyFormat.MaxChunkCount, Crc32.Compute(payload));
+        (RecoverViewModel viewModel, _) = Create();
+
+        AddCodes(viewModel, [HeaderCodec.FormatCode(header, Base32.Encode(payload))]);
+
+        int unlisted = HardCopyFormat.MaxChunkCount - 1 - RecoverViewModel.MaxListedMissingIndexes;
+        Assert.Contains($"{unlisted} more", viewModel.MissingText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Constructor_RejectsMissingDependencies()
     {
         FakeFileDialogService dialogs = new();

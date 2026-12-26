@@ -45,7 +45,7 @@
 | FEATURE-C1D1     | Release 1.4.0                                | DONE   | docs/plan/FEATURE-C1D1.md     |
 | FEATURE-3642     | Icon set that fills the frame                | DONE   | docs/plan/FEATURE-3642.md     |
 | FEATURE-DA65     | Release 1.5.0                                | DONE   | docs/plan/FEATURE-DA65.md     |
-| CODE-REVIEW-0C84 | [High] Cap the claimed chunk count           | TODO   | docs/plan/CODE-REVIEW-0C84.md |
+| CODE-REVIEW-0C84 | [High] Cap the claimed chunk count           | DONE   | docs/plan/CODE-REVIEW-0C84.md |
 | CODE-REVIEW-2376 | [High] Contain camera & picker failures      | TODO   | docs/plan/CODE-REVIEW-2376.md |
 | CODE-REVIEW-3159 | [Medium] One shared UI library               | TODO   | docs/plan/CODE-REVIEW-3159.md |
 | - PHASE01        | Library, save target and safety net          | TODO   | (in CODE-REVIEW-3159.md)      |

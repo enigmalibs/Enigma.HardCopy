@@ -214,6 +214,53 @@ public sealed class BackupViewModelTests
     }
 
     [Fact]
+    public async Task AFileThatMayNeedMoreCodesThanABackupHolds_IsWarnedAbout_NotRefused()
+    {
+        int length = (HardCopyFormat.MaxChunkCount * (int)ChunkSizePreset.Small) + 1;
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        dialogs.FileToBackUp = new FakePickedFile("big.bin", new byte[length]);
+        dialogs.PdfDestination = new FakeSaveTarget("out.pdf");
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        viewModel.SelectedChunkSize = ChunkSizeOption.For(ChunkSizePreset.Small);
+
+        Assert.Null(viewModel.EstimateText);
+        Assert.Equal(
+            string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.BackupEstimateTooLargeFormat,
+                HardCopyFormat.MaxChunkCount + 1,
+                HardCopyFormat.MaxChunkCount),
+            viewModel.LargeInputWarning);
+        Assert.True(viewModel.GenerateCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Generate_WhenTheFileNeedsTooManyCodes_SaysHowManyABackupHolds()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(
+            encoder: new RefusingEncoder(new BackupTooLargeException(123_456)));
+        FakeSaveTarget target = new("out.pdf");
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = target;
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        Assert.Null(target.Written);
+        Assert.Equal(
+            StatusMessage.Error(string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.BackupTooLargeFormat,
+                123_456,
+                HardCopyFormat.MaxChunkCount)),
+            viewModel.Message);
+        Assert.False(viewModel.IsBusy);
+    }
+
+    [Fact]
     public async Task Generate_WhenCancelled_SaysSo_AndWritesNothing()
     {
         using ManualResetEventSlim composing = new();
@@ -266,12 +313,13 @@ public sealed class BackupViewModelTests
     }
 
     private static (BackupViewModel ViewModel, FakeFileDialogService Dialogs, IPdfComposer Composer) Create(
-        IPdfComposer? composer = null)
+        IPdfComposer? composer = null,
+        IBackupEncoder? encoder = null)
     {
         FakeFileDialogService dialogs = new();
         IPdfComposer pdf = composer ?? new FakePdfComposer();
         BackupViewModel viewModel = new(
-            new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
+            encoder ?? new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
             pdf,
             dialogs,
             NullLogger<BackupViewModel>.Instance,
@@ -279,5 +327,16 @@ public sealed class BackupViewModelTests
             new FakeNotificationService());
 
         return (viewModel, dialogs, pdf);
+    }
+
+    /// <summary>An encoder that refuses every file, for a refusal too costly to provoke with a real one.</summary>
+    private sealed class RefusingEncoder(Exception refusal) : IBackupEncoder
+    {
+        public Task<EncodedBackup> EncodeAsync(
+            Stream file,
+            string fileName,
+            EncodeOptions? options = null,
+            CancellationToken cancellationToken = default)
+            => Task.FromException<EncodedBackup>(refusal);
     }
 }

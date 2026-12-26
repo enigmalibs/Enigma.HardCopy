@@ -92,7 +92,37 @@ public sealed class RecoverySessionTests
         RecoveryStatus status = session.Status;
         Assert.Equal(2, status.ReceivedChunks);
         Assert.Equal(Enumerable.Range(2, total - 1).Where(index => index != 4), status.MissingIndexes);
+        Assert.Equal(total - 2, status.MissingCount);
         Assert.False(status.IsComplete);
+    }
+
+    // One code decides what the session believes the total is, so a snapshot must not cost what that code claims.
+    [Fact]
+    public void Status_WithTheLargestTotalACodeMayClaim_CountsEverythingAndListsOnlyTheFirst()
+    {
+        RecoverySession session = new();
+
+        AddCodeResult result = session.AddCode(
+            RecoveryFixtures.Code(RecoveryFixtures.ForeignBackupId, 2, HardCopyFormat.MaxChunkCount, [1, 2, 3]));
+
+        Assert.True(result.IsAccepted);
+        RecoveryStatus status = session.Status;
+        Assert.Equal(HardCopyFormat.MaxChunkCount - 1, status.MissingCount);
+        Assert.Equal(RecoveryStatus.MaxListedMissingIndexes, status.MissingIndexes.Count);
+        Assert.Equal([1, 3, 4], status.MissingIndexes.Take(3));
+    }
+
+    [Fact]
+    public void AddCode_WithAnAbsurdTotal_IsMalformedAndLeavesTheSessionOpen()
+    {
+        RecoverySession session = new();
+        string code = RecoveryFixtures.Code(RecoveryFixtures.ForeignBackupId, 1, 1, [1, 2, 3])
+            .Replace(":1/1:", ":1/2000000000:", StringComparison.Ordinal);
+
+        Assert.Equal(AddCodeResult.Malformed(), session.AddCode(code));
+
+        Assert.Null(session.Status.BackupId);
+        Assert.Equal(0, session.Status.MissingCount);
     }
 
     [Fact]

@@ -74,9 +74,9 @@ public sealed class RecoverySession
     /// which codes are still missing.
     /// </summary>
     /// <remarks>
-    /// Each read builds a fresh snapshot, and walks the received chunks to do it. That is a few hundred
-    /// comparisons for a backup of a few hundred kilobytes, and it keeps the returned value immune to
-    /// whatever arrives next — which is what makes it safe to hand straight to a UI.
+    /// Each read builds a fresh snapshot, and walks the indexes until it has listed enough missing ones to do
+    /// it. That is a few hundred comparisons for a backup of a few hundred kilobytes, and it keeps the returned
+    /// value immune to whatever arrives next — which is what makes it safe to hand straight to a UI.
     /// </remarks>
     public RecoveryStatus Status
     {
@@ -277,8 +277,9 @@ public sealed class RecoverySession
             return [];
         }
 
-        List<int> missing = new(total - _chunks.Count);
-        for (int index = 1; index <= total; index++)
+        // Not sized by the total: that is a number a code claimed, not one that was counted.
+        List<int> missing = [];
+        for (int index = 1; index <= total && missing.Count < RecoveryStatus.MaxListedMissingIndexes; index++)
         {
             if (!_chunks.ContainsKey(index))
             {

@@ -101,6 +101,9 @@ public static class Strings
     /// <summary>Formats the message shown when the layout cannot be computed at all.</summary>
     public static string BackupEstimateFailedFormat => Get(nameof(BackupEstimateFailedFormat));
 
+    /// <summary>Formats the warning shown when the file may need more codes than one backup holds.</summary>
+    public static string BackupEstimateTooLargeFormat => Get(nameof(BackupEstimateTooLargeFormat));
+
     /// <summary>The heading of the destination step.</summary>
     public static string BackupOutputHeader => Get(nameof(BackupOutputHeader));
 
@@ -145,6 +148,9 @@ public static class Strings
 
     /// <summary>Formats the message shown when encoding or composition fails.</summary>
     public static string BackupGenerateFailedFormat => Get(nameof(BackupGenerateFailedFormat));
+
+    /// <summary>Formats the message shown when the file needs more codes than one backup holds.</summary>
+    public static string BackupTooLargeFormat => Get(nameof(BackupTooLargeFormat));
 
     /// <summary>Formats the message shown when the PDF cannot be written.</summary>
     public static string BackupWriteFailedFormat => Get(nameof(BackupWriteFailedFormat));

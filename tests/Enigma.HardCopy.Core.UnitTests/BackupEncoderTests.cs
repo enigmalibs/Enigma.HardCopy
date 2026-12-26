@@ -25,6 +25,19 @@ public sealed class BackupEncoderTests
         Assert.Equal(expectedChunks + 1, backup.Codes.Count);
     }
 
+    // Every recovery refuses a total above the cap, so the backup is refused before a single code exists.
+    [Fact]
+    public async Task EncodeAsync_AFileThatNeedsTooManyChunks_IsRefusedWithTheCount()
+    {
+        const int chunkSize = EncodeOptions.MinChunkSizeInBytes;
+        byte[] content = Incompressible((HardCopyFormat.MaxChunkCount * chunkSize) + 1);
+
+        BackupTooLargeException refusal = await Assert.ThrowsAsync<BackupTooLargeException>(
+            () => EncodeAsync(content, options: new EncodeOptions { ChunkSizeInBytes = chunkSize }));
+
+        Assert.Equal(HardCopyFormat.MaxChunkCount + 1, refusal.ChunkCount);
+    }
+
     [Fact]
     public async Task EncodeAsync_MetadataCodeComesFirstAndCarriesTheDataChunkTotal()
     {

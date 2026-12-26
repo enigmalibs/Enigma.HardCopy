@@ -144,18 +144,17 @@ public sealed class RecoverViewModel : ObservableObject
                 return Strings.RecoverMissingNothingKnown;
             }
 
-            IReadOnlyList<int> missing = _status.MissingIndexes;
-            if (missing.Count == 0)
+            if (_status.MissingCount == 0)
             {
                 return Strings.RecoverMissingNone;
             }
 
-            int listed = Math.Min(missing.Count, MaxListedMissingIndexes);
-            string head = string.Join(", ", missing.Take(listed));
+            int listed = Math.Min(_status.MissingCount, MaxListedMissingIndexes);
+            string head = string.Join(", ", _status.MissingIndexes.Take(listed));
 
-            return listed == missing.Count
+            return listed == _status.MissingCount
                 ? head
-                : Format(Strings.RecoverMissingOverflowFormat, head, missing.Count - listed);
+                : Format(Strings.RecoverMissingOverflowFormat, head, _status.MissingCount - listed);
         }
     }
 

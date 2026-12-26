@@ -19,14 +19,19 @@ public static class IndexRanges
     /// <summary>Formats ascending, distinct indexes as ranges.</summary>
     /// <param name="ascending">The indexes, ascending and without duplicates.</param>
     /// <param name="maxRanges">How many ranges to write before summarising the rest as a count.</param>
+    /// <param name="totalCount">
+    /// How many indexes there are in all, when <paramref name="ascending"/> lists only the first of them; the
+    /// unlisted ones are counted with the rest.
+    /// </param>
     /// <returns>The text; empty when <paramref name="ascending"/> is.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="ascending"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxRanges"/> is not positive.</exception>
-    public static string Format(IReadOnlyList<int> ascending, int maxRanges)
+    public static string Format(IReadOnlyList<int> ascending, int maxRanges, int? totalCount = null)
     {
         ArgumentNullException.ThrowIfNull(ascending);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRanges);
 
+        int total = totalCount ?? ascending.Count;
         StringBuilder text = new();
         int ranges = 0;
         int index = 0;
@@ -42,9 +47,7 @@ public static class IndexRanges
 
             if (ranges == maxRanges)
             {
-                int remaining = ascending.Count - CountUpTo(ascending, first);
-
-                return string.Format(CultureInfo.CurrentCulture, Strings.MissingOverflowFormat, text, remaining);
+                return WithRest(text, total - CountUpTo(ascending, first));
             }
 
             if (ranges > 0)
@@ -67,8 +70,11 @@ public static class IndexRanges
             index++;
         }
 
-        return text.ToString();
+        return total > ascending.Count ? WithRest(text, total - ascending.Count) : text.ToString();
     }
+
+    private static string WithRest(StringBuilder listed, int remaining)
+        => string.Format(CultureInfo.CurrentCulture, Strings.MissingOverflowFormat, listed, remaining);
 
     /// <summary>How many of the indexes come before <paramref name="value"/>.</summary>
     private static int CountUpTo(IReadOnlyList<int> ascending, int value)
