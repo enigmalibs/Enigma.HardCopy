@@ -117,12 +117,6 @@ public static class Strings
     /// <summary>The metadata code is not in yet, and why it matters.</summary>
     public static string MetadataMissing => Get(nameof(MetadataMissing));
 
-    /// <summary>The listed ranges, followed by how many indexes were left out.</summary>
-    public static string MissingOverflowFormat => Get(nameof(MissingOverflowFormat));
-
-    /// <summary>A file size in bytes.</summary>
-    public static string FileSizeFormat => Get(nameof(FileSizeFormat));
-
     /// <summary>Stands in for a value that is not known.</summary>
     public static string UnknownValue => Get(nameof(UnknownValue));
 

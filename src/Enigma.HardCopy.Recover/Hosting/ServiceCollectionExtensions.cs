@@ -3,6 +3,7 @@ using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.ViewModels;
 using Enigma.HardCopy.Recover.Views;
+using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -40,6 +41,8 @@ public static class ServiceCollectionExtensions
             services.TryAddSingleton<IHapticFeedback, NoHapticFeedback>();
 
             services.AddSingleton<IRecoveredFileSaver, StorageProviderRecoveredFileSaver>();
+            services.AddSingleton(_ => RecoveryTexts.Wording);
+            services.AddSingleton<RecoveredFileWriter>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IConfirmationService, ConfirmationService>();
             services.AddSingleton(_ => new DiscardQuestion

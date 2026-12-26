@@ -1,11 +1,11 @@
 using System;
 using System.Globalization;
 using System.Linq;
-using Enigma.HardCopy.Recover.Resources;
-using Enigma.HardCopy.Recover.ViewModels;
+using Enigma.HardCopy.UI.Recovery;
+using Enigma.HardCopy.UI.Resources;
 using Xunit;
 
-namespace Enigma.HardCopy.Recover.UnitTests;
+namespace Enigma.HardCopy.UI.UnitTests.Recovery;
 
 /// <summary>
 /// The missing-index list as a person reads it off a phone: runs collapsed, the long tail counted.
@@ -31,7 +31,7 @@ public sealed class IndexRangesTests
     [Fact]
     public void Format_PastTheRangeLimit_CountsTheRest()
     {
-        string expected = string.Format(CultureInfo.CurrentCulture, Strings.MissingOverflowFormat, "1, 3", 4);
+        string expected = string.Format(CultureInfo.CurrentCulture, UiStrings.MissingOverflowFormat, "1, 3", 4);
 
         Assert.Equal(expected, IndexRanges.Format([1, 3, 5, 7, 8, 9], 2));
     }
@@ -53,7 +53,7 @@ public sealed class IndexRangesTests
     {
         string expected = string.Format(
             CultureInfo.CurrentCulture,
-            Strings.MissingOverflowFormat,
+            UiStrings.MissingOverflowFormat,
             listed,
             remaining);
 

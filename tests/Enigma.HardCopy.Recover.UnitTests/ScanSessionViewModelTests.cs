@@ -10,6 +10,8 @@ using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 using Enigma.HardCopy.Recover.ViewModels;
 using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Recovery;
+using Enigma.HardCopy.UI.Resources;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -39,12 +41,12 @@ public sealed class ScanSessionViewModelTests
         ScanSessionViewModel session = CreateSession();
 
         Assert.Equal(ScanState.Ready, session.State);
-        Assert.False(session.HasAnyCode);
+        Assert.False(session.Progress.HasAnyCode);
         Assert.True(session.ShowIntroduction);
         Assert.Equal(Strings.StartScanning, session.StartLabel);
-        Assert.Equal(Strings.CodesProgressUnknown, session.CodesText);
-        Assert.Equal(0d, session.ProgressPercent);
-        Assert.False(session.HasMissing);
+        Assert.Equal(Strings.CodesProgressUnknown, session.Progress.CodesText);
+        Assert.Equal(0d, session.Progress.ProgressPercent);
+        Assert.False(session.Progress.HasMissing);
         Assert.True(session.StartScanningCommand.CanExecute(null));
         Assert.False(session.SaveCommand.CanExecute(null));
         Assert.Equal(0, _scanner.StartCount);
@@ -100,14 +102,14 @@ public sealed class ScanSessionViewModelTests
         ScanSessionViewModel session = await ScanningSessionAsync();
         _scanner.Show(backup.Codes[0], backup.Codes[1]);
         session.StopScanningCommand.Execute(null);
-        string received = session.CodesText;
+        string received = session.Progress.CodesText;
         _scanner.StartFailure = new InvalidOperationException("the camera service died");
 
         await session.StartScanningCommand.ExecuteAsync(null);
 
         Assert.Equal(ScanState.Ready, session.State);
         Assert.Equal(Strings.CameraUnavailable, session.CameraProblem);
-        Assert.Equal(received, session.CodesText);
+        Assert.Equal(received, session.Progress.CodesText);
         Assert.True(session.StartScanningCommand.CanExecute(null));
 
         _scanner.StartFailure = null;
@@ -169,8 +171,8 @@ public sealed class ScanSessionViewModelTests
         Assert.Equal(1, _scanner.StopCount);
         Assert.Equal(backup.Codes.Count, _haptics.AcceptedCount);
         Assert.Equal(0, _haptics.RejectedCount);
-        Assert.Equal(100d, session.ProgressPercent);
-        Assert.False(session.HasMissing);
+        Assert.Equal(100d, session.Progress.ProgressPercent);
+        Assert.False(session.Progress.HasMissing);
         Assert.True(session.CanSave);
         Assert.True(session.SaveCommand.CanExecute(null));
         Assert.False(session.VerifyCommand.CanExecute(null));
@@ -188,23 +190,23 @@ public sealed class ScanSessionViewModelTests
 
         _scanner.Show(backup.Codes[2]);
 
-        Assert.True(session.HasAnyCode);
+        Assert.True(session.Progress.HasAnyCode);
         Assert.False(session.ShowIntroduction);
-        Assert.Equal(BackupFixtures.BackupId, session.BackupId);
-        Assert.Equal(Format(Strings.CodesProgressFormat, 1, total), session.CodesText);
+        Assert.Equal(BackupFixtures.BackupId, session.Progress.BackupId);
+        Assert.Equal(Format(Strings.CodesProgressFormat, 1, total), session.Progress.CodesText);
         Assert.Equal(Strings.MetadataMissing, session.MetadataText);
-        Assert.Null(session.FileName);
-        Assert.Equal(100d / (total + 1), session.ProgressPercent, precision: 6);
-        Assert.True(session.HasMissing);
-        Assert.Equal($"1, 3–{total}", session.MissingText);
+        Assert.Null(session.Progress.FileName);
+        Assert.Equal(100d / (total + 1), session.Progress.ProgressPercent, precision: 6);
+        Assert.True(session.Progress.HasMissing);
+        Assert.Equal($"1, 3–{total}", session.Progress.MissingText);
 
         _scanner.Show(backup.Codes[0]);
 
         Assert.Equal(Strings.MetadataReceived, session.MetadataText);
-        Assert.Equal(BackupFixtures.FileName, session.FileName);
-        Assert.Equal(backup.Metadata.Sha256Hex, session.ExpectedSha256);
-        Assert.Equal(Format(Strings.FileSizeFormat, backup.Metadata.OriginalSizeInBytes), session.FileSizeText);
-        Assert.Equal(200d / (total + 1), session.ProgressPercent, precision: 6);
+        Assert.Equal(BackupFixtures.FileName, session.Progress.FileName);
+        Assert.Equal(backup.Metadata.Sha256Hex, session.Progress.ExpectedSha256);
+        Assert.Equal(Format(UiStrings.FileSizeFormat, backup.Metadata.OriginalSizeInBytes), session.Progress.FileSizeText);
+        Assert.Equal(200d / (total + 1), session.Progress.ProgressPercent, precision: 6);
     }
 
     // The camera reports a code on every frame it is in view. Without the set of texts already handled, the haptics
@@ -234,7 +236,7 @@ public sealed class ScanSessionViewModelTests
             backupId: BackupFixtures.OtherBackupId);
         ScanSessionViewModel session = await ScanningSessionAsync();
         _scanner.Show(mine.Codes[1]);
-        string progressBefore = session.CodesText;
+        string progressBefore = session.Progress.CodesText;
 
         _scanner.Show(other.Codes[2]);
         _scanner.Show(other.Codes[2]);
@@ -245,8 +247,8 @@ public sealed class ScanSessionViewModelTests
         Assert.Contains(BackupFixtures.BackupId, warning.Text, StringComparison.Ordinal);
         Assert.Equal(warning, session.LastScan);
         Assert.Equal(1, _haptics.RejectedCount);
-        Assert.Equal(progressBefore, session.CodesText);
-        Assert.Equal(BackupFixtures.BackupId, session.BackupId);
+        Assert.Equal(progressBefore, session.Progress.CodesText);
+        Assert.Equal(BackupFixtures.BackupId, session.Progress.BackupId);
     }
 
     [Fact]
@@ -261,7 +263,7 @@ public sealed class ScanSessionViewModelTests
         Assert.True(error.IsError);
         Assert.Equal(Format(Strings.CodeBadCrcFormat, 1), error.Text);
         Assert.Equal(1, _haptics.RejectedCount);
-        Assert.False(session.HasAnyCode);
+        Assert.False(session.Progress.HasAnyCode);
     }
 
     [Fact]
@@ -274,7 +276,7 @@ public sealed class ScanSessionViewModelTests
 
         Assert.Equal(StatusMessage.Error(Strings.CodeMalformed), Assert.Single(_notifications.Published));
         Assert.Equal(1, _haptics.RejectedCount);
-        Assert.False(session.HasAnyCode);
+        Assert.False(session.Progress.HasAnyCode);
     }
 
     [Fact]
@@ -284,13 +286,13 @@ public sealed class ScanSessionViewModelTests
         ScanSessionViewModel session = CreateSession();
 
         _scanner.Show(backup.Codes[1]);
-        Assert.False(session.HasAnyCode);
+        Assert.False(session.Progress.HasAnyCode);
 
         await session.StartScanningCommand.ExecuteAsync(null);
         session.StopScanningCommand.Execute(null);
         _scanner.Show(backup.Codes[1]);
 
-        Assert.False(session.HasAnyCode);
+        Assert.False(session.Progress.HasAnyCode);
         Assert.Equal(0, _haptics.AcceptedCount);
     }
 
@@ -305,7 +307,7 @@ public sealed class ScanSessionViewModelTests
 
         Assert.Equal(ScanState.Ready, session.State);
         Assert.False(_scanner.IsRunning);
-        Assert.True(session.HasAnyCode);
+        Assert.True(session.Progress.HasAnyCode);
         Assert.Equal(Strings.ResumeScanning, session.StartLabel);
         Assert.False(session.ShowIntroduction);
     }
@@ -323,7 +325,7 @@ public sealed class ScanSessionViewModelTests
         StatusMessage saved = _notifications.Published[^1];
         Assert.True(saved.IsSuccess);
         Assert.Equal(Format(Strings.SavedFormat, _saver.Destination.Name), saved.Text);
-        Assert.False(session.CanSaveAnyway);
+        Assert.False(session.Progress.HasUnverified);
     }
 
     [Fact]
@@ -367,7 +369,7 @@ public sealed class ScanSessionViewModelTests
         Assert.True(warning.IsWarning);
         Assert.Contains(backup.Metadata.Sha256Hex, warning.Text, StringComparison.Ordinal);
         Assert.Contains(WrongHash, warning.Text, StringComparison.Ordinal);
-        Assert.True(session.CanSaveAnyway);
+        Assert.True(session.Progress.HasUnverified);
         Assert.True(session.SaveAnywayCommand.CanExecute(null));
     }
 
@@ -383,7 +385,7 @@ public sealed class ScanSessionViewModelTests
         Assert.Equal(1, _confirmations.UnverifiedSaveAsked);
         Assert.Null(_saver.Destination!.Written);
         Assert.Empty(_saver.SuggestedNames);
-        Assert.True(session.CanSaveAnyway);
+        Assert.True(session.Progress.HasUnverified);
     }
 
     [Fact]
@@ -399,7 +401,7 @@ public sealed class ScanSessionViewModelTests
         Assert.Equal(backup.Metadata.Sha256Hex, _confirmations.LastActualSha256);
         Assert.Equal(MismatchedContent, _saver.Destination!.Written);
         Assert.True(_notifications.Published[^1].IsWarning);
-        Assert.False(session.CanSaveAnyway);
+        Assert.False(session.Progress.HasUnverified);
     }
 
     [Fact]
@@ -424,7 +426,7 @@ public sealed class ScanSessionViewModelTests
         await session.NewSessionCommand.ExecuteAsync(null);
 
         Assert.Equal(1, _confirmations.NewSessionAsked);
-        Assert.True(session.HasAnyCode);
+        Assert.True(session.Progress.HasAnyCode);
         Assert.Equal(ScanState.Scanning, session.State);
     }
 
@@ -441,13 +443,13 @@ public sealed class ScanSessionViewModelTests
 
         await session.NewSessionCommand.ExecuteAsync(null);
 
-        Assert.False(session.HasAnyCode);
+        Assert.False(session.Progress.HasAnyCode);
         Assert.Null(session.LastScan);
         Assert.Equal(ScanState.Scanning, session.State);
 
         // The new session belongs to whichever backup is scanned first — and the old one's codes are new again.
         _scanner.Show(second.Codes[1]);
-        Assert.Equal(BackupFixtures.OtherBackupId, session.BackupId);
+        Assert.Equal(BackupFixtures.OtherBackupId, session.Progress.BackupId);
         _scanner.Show(first.Codes[1]);
         Assert.True(_notifications.Published[^1].IsWarning);
     }
@@ -464,8 +466,8 @@ public sealed class ScanSessionViewModelTests
         await session.SaveCommand.ExecuteAsync(null);
 
         Assert.Equal(ScanState.Complete, session.State);
-        Assert.Equal(100d, session.ProgressPercent);
-        Assert.Equal(Format(Strings.CodesProgressFormat, 0, 0), session.CodesText);
+        Assert.Equal(100d, session.Progress.ProgressPercent);
+        Assert.Equal(Format(Strings.CodesProgressFormat, 0, 0), session.Progress.CodesText);
         Assert.Equal(Array.Empty<byte>(), _saver.Destination!.Written);
     }
 
@@ -502,7 +504,7 @@ public sealed class ScanSessionViewModelTests
         Assert.Null(_saver.Destination!.Written);
         Assert.False(session.CanSave);
         Assert.False(session.SaveCommand.CanExecute(null));
-        Assert.False(session.CanSaveAnyway);
+        Assert.False(session.Progress.HasUnverified);
         Assert.False(session.IsBusy);
     }
 
@@ -520,7 +522,7 @@ public sealed class ScanSessionViewModelTests
         Assert.Contains(WrongHash, verdict.Text, StringComparison.Ordinal);
         Assert.Equal(verdict, Assert.Single(_notifications.Published));
         Assert.False(session.CanSave);
-        Assert.False(session.CanSaveAnyway);
+        Assert.False(session.Progress.HasUnverified);
         Assert.False(session.SaveAnywayCommand.CanExecute(null));
         Assert.Empty(_saver.SuggestedNames);
         Assert.Equal(0, _confirmations.UnverifiedSaveAsked);
@@ -599,7 +601,7 @@ public sealed class ScanSessionViewModelTests
 
         Assert.Equal(1, _confirmations.NewSessionAsked);
         Assert.False(session.HasCheckVerdict);
-        Assert.False(session.HasAnyCode);
+        Assert.False(session.Progress.HasAnyCode);
         Assert.Equal(SessionPurpose.Check, session.Purpose);
         Assert.Equal(ScanState.Scanning, session.State);
     }
@@ -609,7 +611,7 @@ public sealed class ScanSessionViewModelTests
         => Assert.Throws<ArgumentNullException>(() => new ScanSessionViewModel(
             null!,
             _haptics,
-            _saver,
+            Writer(),
             _notifications,
             _confirmations,
             NullLogger<ScanSessionViewModel>.Instance));
@@ -617,10 +619,14 @@ public sealed class ScanSessionViewModelTests
     private ScanSessionViewModel CreateSession() => new(
         _scanner,
         _haptics,
-        _saver,
+        Writer(),
         _notifications,
         _confirmations,
         NullLogger<ScanSessionViewModel>.Instance);
+
+    /// <summary>The shared writer, in this application's words, over the test's own doubles.</summary>
+    private RecoveredFileWriter Writer()
+        => new(_saver, _confirmations, RecoveryTexts.Wording, NullLogger<RecoveredFileWriter>.Instance);
 
     private async Task<ScanSessionViewModel> ScanningSessionAsync(SessionPurpose purpose = SessionPurpose.Recover)
     {

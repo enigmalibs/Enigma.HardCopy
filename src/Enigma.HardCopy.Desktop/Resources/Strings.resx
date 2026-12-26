@@ -280,10 +280,6 @@
   <data name="RecoverMissingNone" xml:space="preserve">
     <value>None</value>
   </data>
-  <data name="RecoverMissingOverflowFormat" xml:space="preserve">
-    <value>{0} … and {1} more</value>
-    <comment>{0} = the first missing indexes, comma separated. {1} = how many are not listed.</comment>
-  </data>
   <data name="RecoverCompleteHint" xml:space="preserve">
     <value>Every code is in. Rebuild the file to check it against the recorded hash.</value>
   </data>

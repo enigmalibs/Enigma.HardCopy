@@ -52,6 +52,14 @@ public static class UiStrings
     /// <summary>The label of the button that abandons an unverified save.</summary>
     public static string ConfirmUnverifiedSaveCancel => Get(nameof(ConfirmUnverifiedSaveCancel));
 
+    // ===== Recovery progress =====
+
+    /// <summary>The missing codes when they are too many to list.</summary>
+    public static string MissingOverflowFormat => Get(nameof(MissingOverflowFormat));
+
+    /// <summary>The size the backup recorded.</summary>
+    public static string FileSizeFormat => Get(nameof(FileSizeFormat));
+
     private static string Get(string key)
         => _resources.GetString(key, CultureInfo.CurrentUICulture)
            ?? throw new MissingManifestResourceException($"The string '{key}' is missing from UiStrings.resx.");

@@ -1,7 +1,6 @@
 using System.Threading.Tasks;
-using Enigma.HardCopy.UI.Services;
 
-namespace Enigma.HardCopy.Recover.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
 /// Asks the user where the recovered file goes.

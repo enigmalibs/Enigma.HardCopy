@@ -5,6 +5,7 @@ using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
+using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -49,8 +50,14 @@ public static class ServiceCollectionExtensions
             // internal, and the container's activator only considers public ones. It adapts the library's
             // picker service into the IPickedFile / ISaveTarget shapes the ViewModels are tested against.
             services.AddSingleton<MainWindow>();
-            services.AddSingleton<IFileDialogService>(provider =>
+            services.AddSingleton(provider =>
                 new StorageProviderFileDialogService(provider.GetRequiredService<LibraryFileDialogs>()));
+            services.AddSingleton<IFileDialogService>(
+                provider => provider.GetRequiredService<StorageProviderFileDialogService>());
+            services.AddSingleton<IRecoveredFileSaver>(
+                provider => provider.GetRequiredService<StorageProviderFileDialogService>());
+            services.AddSingleton(_ => RecoveryTexts.Wording);
+            services.AddSingleton<RecoveredFileWriter>();
 
             // The three shell seams the pages report through, and the About dialog. Each wraps one of the
             // library's host-backed services and is registered by implementation type rather than by factory,

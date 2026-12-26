@@ -18,6 +18,7 @@ using AppNotifications = Enigma.HardCopy.UI.Services.INotificationService;
 using AppProgressOverlay = Enigma.HardCopy.Desktop.Services.IProgressOverlay;
 using AppTheming = Enigma.HardCopy.Desktop.Services.IThemeService;
 using DiscardQuestion = Enigma.HardCopy.UI.Services.DiscardQuestion;
+using IRecoveredFileSaver = Enigma.HardCopy.UI.Services.IRecoveredFileSaver;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.Hosting;
 
@@ -155,6 +156,7 @@ public sealed class ServiceCollectionExtensionsTests
 
         AppFileDialogs dialogs = provider.GetRequiredService<AppFileDialogs>();
         Assert.NotSame(provider.GetRequiredService<IFileDialogService>(), dialogs);
+        Assert.Same(dialogs, provider.GetRequiredService<IRecoveredFileSaver>());
     }
 
     [Fact]

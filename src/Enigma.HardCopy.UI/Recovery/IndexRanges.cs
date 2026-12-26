@@ -2,16 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using Enigma.HardCopy.Recover.Resources;
+using Enigma.HardCopy.UI.Resources;
 
-namespace Enigma.HardCopy.Recover.ViewModels;
+namespace Enigma.HardCopy.UI.Recovery;
 
 /// <summary>
-/// Writes a list of code indexes the way a person reads one off a phone screen: <c>3, 5–8, 11</c>.
+/// Writes a list of code indexes the way a person reads one: <c>3, 5–8, 11</c>.
 /// </summary>
 /// <remarks>
-/// A phone's width holds a few dozen characters, and a backup missing a run of forty codes would otherwise list
-/// forty numbers. Runs collapse into ranges, and past a handful of ranges the rest is summarised as a count — a
+/// A backup missing a run of forty codes would otherwise list forty numbers, and a phone's width holds a dozen. Runs collapse into ranges, and past a handful of ranges the rest is summarised as a count — a
 /// user hunting for pages can act on the first few; the rest is noise until those are found.
 /// </remarks>
 public static class IndexRanges
@@ -74,7 +73,7 @@ public static class IndexRanges
     }
 
     private static string WithRest(StringBuilder listed, int remaining)
-        => string.Format(CultureInfo.CurrentCulture, Strings.MissingOverflowFormat, listed, remaining);
+        => string.Format(CultureInfo.CurrentCulture, UiStrings.MissingOverflowFormat, listed, remaining);
 
     /// <summary>How many of the indexes come before <paramref name="value"/>.</summary>
     private static int CountUpTo(IReadOnlyList<int> ascending, int value)

@@ -90,7 +90,7 @@
                 <TextBlock Text="{x:Static res:Strings.RecoverAssemble}" />
               </StackPanel>
             </Button>
-            <Button Command="{Binding SaveAnywayCommand}" IsVisible="{Binding CanSaveAnyway}">
+            <Button Command="{Binding SaveAnywayCommand}" IsVisible="{Binding Progress.HasUnverified}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <PathIcon Data="{ei:IconGeometry ShieldWarning}" Width="16" Height="16" />
                 <TextBlock Text="{x:Static res:Strings.RecoverSaveAnyway}" />
@@ -116,29 +116,29 @@
 
             <TextBlock Classes="hint"
                        Text="{x:Static res:Strings.RecoverNothingYet}"
-                       IsVisible="{Binding !HasAnyCode}" />
+                       IsVisible="{Binding !Progress.HasAnyCode}" />
 
-            <StackPanel Spacing="10" IsVisible="{Binding HasAnyCode}">
+            <StackPanel Spacing="10" IsVisible="{Binding Progress.HasAnyCode}">
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="field" Text="{x:Static res:Strings.RecoverBackupIdLabel}" />
-                <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="value mono" Text="{Binding BackupId}" />
+                <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="value mono" Text="{Binding Progress.BackupId}" />
 
                 <TextBlock Grid.Row="1" Grid.Column="0" Classes="field"
                            Text="{x:Static res:Strings.RecoverFileLabel}"
-                           IsVisible="{Binding HasMetadata}" />
+                           IsVisible="{Binding Progress.HasMetadata}" />
                 <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="value"
-                                     Text="{Binding FileName}"
-                                     IsVisible="{Binding HasMetadata}" />
+                                     Text="{Binding Progress.FileName}"
+                                     IsVisible="{Binding Progress.HasMetadata}" />
 
                 <TextBlock Grid.Row="2" Grid.Column="0" Classes="field"
                            Text="{x:Static res:Strings.RecoverExpectedSha256Label}"
-                           IsVisible="{Binding HasMetadata}" />
+                           IsVisible="{Binding Progress.HasMetadata}" />
                 <SelectableTextBlock Grid.Row="2" Grid.Column="1" Classes="value mono"
-                                     Text="{Binding ExpectedSha256}"
-                                     IsVisible="{Binding HasMetadata}" />
+                                     Text="{Binding Progress.ExpectedSha256}"
+                                     IsVisible="{Binding Progress.HasMetadata}" />
               </Grid>
 
-              <Border Classes="notice warning" IsVisible="{Binding !HasMetadata}">
+              <Border Classes="notice warning" IsVisible="{Binding !Progress.HasMetadata}">
                 <TextBlock Text="{x:Static res:Strings.RecoverMetadataMissing}" TextWrapping="Wrap" />
               </Border>
 
@@ -157,17 +157,17 @@
 
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="field" Text="{x:Static res:Strings.RecoverChunksLabel}" />
-                <TextBlock Grid.Row="0" Grid.Column="1" Classes="value" Text="{Binding CodesText}" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Classes="value" Text="{Binding Progress.CodesText}" />
 
                 <TextBlock Grid.Row="1" Grid.Column="0" Classes="field" Text="{x:Static res:Strings.RecoverMissingLabel}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding MissingText}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding Progress.MissingText}" TextWrapping="Wrap" />
               </Grid>
 
-              <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" />
+              <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress.ProgressPercent, Mode=OneWay}" />
 
               <TextBlock Classes="hint"
                          Text="{x:Static res:Strings.RecoverCompleteHint}"
-                         IsVisible="{Binding IsComplete}" />
+                         IsVisible="{Binding Progress.IsComplete}" />
             </StackPanel>
           </StackPanel>
         </Border>

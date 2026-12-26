@@ -1,17 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging;
 
@@ -23,32 +25,25 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Both input paths — imported images and typed text — feed <b>one</b> <see cref="RecoverySession"/>, which is
+/// Both input paths — imported images and typed text — feed <b>one</b> recovery (<see cref="Progress"/>), which is
 /// what makes a mixed recovery work: eleven codes off a photograph and the twelfth typed in by hand is the
 /// normal case when a symbol refuses to read.
 /// </para>
 /// <para>
 /// <b>A hash mismatch never saves silently.</b> The rebuilt bytes are held back, the two hashes are shown side
 /// by side, and only an explicit second action writes them — under a message that says they are not the file
-/// that was backed up. That refusal is the point of the whole application, so it is a state of this ViewModel
-/// rather than a detail of a dialog. Since the second action is still one click, it is now also guarded by a
-/// confirmation that names both hashes; the guard is asked <i>before</i> the destination picker, so declining
-/// costs nothing and leaves the offer exactly where it was.
+/// that was backed up. That refusal is the point of the whole application, so it is a state of the recovery rather
+/// than a detail of a dialog. Since the second action is still one click, it is also guarded by a confirmation that
+/// names both hashes — see <see cref="RecoveredFileWriter"/>. Declining leaves the offer exactly where it was.
 /// </para>
 /// <para>
-/// Command handlers run on the UI thread and push the CPU-bound work — barcode reading, decompression,
-/// hashing — onto background tasks. The state and the activity log are therefore only ever touched from the UI
+/// Command handlers run on the UI thread; the CPU-bound work — barcode reading, decompression, hashing — runs on
+/// background tasks. The state and the activity log are therefore only ever touched from the UI
 /// thread, and need no marshaling.
 /// </para>
 /// </remarks>
 public sealed class RecoverViewModel : ObservableObject
 {
-    /// <summary>
-    /// How many missing indexes are listed before the rest are summarised as a count. A user hunting for
-    /// missing pages can act on a dozen numbers; a list of four hundred is just noise.
-    /// </summary>
-    public const int MaxListedMissingIndexes = 12;
-
     /// <summary>
     /// How many activity entries are kept. Importing a large backup produces one line per code, and the
     /// interesting ones are the recent ones — the collection is trimmed from the far end rather than growing
@@ -64,49 +59,57 @@ public sealed class RecoverViewModel : ObservableObject
     private readonly IProgressOverlay _overlay;
     private readonly INotificationService _notifications;
     private readonly IConfirmationService _confirmations;
+    private readonly RecoveredFileWriter _writer;
 
-    private RecoverySession _session = new();
-    private RecoveryStatus _status;
-    private AssemblyResult? _unverified;
     private CancellationTokenSource? _import;
+    private int? _knownTotal;
 
     /// <summary>Initializes a new instance of the <see cref="RecoverViewModel"/> class.</summary>
-    /// <param name="dialogs">Asks the user for the images to import and where to write the recovered file.</param>
+    /// <param name="dialogs">Asks the user for the images to import.</param>
     /// <param name="logger">Records failures for diagnosis; the user sees the friendly message instead.</param>
     /// <param name="overlay">Puts a long run behind a modal card carrying its stage.</param>
     /// <param name="notifications">Carries each outcome to the window's info bar.</param>
-    /// <param name="confirmations">Asks before the two things a recovery cannot take back.</param>
+    /// <param name="confirmations">Asks before the codes read so far are thrown away.</param>
+    /// <param name="writer">Saves the recovered file, and asks first when it did not verify.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     public RecoverViewModel(
         IFileDialogService dialogs,
         ILogger<RecoverViewModel> logger,
         IProgressOverlay overlay,
         INotificationService notifications,
-        IConfirmationService confirmations)
+        IConfirmationService confirmations,
+        RecoveredFileWriter writer)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(overlay);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(confirmations);
+        ArgumentNullException.ThrowIfNull(writer);
 
         _dialogs = dialogs;
         _logger = logger;
         _overlay = overlay;
         _notifications = notifications;
         _confirmations = confirmations;
-        _status = _session.Status;
+        _writer = writer;
 
         ImportImagesCommand = new AsyncRelayCommand(OnImportImagesAsync, () => !IsBusy);
         ImportFilesCommand = new AsyncRelayCommand<IReadOnlyList<IPickedFile>>(OnImportFilesAsync, _ => !IsBusy);
         AddCodesCommand = new RelayCommand(OnAddCodes, CanAddCodes);
         AssembleCommand = new AsyncRelayCommand(OnAssembleAsync, CanAssemble);
-        SaveAnywayCommand = new AsyncRelayCommand(OnSaveAnywayAsync, () => !IsBusy && _unverified is not null);
+        SaveAnywayCommand = new AsyncRelayCommand(OnSaveAnywayAsync, () => !IsBusy && Progress.HasUnverified);
         StartOverCommand = new AsyncRelayCommand(OnStartOverAsync, () => !IsBusy);
         CancelCommand = new RelayCommand(OnCancel, () => _import is not null);
         UseNewCodeCommand = new RelayCommand(OnUseNewCode, () => !IsBusy && HasConflict);
         KeepFirstCodeCommand = new RelayCommand(OnKeepFirstCode, () => !IsBusy && HasConflict);
+
+        // The page owns the recovery, so the subscription goes when both do.
+        Progress.PropertyChanged += OnProgressChanged;
     }
+
+    /// <summary>Gets the recovery itself: what is in, what is missing, and a rebuilt file that did not verify.</summary>
+    public RecoveryProgress Progress { get; } = new(RecoveryTexts.Wording);
 
     /// <summary>Gets what has happened so far, newest first.</summary>
     public ObservableCollection<StatusMessage> Activity { get; } = [];
@@ -124,79 +127,20 @@ public sealed class RecoverViewModel : ObservableObject
         }
     }
 
-    /// <summary>Gets a value indicating whether any code has been accepted yet.</summary>
-    public bool HasAnyCode => _status.BackupId is not null;
-
-    /// <summary>Gets the backup ID the session adopted, or <see langword="null"/> while it has none.</summary>
-    public string? BackupId => _status.BackupId;
-
-    /// <summary>Gets a value indicating whether the metadata code has been read.</summary>
-    public bool HasMetadata => _status.HasMetadata;
-
-    /// <summary>Gets the name recorded in the backup, or <see langword="null"/> while it is unknown.</summary>
-    public string? FileName => _status.Metadata?.FileName;
-
-    /// <summary>Gets the hash recorded in the backup, or <see langword="null"/> while it is unknown.</summary>
-    public string? ExpectedSha256 => _status.Metadata?.Sha256Hex;
-
-    /// <summary>Gets how many data codes are in, against how many the backup is made of.</summary>
-    public string CodesText => _status.TotalChunks is int total
-        ? Format(Strings.RecoverChunksFormat, _status.ReceivedChunks, total)
-        : Strings.RecoverChunksUnknown;
-
-    /// <summary>Gets the data codes still missing, truncated to <see cref="MaxListedMissingIndexes"/>.</summary>
-    public string MissingText
-    {
-        get
-        {
-            if (_status.TotalChunks is null)
-            {
-                return Strings.RecoverMissingNothingKnown;
-            }
-
-            if (_status.MissingCount == 0)
-            {
-                return Strings.RecoverMissingNone;
-            }
-
-            int listed = Math.Min(_status.MissingCount, MaxListedMissingIndexes);
-            string head = string.Join(", ", _status.MissingIndexes.Take(listed));
-
-            return listed == _status.MissingCount
-                ? head
-                : Format(Strings.RecoverMissingOverflowFormat, head, _status.MissingCount - listed);
-        }
-    }
-
     /// <summary>Gets a value indicating whether two different codes claim the same number.</summary>
     /// <remarks>
     /// Only the user can settle it, by looking at the paper: the number of a code is not covered by its checksum, so both
     /// codes are intact and one of them says it is something it is not — a slip of the finger, usually.
     /// </remarks>
-    public bool HasConflict => _status.ConflictingIndexes.Count > 0;
+    public bool HasConflict => Progress.ConflictingIndex is not null;
 
     /// <summary>
     /// Gets the question the first open conflict asks, or <see langword="null"/> when there is none. The next one, if
     /// any, follows once it is answered.
     /// </summary>
-    public string? ConflictText => HasConflict
-        ? Format(Strings.RecoverConflictFormat, _status.ConflictingIndexes[0])
+    public string? ConflictText => Progress.ConflictingIndex is int index
+        ? Format(Strings.RecoverConflictFormat, index)
         : null;
-
-    /// <summary>Gets how far the recovery has got, from 0 to 100.</summary>
-    public double ProgressPercent => _status.TotalChunks is int total and > 0
-        ? Math.Min(_status.ReceivedChunks * 100d / total, 100d)
-        : 0d;
-
-    /// <summary>Gets a value indicating whether everything needed to rebuild the file is present.</summary>
-    public bool IsComplete => _status.IsComplete;
-
-    /// <summary>
-    /// Gets a value indicating whether a rebuilt-but-unverified file is waiting for the user to decide about
-    /// it. This is what puts the "save anyway" escape hatch on screen, and it is deliberately never set
-    /// without a message explaining what the bytes are.
-    /// </summary>
-    public bool CanSaveAnyway => _unverified is not null;
 
     /// <summary>Gets a value indicating whether a long operation is running.</summary>
     public bool IsBusy
@@ -328,7 +272,7 @@ public sealed class RecoverViewModel : ObservableObject
 
     private bool CanAddCodes() => !IsBusy && !string.IsNullOrWhiteSpace(ManualEntry);
 
-    private bool CanAssemble() => !IsBusy && IsComplete;
+    private bool CanAssemble() => !IsBusy && Progress.IsComplete;
 
     private async Task OnImportImagesAsync()
     {
@@ -349,22 +293,25 @@ public sealed class RecoverViewModel : ObservableObject
         using CancellationTokenSource cancellation = new();
         _import = cancellation;
 
-        DiscardUnverified();
-        IsBusy = true;
+        Progress.DiscardUnverified();
         Message = null;
 
-        // Raised before the stage is named: an Update that arrives before the card does is a no-op.
-        await _overlay.ShowAsync(Strings.OverlayImportTitle, CancelCommand);
-        ProgressText = Strings.RecoverStageImporting;
         int imported = 0;
         try
         {
-            foreach (IPickedFile image in images)
-            {
-                cancellation.Token.ThrowIfCancellationRequested();
-                await ImportOneAsync(image, cancellation.Token);
-                imported++;
-            }
+            await RunAsync(
+                Strings.OverlayImportTitle,
+                Strings.RecoverStageImporting,
+                async () =>
+                {
+                    foreach (IPickedFile image in images)
+                    {
+                        cancellation.Token.ThrowIfCancellationRequested();
+                        await ImportOneAsync(image, cancellation.Token);
+                        imported++;
+                    }
+                },
+                CancelCommand);
         }
         catch (OperationCanceledException)
         {
@@ -375,10 +322,8 @@ public sealed class RecoverViewModel : ObservableObject
         finally
         {
             _import = null;
-            IsBusy = false;
-            ProgressText = null;
-            RefreshStatus();
-            await _overlay.HideAsync();
+            CancelCommand.NotifyCanExecuteChanged();
+            Progress.Refresh();
         }
     }
 
@@ -389,17 +334,7 @@ public sealed class RecoverViewModel : ObservableObject
         try
         {
             byte[] bytes = await image.ReadAllBytesAsync(InputLimits.MaxImageFileSizeInBytes, cancellationToken);
-
-            // The token keeps the decode from starting. One that has started runs to its end — the barcode reader takes no
-            // token — and its codes count.
-            ImageScanResult scan = await Task.Run(
-                () =>
-                {
-                    using MemoryStream stream = new(bytes, writable: false);
-
-                    return _session.AddImage(stream);
-                },
-                cancellationToken);
+            ImageScanResult scan = await Progress.AddImageAsync(bytes, cancellationToken);
 
             Append(Summarize(image.Name, scan));
             foreach (AddCodeResult result in scan.Results)
@@ -436,74 +371,57 @@ public sealed class RecoverViewModel : ObservableObject
             return;
         }
 
-        DiscardUnverified();
+        Progress.DiscardUnverified();
         Message = null;
         foreach (string code in codes)
         {
-            Append(OutcomeMessages.Describe(_session.AddCode(code)));
+            Append(OutcomeMessages.Describe(Progress.AddCode(code)));
         }
 
         ManualEntry = null;
-        RefreshStatus();
+        Progress.Refresh();
     }
 
     private void OnUseNewCode()
     {
-        if (!HasConflict)
+        if (Progress.ConflictingIndex is int index)
         {
-            return;
+            Message = null;
+            Append(StatusMessage.Information(Format(Strings.RecoverConflictReplacedFormat, index)));
+            Progress.UseNewCode();
         }
-
-        int index = _status.ConflictingIndexes[0];
-        DiscardUnverified();
-        Message = null;
-        _session.ReplaceHeld(index);
-        Append(StatusMessage.Information(Format(Strings.RecoverConflictReplacedFormat, index)));
-        RefreshStatus();
     }
 
     private void OnKeepFirstCode()
     {
-        if (!HasConflict)
+        if (Progress.ConflictingIndex is int index)
         {
-            return;
+            Append(StatusMessage.Information(Format(Strings.RecoverConflictKeptFormat, index)));
+            Progress.KeepFirstCode();
         }
-
-        int index = _status.ConflictingIndexes[0];
-        _session.KeepHeld(index);
-        Append(StatusMessage.Information(Format(Strings.RecoverConflictKeptFormat, index)));
-        RefreshStatus();
     }
 
     private async Task OnAssembleAsync()
     {
-        IsBusy = true;
         Message = null;
 
-        await _overlay.ShowAsync(Strings.OverlayAssembleTitle);
-        ProgressText = Strings.RecoverStageAssembling;
+        AssemblyResult? assembled = null;
+        await RunAsync(
+            Strings.OverlayAssembleTitle,
+            Strings.RecoverStageAssembling,
+            async () => assembled = await Progress.AssembleAsync());
 
-        AssemblyResult result;
-        try
+        if (assembled is not { } result)
         {
-            result = await Task.Run(_session.TryAssemble);
+            return;
         }
-        finally
-        {
-            IsBusy = false;
-            ProgressText = null;
-            await _overlay.HideAsync();
-        }
-
-        // A verified file settles whatever conflict was still open.
-        RefreshStatus();
 
         StatusMessage described = OutcomeMessages.Describe(result);
         Append(described);
 
-        if (result is { Outcome: AssemblyOutcome.Verified, Content: byte[] content })
+        if (result.HashVerified)
         {
-            if (!await SaveAsync(content, result.Metadata?.FileName, verified: true) && Message is null)
+            if (!await SaveAsync(result) && Message is null)
             {
                 Message = described;
             }
@@ -513,7 +431,7 @@ public sealed class RecoverViewModel : ObservableObject
 
         if (result.Outcome is AssemblyOutcome.HashMismatch)
         {
-            SetUnverified(result);
+            Progress.HoldUnverified(result);
         }
 
         Message = described;
@@ -521,65 +439,41 @@ public sealed class RecoverViewModel : ObservableObject
 
     private async Task OnSaveAnywayAsync()
     {
-        if (_unverified is not { Content: byte[] content } result)
-        {
-            return;
-        }
-
-        // Asked before the destination picker, so declining costs the user nothing and leaves the offer
-        // standing. Only an explicit agreement gets past here — a dismissed dialog is a refusal.
-        bool agreed = await _confirmations.ConfirmUnverifiedSaveAsync(
-            result.Metadata?.Sha256Hex ?? string.Empty,
-            result.Sha256Hex ?? string.Empty);
-
-        if (!agreed)
-        {
-            return;
-        }
-
-        if (await SaveAsync(content, result.Metadata?.FileName, verified: false))
+        if (Progress.Unverified is { } unverified && await SaveAsync(unverified))
         {
             // The decision has been made and acted on; leaving the button there would only invite a second
             // copy of the same unverified bytes.
-            DiscardUnverified();
+            Progress.DiscardUnverified();
         }
     }
 
-    private async Task<bool> SaveAsync(byte[] content, string? suggestedFileName, bool verified)
+    private async Task<bool> SaveAsync(AssemblyResult result)
     {
-        ISaveTarget? target = await _dialogs.ChooseRecoveredFileDestinationAsync(
-            string.IsNullOrWhiteSpace(suggestedFileName) ? Strings.RecoverDefaultFileName : suggestedFileName);
+        RecoveredFileSave save = await _writer.SaveAsync(
+            result,
+            write => RunAsync(Strings.OverlaySaveTitle, Strings.RecoverStageWriting, write));
 
-        if (target is null)
+        if (save.Message is not null)
         {
-            return false;
+            Append(save.Message);
+            Message = save.Message;
         }
 
+        return save.IsSaved;
+    }
+
+    /// <summary>
+    /// Runs a long operation behind the overlay card, and takes the card down however it ends.
+    /// </summary>
+    private async Task RunAsync(string title, string stage, Func<Task> work, ICommand? cancel = null)
+    {
         IsBusy = true;
-        await _overlay.ShowAsync(Strings.OverlaySaveTitle);
-        ProgressText = Strings.RecoverStageWriting;
         try
         {
-            // No token: the file is in memory and written in a moment, and a cancel would only delete what it began.
-            await target.WriteAllBytesAsync(content, CancellationToken.None);
-
-            StatusMessage saved = verified
-                ? StatusMessage.Success(Format(Strings.RecoverSavedFormat, target.Name))
-                : StatusMessage.Warning(Format(Strings.RecoverSavedUnverifiedFormat, target.Name));
-
-            Append(saved);
-            Message = saved;
-
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            _logger.LogError(ex, "Writing the recovered file failed.");
-            StatusMessage failed = StatusMessage.Error(Format(Strings.RecoverWriteFailedFormat, ex.Message));
-            Append(failed);
-            Message = failed;
-
-            return false;
+            // Raised before the stage is named: an Update that arrives before the card does is a no-op.
+            await _overlay.ShowAsync(title, cancel);
+            ProgressText = stage;
+            await work();
         }
         finally
         {
@@ -593,21 +487,16 @@ public sealed class RecoverViewModel : ObservableObject
     {
         // Only a session that has actually read something is worth guarding: asking to confirm the discarding
         // of nothing is noise, and this button is the one a user reaches for between two recoveries.
-        if (HasAnyCode && !await _confirmations.ConfirmDiscardAsync())
+        if (Progress.HasAnyCode && !await _confirmations.ConfirmDiscardAsync())
         {
             return;
         }
 
-        _session = new RecoverySession();
-        _status = _session.Status;
-        _unverified = null;
+        // Emptied first: the log is about the recovery that is being thrown away.
         Activity.Clear();
         ManualEntry = null;
         Message = null;
-
-        OnPropertyChanged(nameof(CanSaveAnyway));
-        SaveAnywayCommand.NotifyCanExecuteChanged();
-        RefreshStatus();
+        Progress.Reset();
     }
 
     private static StatusMessage Summarize(string name, ImageScanResult scan)
@@ -636,57 +525,41 @@ public sealed class RecoverViewModel : ObservableObject
         }
     }
 
-    private void SetUnverified(AssemblyResult result)
+    private void OnProgressChanged(object? sender, PropertyChangedEventArgs e)
     {
-        _unverified = result;
-
-        OnPropertyChanged(nameof(CanSaveAnyway));
-        SaveAnywayCommand.NotifyCanExecuteChanged();
+        switch (e.PropertyName)
+        {
+            case nameof(RecoveryProgress.TotalChunks):
+                ReportNewTotal();
+                break;
+            case nameof(RecoveryProgress.IsComplete):
+                AssembleCommand.NotifyCanExecuteChanged();
+                break;
+            case nameof(RecoveryProgress.HasUnverified):
+                SaveAnywayCommand.NotifyCanExecuteChanged();
+                break;
+            case nameof(RecoveryProgress.ConflictingIndex):
+                OnPropertyChanged(nameof(HasConflict));
+                OnPropertyChanged(nameof(ConflictText));
+                UseNewCodeCommand.NotifyCanExecuteChanged();
+                KeepFirstCodeCommand.NotifyCanExecuteChanged();
+                break;
+        }
     }
 
     /// <summary>
-    /// Forgets a rebuilt-but-unverified file. Any new code invalidates the verdict that produced it, so the
-    /// escape hatch closes again rather than offering bytes that were rebuilt from a different set of codes.
+    /// Says so when most codes turn out to claim another total: codes that were in are missing again then, and
+    /// unexplained, that would look like the application losing them.
     /// </summary>
-    private void DiscardUnverified()
+    private void ReportNewTotal()
     {
-        if (_unverified is null)
-        {
-            return;
-        }
+        int? previous = _knownTotal;
+        _knownTotal = Progress.TotalChunks;
 
-        _unverified = null;
-
-        OnPropertyChanged(nameof(CanSaveAnyway));
-        SaveAnywayCommand.NotifyCanExecuteChanged();
-    }
-
-    private void RefreshStatus()
-    {
-        int? previousTotal = _status.TotalChunks;
-        _status = _session.Status;
-
-        // Codes that were in are missing again when most codes turn out to claim another total. Unexplained, that would
-        // look like the application losing them.
-        if (previousTotal is not null && _status.TotalChunks is int total && total != previousTotal)
+        if (previous is not null && _knownTotal is int total && total != previous)
         {
             Append(StatusMessage.Warning(Format(Strings.RecoverTotalChangedFormat, total)));
         }
-
-        OnPropertyChanged(nameof(HasAnyCode));
-        OnPropertyChanged(nameof(BackupId));
-        OnPropertyChanged(nameof(HasMetadata));
-        OnPropertyChanged(nameof(FileName));
-        OnPropertyChanged(nameof(ExpectedSha256));
-        OnPropertyChanged(nameof(CodesText));
-        OnPropertyChanged(nameof(MissingText));
-        OnPropertyChanged(nameof(ProgressPercent));
-        OnPropertyChanged(nameof(IsComplete));
-        OnPropertyChanged(nameof(HasConflict));
-        OnPropertyChanged(nameof(ConflictText));
-        AssembleCommand.NotifyCanExecuteChanged();
-        UseNewCodeCommand.NotifyCanExecuteChanged();
-        KeepFirstCodeCommand.NotifyCanExecuteChanged();
     }
 
     private static string Format(string format, params object?[] arguments)

@@ -39,7 +39,7 @@ Neither app behaves differently.
 ## Build/test evidence
 
 - Baseline: see `docs/done/CODE-REVIEW-0C84.md`.
-- 0 warnings, 0 errors, Android head included; **903 passed**, 0 failed: the same tests as before. Fix cycles used: 0.
+- 0 warnings, 0 errors, Android head included; **903 passed**, 0 failed: the same tests as before. Fix cycles used: 1.
 - A separate documentation build found no `cref` broken by the move.
 
 ## Documentation sweep

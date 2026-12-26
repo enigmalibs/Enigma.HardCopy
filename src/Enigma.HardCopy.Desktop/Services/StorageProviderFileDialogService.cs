@@ -9,8 +9,8 @@ using LibraryFileDialogs = Enigma.Avalonia.Desktop.Services.IFileDialogService;
 namespace Enigma.HardCopy.Desktop.Services;
 
 /// <summary>
-/// The <see cref="IFileDialogService"/> backed by the platform's own pickers, through the control library's
-/// picker service.
+/// The <see cref="IFileDialogService"/> and the <see cref="IRecoveredFileSaver"/>, backed by the platform's own
+/// pickers through the control library's picker service.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,7 +25,7 @@ namespace Enigma.HardCopy.Desktop.Services;
 /// picked file is read as a stream, and the drop handler on the recovery page adapts the very same handles.
 /// </para>
 /// </remarks>
-internal sealed class StorageProviderFileDialogService : IFileDialogService
+internal sealed class StorageProviderFileDialogService : IFileDialogService, IRecoveredFileSaver
 {
     private readonly LibraryFileDialogs _dialogs;
 
@@ -77,7 +77,7 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService
     }
 
     /// <inheritdoc/>
-    public async Task<ISaveTarget?> ChooseRecoveredFileDestinationAsync(string suggestedFileName)
+    public async Task<ISaveTarget?> ChooseDestinationAsync(string suggestedFileName)
     {
         IStorageFile? file = await _dialogs.ShowSaveFileDialogAsync(new FilePickerSaveOptions
         {

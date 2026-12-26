@@ -105,4 +105,12 @@
   <data name="ConfirmUnverifiedSaveCancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="MissingOverflowFormat" xml:space="preserve">
+    <value>{0} and {1} more</value>
+    <comment>{0} = the listed ranges of code numbers. {1} = how many codes are missing beyond them.</comment>
+  </data>
+  <data name="FileSizeFormat" xml:space="preserve">
+    <value>{0:N0} bytes</value>
+    <comment>{0} = the recorded file size in bytes.</comment>
+  </data>
 </root>

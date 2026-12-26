@@ -1,14 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- What the desktop application and the recovery app both show and save with: the message type, the save
-         target, the notification and confirmation services, the safety net. No view and no page logic, and no
-         platform backend, so it runs on Android and in a test runner alike. -->
+         target, the notification and confirmation services, the safety net, and a recovery's progress and save. No
+         view and no platform backend, so it runs on Android and in a test runner alike. -->
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors come from Directory.Build.props;
        package versions from Directory.Packages.props (Central Package Management). -->
   <ItemGroup>
     <PackageReference Include="Avalonia" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Enigma.Avalonia.Desktop" />
     <!-- The icons of the two questions. The three packages are listed for the reason the applications list them:
          to pin their versions rather than inherit them. -->
@@ -16,6 +17,9 @@
     <PackageReference Include="Enigma.Icons.Phosphor" />
     <PackageReference Include="Enigma.Icons.Avalonia" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Enigma.HardCopy.Core/Enigma.HardCopy.Core.csproj" />
   </ItemGroup>
   <!-- The safety net's process-wide hooks keep static state; the tests reset it through an internal seam. The
        desktop application's tests build the batches its error view shows; the recovery app's run the reporter

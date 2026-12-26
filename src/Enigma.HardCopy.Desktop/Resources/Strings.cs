@@ -229,9 +229,6 @@ public static class Strings
     /// <summary>Shown as the missing-code list once every code is in.</summary>
     public static string RecoverMissingNone => Get(nameof(RecoverMissingNone));
 
-    /// <summary>Formats a missing-code list too long to print in full.</summary>
-    public static string RecoverMissingOverflowFormat => Get(nameof(RecoverMissingOverflowFormat));
-
     /// <summary>Shown once every code needed to rebuild the file is present.</summary>
     public static string RecoverCompleteHint => Get(nameof(RecoverCompleteHint));
 

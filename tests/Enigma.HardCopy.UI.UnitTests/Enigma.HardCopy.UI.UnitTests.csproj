@@ -8,6 +8,8 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <!-- SkiaSharp's Linux native assets: a recovery reads images, and neither library ships a native runtime. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Enigma.HardCopy.UI/Enigma.HardCopy.UI.csproj" />

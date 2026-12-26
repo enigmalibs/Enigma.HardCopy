@@ -9,7 +9,7 @@ namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 /// Stands in for the platform's file dialogs. Each answer is set before the act, and a
 /// <see langword="null"/> or empty one models the user dismissing the dialog.
 /// </summary>
-internal sealed class FakeFileDialogService : IFileDialogService
+internal sealed class FakeFileDialogService : IFileDialogService, IRecoveredFileSaver
 {
     /// <summary>Gets or sets what the "choose the file to back up" dialog returns.</summary>
     internal IPickedFile? FileToBackUp { get; set; }
@@ -47,7 +47,7 @@ internal sealed class FakeFileDialogService : IFileDialogService
     }
 
     /// <inheritdoc/>
-    public Task<ISaveTarget?> ChooseRecoveredFileDestinationAsync(string suggestedFileName)
+    public Task<ISaveTarget?> ChooseDestinationAsync(string suggestedFileName)
     {
         SuggestedRecoveredName = suggestedFileName;
         RecoveredDestinationCalls++;

@@ -156,14 +156,6 @@
   <data name="MetadataMissing" xml:space="preserve">
     <value>Metadata code (index 0): not yet read — it names the file and holds its hash</value>
   </data>
-  <data name="MissingOverflowFormat" xml:space="preserve">
-    <value>{0} and {1} more</value>
-    <comment>{0} = the ranges listed, {1} = how many indexes are not listed.</comment>
-  </data>
-  <data name="FileSizeFormat" xml:space="preserve">
-    <value>{0:N0} bytes</value>
-    <comment>{0} = the file's size in bytes.</comment>
-  </data>
   <data name="UnknownValue" xml:space="preserve">
     <value>unknown</value>
   </data>

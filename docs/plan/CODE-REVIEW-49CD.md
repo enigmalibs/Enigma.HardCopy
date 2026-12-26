@@ -1,6 +1,6 @@
 # CODE-REVIEW-49CD — [Medium] Split the three ViewModels
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** CODE-REVIEW (2 phases)
 **Branch:** `review/code-review-49cd-phaseNN-<slug>` (one per phase)
 **Run:** review/2026-12-26-solution-review-fixes
@@ -33,7 +33,7 @@ Locations, at `174706b`; earlier items of the run may have moved them:
 
 ## PHASE01 — Shared recovery presentation
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-49cd-phase01-recovery-presentation`
 
 ### Steps
