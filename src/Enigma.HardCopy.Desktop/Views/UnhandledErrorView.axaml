@@ -7,12 +7,8 @@
              MinWidth="480">
 
   <!-- Enigma.GitClient's error view, at the same size and in the same style, so the Enigma apps fail
-       alike. Its monospace family and toolbar button live in GitClient's app-wide styles; here they are
-       the view's own, the only place this app uses them. -->
-
-  <UserControl.Resources>
-    <FontFamily x:Key="MonospaceFontFamily">Cascadia Mono, JetBrains Mono, DejaVu Sans Mono, Consolas, Menlo, monospace</FontFamily>
-  </UserControl.Resources>
+       alike. Its toolbar button lives in GitClient's app-wide styles; here it is the view's own, the only
+       place this app uses it. -->
 
   <UserControl.Styles>
     <Style Selector="TextBlock.dialogText">
@@ -72,14 +68,13 @@
               AutomationProperties.Name="{x:Static res:Strings.UnhandledErrorDetailsName}">
       <StackPanel Spacing="8">
         <TextBox x:Name="DetailsText"
+                 Classes="mono"
                  Text="{Binding Details, Mode=OneWay}"
                  IsReadOnly="True"
                  TextWrapping="NoWrap"
                  AcceptsReturn="True"
                  MaxHeight="220"
                  MaxWidth="560"
-                 FontSize="12"
-                 FontFamily="{DynamicResource MonospaceFontFamily}"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  AutomationProperties.Name="{x:Static res:Strings.UnhandledErrorDetailsTextName}" />

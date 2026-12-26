@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
@@ -12,6 +13,7 @@ using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
+using SkiaSharp;
 using Xunit;
 
 namespace Enigma.HardCopy.Recover.UnitTests.Views;
@@ -22,6 +24,27 @@ namespace Enigma.HardCopy.Recover.UnitTests.Views;
 public sealed class MainViewTests(HeadlessAvaloniaFixture<TestApp> ui)
 {
     private readonly FakeCameraScanner _scanner = new();
+
+    // Android has a family of this name. Where a test runs, there may be none.
+    [Fact]
+    public async Task AHash_IsDrawnInAFixedPitch()
+    {
+        Assert.SkipWhen(SKFontManager.Default.MatchFamily("monospace") is null, "This system has no family named monospace.");
+
+        await ui.RunAsync(async () =>
+        {
+            TextBlock narrow = new() { Text = "iiii", Classes = { "mono" } };
+            TextBlock wide = new() { Text = "WWWW", Classes = { "mono" } };
+            Window window = await new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children = { narrow, wide },
+            }.ShowAsync();
+
+            Assert.Equal(wide.Bounds.Width, narrow.Bounds.Width, tolerance: 0.5);
+            window.Close();
+        });
+    }
 
     [Fact]
     public async Task ThePage_FollowsTheScan()

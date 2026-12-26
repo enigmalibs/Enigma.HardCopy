@@ -29,6 +29,12 @@
              rather than be silently ignored. -->
         <ResourceInclude Source="avares://Enigma.HardCopy.Desktop/Views/ProgressOverlayCard.axaml" />
       </ResourceDictionary.MergedDictionaries>
+
+      <!-- What is read character by character — a hash, a code, a stack trace. The first two come with Windows,
+           Menlo with macOS, and the rest with one Linux distribution or another. No generic "monospace" at the end:
+           in a list, Avalonia takes a font only if its own name contains the name asked for, and that one is an
+           alias. -->
+      <FontFamily x:Key="MonospaceFontFamily">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, Adwaita Mono, Ubuntu Mono</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
 
@@ -84,16 +90,14 @@
       <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
 
-    <!-- A hash or a code is read character by character, so it is set in a fixed pitch with a fallback chain
-         rather than a single family that only exists on one of the two target platforms. -->
     <Style Selector=":is(TextBlock).mono">
-      <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,DejaVu Sans Mono,Liberation Mono,Menlo,monospace" />
+      <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
     </Style>
 
     <!-- :is(TextBox), not TextBox: the recovery page's code box is the library's MultiLineTextEditor, which
          derives from TextBox, and an exact-type selector would not reach it. -->
     <Style Selector=":is(TextBox).mono">
-      <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,DejaVu Sans Mono,Liberation Mono,Menlo,monospace" />
+      <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
       <Setter Property="FontSize" Value="12" />
     </Style>
 

@@ -15,6 +15,11 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://Enigma.Avalonia.Desktop/Themes/Fluent.axaml" />
       </ResourceDictionary.MergedDictionaries>
+
+      <!-- What is read character by character: a hash, a backup's ID. The family Android itself guarantees, and on
+           its own rather than at the end of a list: it is an alias, and in a list Avalonia takes a font only if its
+           own name contains the name asked for. -->
+      <FontFamily x:Key="MonospaceFontFamily">monospace</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
 
@@ -64,9 +69,8 @@
       <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
 
-    <!-- "monospace" ends the chain because it is the family Android itself guarantees. -->
     <Style Selector=":is(TextBlock).mono">
-      <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,DejaVu Sans Mono,Liberation Mono,Menlo,monospace" />
+      <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
     </Style>
 
     <Style Selector="Border.card">

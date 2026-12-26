@@ -125,7 +125,7 @@
               <TextBlock Classes="field" Text="{x:Static res:Strings.FileSizeLabel}" />
               <TextBlock Classes="value" Text="{Binding Progress.FileSizeText}" />
               <TextBlock Classes="field" Text="{x:Static res:Strings.ExpectedSha256Label}" />
-              <SelectableTextBlock Classes="value mono" TextWrapping="Wrap" FontSize="12" Text="{Binding Progress.ExpectedSha256}" />
+              <SelectableTextBlock Classes="value mono" Text="{Binding Progress.ExpectedSha256}" />
             </StackPanel>
           </StackPanel>
         </Border>

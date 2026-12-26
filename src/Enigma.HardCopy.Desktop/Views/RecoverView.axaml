@@ -76,7 +76,11 @@
                                            MinHeight="110"
                                            MaxHeight="220">
                 <editors:MultiLineTextEditor.ActionContent>
-                  <Button Command="{Binding AddCodesCommand}" Padding="8,4" FontSize="12">
+                  <!-- The font of every other button: this one sits inside the code box and would inherit its own. -->
+                  <Button Command="{Binding AddCodesCommand}"
+                          Padding="8,4"
+                          FontSize="12"
+                          FontFamily="{DynamicResource ContentControlThemeFontFamily}">
                     <StackPanel Classes="iconLabel">
                       <ei:Icon Kind="Keyboard" />
                       <TextBlock Text="{x:Static res:Strings.RecoverAddCodes}" />

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Layout;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
@@ -14,6 +16,7 @@ using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
 using Enigma.HardCopy.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
+using SkiaSharp;
 using Xunit;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.Views;
@@ -25,6 +28,29 @@ public sealed class PageViewTests(HeadlessAvaloniaFixture<TestApp> ui)
 {
     private readonly FakeFileDialogService _dialogs = new();
     private readonly FakeConfirmationService _confirmations = new();
+
+    // Two hashes are compared character by character. Every font of the list missing is no fault of the application's.
+    [Fact]
+    public async Task AHash_IsDrawnInAFixedPitch()
+    {
+        IEnumerable<string> installed = SKFontManager.Default.FontFamilies;
+        await ui.RunAsync(async () =>
+        {
+            TextBlock narrow = new() { Text = "iiii", Classes = { "mono" } };
+            TextBlock wide = new() { Text = "WWWW", Classes = { "mono" } };
+            TextBox details = new() { Classes = { "mono" } };
+            Window window = await new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children = { narrow, wide, details },
+            }.ShowAsync();
+            Assert.SkipUnless(narrow.FontFamily.FamilyNames.Intersect(installed).Any(), "No fixed-pitch font of ours is installed.");
+
+            Assert.Equal(wide.Bounds.Width, narrow.Bounds.Width, tolerance: 0.5);
+            Assert.Equal(narrow.FontFamily, details.FontFamily);
+            window.Close();
+        });
+    }
 
     [Fact]
     public async Task TheBackupPage_ShowsTheChosenFile()
