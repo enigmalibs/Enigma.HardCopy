@@ -40,7 +40,11 @@ internal static class BackupFixtures
         BackupEncoder encoder = new(new FixedBackupIdGenerator(backupId), TimeProvider.System);
         using MemoryStream stream = new(content, writable: false);
 
-        return await encoder.EncodeAsync(stream, fileName, EncodeOptions.FromPreset(preset));
+        return await encoder.EncodeAsync(
+            stream,
+            fileName,
+            EncodeOptions.FromPreset(preset),
+            TestContext.Current.CancellationToken);
     }
 
     /// <summary>

@@ -74,13 +74,23 @@ public sealed class HeadlessAvaloniaFixture<TApplication> : IDisposable
     {
         ArgumentNullException.ThrowIfNull(work);
 
+        // The test's own context goes along: xunit keeps its cancellation token there.
+        ExecutionContext? context = ExecutionContext.Capture();
         TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _work.Add(() =>
         {
             try
             {
                 _bindingErrors.Clear();
-                Pump(Dispatcher.UIThread.InvokeAsync(work));
+                if (context is null)
+                {
+                    Pump(work);
+                }
+                else
+                {
+                    ExecutionContext.Run(context, _ => Pump(work), null);
+                }
+
                 _bindingErrors.ThrowIfAny();
                 completion.SetResult();
             }
@@ -105,10 +115,11 @@ public sealed class HeadlessAvaloniaFixture<TApplication> : IDisposable
     }
 
     /// <summary>
-    /// Runs the dispatcher and the render timer until the task ends — animations and layout only move on a tick.
+    /// Runs the work, with the dispatcher and the render timer, until it ends — animations and layout only move on a tick.
     /// </summary>
-    private static void Pump(Task task)
+    private static void Pump(Func<Task> work)
     {
+        Task task = Dispatcher.UIThread.InvokeAsync(work);
         DateTime deadline = DateTime.UtcNow + _timeout;
         while (!task.IsCompleted)
         {

@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.UI.Recovery;
+using Xunit;
 
 namespace Enigma.HardCopy.UI.UnitTests.Recovery;
 
@@ -32,7 +33,11 @@ internal static class RecoveryFixtures
         BackupEncoder encoder = new(new RandomBackupIdGenerator(), TimeProvider.System);
         using MemoryStream stream = new(Content, writable: false);
 
-        return await encoder.EncodeAsync(stream, FileName, EncodeOptions.FromPreset(ChunkSizePreset.Small));
+        return await encoder.EncodeAsync(
+            stream,
+            FileName,
+            EncodeOptions.FromPreset(ChunkSizePreset.Small),
+            TestContext.Current.CancellationToken);
     }
 
     /// <summary>The backup's metadata code, recording another hash than the file has.</summary>

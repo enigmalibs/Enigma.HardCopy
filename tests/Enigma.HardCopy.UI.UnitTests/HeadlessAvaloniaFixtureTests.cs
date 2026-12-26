@@ -5,6 +5,7 @@ using Avalonia.Data;
 using Avalonia.Threading;
 using Enigma.HardCopy.TestSupport;
 using Xunit;
+using Xunit.Sdk;
 
 namespace Enigma.HardCopy.UI.UnitTests;
 
@@ -24,6 +25,21 @@ public sealed class HeadlessAvaloniaFixtureTests(HeadlessAvaloniaFixture<TestApp
         });
 
         Assert.False(Dispatcher.UIThread.CheckAccess());
+    }
+
+    // Without it, a fixture that passes the test's token would pass one that is never cancelled.
+    [Fact]
+    public async Task TheTestsOwnContext_GoesAlong()
+    {
+        ITest? test = TestContext.Current.Test;
+        Assert.NotNull(test);
+
+        await ui.RunAsync(async () =>
+        {
+            Assert.Same(test, TestContext.Current.Test);
+            await Task.Yield();
+            Assert.Same(test, TestContext.Current.Test);
+        });
     }
 
     [Fact]

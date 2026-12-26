@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.UnitTests.TestDoubles;
+using Xunit;
 
 namespace Enigma.HardCopy.Recover.UnitTests;
 
@@ -39,7 +40,11 @@ internal static class BackupFixtures
         BackupEncoder encoder = new(new FixedBackupIdGenerator(backupId), TimeProvider.System);
         using MemoryStream stream = new(content, writable: false);
 
-        return await encoder.EncodeAsync(stream, fileName, EncodeOptions.FromPreset(ChunkSizePreset.Small));
+        return await encoder.EncodeAsync(
+            stream,
+            fileName,
+            EncodeOptions.FromPreset(ChunkSizePreset.Small),
+            TestContext.Current.CancellationToken);
     }
 
     /// <summary>Bytes that do not compress, so a backup of them keeps one chunk per few hundred bytes.</summary>

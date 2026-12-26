@@ -1,6 +1,6 @@
 # CODE-REVIEW-605D — [Low] Pass the test token in fixtures
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-605d-fixture-test-token`
 **Run:** review/2026-12-26-solution-review-fixes
