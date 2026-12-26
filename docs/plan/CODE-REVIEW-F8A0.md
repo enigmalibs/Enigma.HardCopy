@@ -1,6 +1,6 @@
 # CODE-REVIEW-F8A0 — [Low] Rename four static fields
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-f8a0-static-field-names`
 **Run:** review/2026-12-26-solution-review-fixes

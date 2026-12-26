@@ -36,7 +36,7 @@ public sealed class UnhandledErrorPolicy
     /// </summary>
     private const int MaximumDepth = 8;
 
-    private static readonly object Seen = new();
+    private static readonly object _seen = new();
 
     private readonly TimeProvider _time;
     private readonly ConditionalWeakTable<Exception, object> _offered = new();
@@ -109,7 +109,7 @@ public sealed class UnhandledErrorPolicy
             return UnhandledErrorDecision.Ignore;
         }
 
-        _offered.Add(exception, Seen);
+        _offered.Add(exception, _seen);
 
         if (IsIgnoredCancellation(exception))
         {

@@ -31,8 +31,8 @@ public static class UnhandledExceptionHooks
     /// </summary>
     internal const int EarlyLimit = 32;
 
-    private static readonly object Gate = new();
-    private static readonly Queue<(Exception Exception, UnhandledErrorSource Source)> Early = new();
+    private static readonly object _gate = new();
+    private static readonly Queue<(Exception Exception, UnhandledErrorSource Source)> _early = new();
 
     private static IUnhandledErrorReporter? _reporter;
     private static bool _installed;
@@ -45,7 +45,7 @@ public static class UnhandledExceptionHooks
     /// </summary>
     public static void Install()
     {
-        lock (Gate)
+        lock (_gate)
         {
             if (_installed)
             {
@@ -67,7 +67,7 @@ public static class UnhandledExceptionHooks
     /// </summary>
     public static void InstallDispatcher()
     {
-        lock (Gate)
+        lock (_gate)
         {
             if (_dispatcherInstalled)
             {
@@ -91,11 +91,11 @@ public static class UnhandledExceptionHooks
 
         List<(Exception Exception, UnhandledErrorSource Source)> early;
 
-        lock (Gate)
+        lock (_gate)
         {
             _reporter = reporter;
-            early = [.. Early];
-            Early.Clear();
+            early = [.. _early];
+            _early.Clear();
         }
 
         foreach ((Exception exception, UnhandledErrorSource source) in early)
@@ -111,7 +111,7 @@ public static class UnhandledExceptionHooks
     /// </summary>
     public static void Detach()
     {
-        lock (Gate)
+        lock (_gate)
         {
             _reporter = null;
         }
@@ -128,15 +128,15 @@ public static class UnhandledExceptionHooks
 
         IUnhandledErrorReporter? reporter;
 
-        lock (Gate)
+        lock (_gate)
         {
             reporter = _reporter;
 
             if (reporter is null)
             {
-                if (Early.Count < EarlyLimit)
+                if (_early.Count < EarlyLimit)
                 {
-                    Early.Enqueue((exception, source));
+                    _early.Enqueue((exception, source));
                 }
 
                 // The type and the message only: a trace listener is not where a stack goes.
@@ -161,10 +161,10 @@ public static class UnhandledExceptionHooks
     {
         bool unhookDispatcher;
 
-        lock (Gate)
+        lock (_gate)
         {
             _reporter = null;
-            Early.Clear();
+            _early.Clear();
             unhookDispatcher = _dispatcherInstalled;
             _dispatcherInstalled = false;
         }
