@@ -81,3 +81,6 @@
 | CODE-REVIEW-F8A0 | [Low] Rename four static fields              | DONE   | docs/plan/CODE-REVIEW-F8A0.md |
 | CODE-REVIEW-F9BB | [Low] Drop two null-forgiving operators      | DONE   | docs/plan/CODE-REVIEW-F9BB.md |
 | CODE-REVIEW-FFAB | [Low] Split three oversized test files       | DONE   | docs/plan/CODE-REVIEW-FFAB.md |
+| FEATURE-1F24     | Release 1.6.0                                | DONE   | docs/plan/FEATURE-1F24.md     |
+| - PHASE01        | Refresh the packages                         | DONE   | (in FEATURE-1F24.md)          |
+| - PHASE02        | Version, notes and README                    | DONE   | (in FEATURE-1F24.md)          |
