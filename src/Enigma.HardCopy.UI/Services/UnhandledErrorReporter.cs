@@ -10,8 +10,8 @@ namespace Enigma.HardCopy.UI.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Enigma.GitClient's reporter, for this application's one window, as Enigma.TextEditor ported it. The log is
-/// written at once, on whatever thread reported, because that thread may be about to end the process. What is
+/// Enigma.GitClient's reporter, for an application with one window or one screen, as Enigma.TextEditor ported it. The
+/// log is written at once, on whatever thread reported, because that thread may be about to end the process. What is
 /// shown is decided on the UI thread, by <see cref="UnhandledErrorPolicy"/>.
 /// </para>
 /// <para>
@@ -79,11 +79,17 @@ public sealed class UnhandledErrorReporter : IUnhandledErrorReporter
             return;
         }
 
-        _logger.LogError(exception, "An unhandled exception reached the safety net ({Source}).", source);
+        // .NET ends the process once the event returns: that is the worst this application can log, and no dialog can
+        // come. Everything else it survives.
+        bool endsProcess = source == UnhandledErrorSource.AppDomain;
+        _logger.Log(
+            endsProcess ? LogLevel.Critical : LogLevel.Error,
+            exception,
+            "An unhandled exception reached the safety net ({Source}).",
+            source);
 
-        if (source == UnhandledErrorSource.AppDomain)
+        if (endsProcess)
         {
-            // .NET ends the process once the event returns: no dialog can come.
             return;
         }
 

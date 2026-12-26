@@ -224,6 +224,11 @@ public static class Strings
     /// <summary>The destination could not be written.</summary>
     public static string SaveFailedFormat => Get(nameof(SaveFailedFormat));
 
+    // ===== Unhandled errors =====
+
+    /// <summary>What the safety net says about an exception nothing else handled.</summary>
+    public static string UnhandledError => Get(nameof(UnhandledError));
+
     // ===== Confirmations =====
 
     /// <summary>The title of the dialog guarding the discarding of a session.</summary>

@@ -1,6 +1,6 @@
 # CODE-REVIEW-320C — [Medium] Last-resort handlers in Recover
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-320c-recover-safety-net`
 **Run:** review/2026-12-26-solution-review-fixes

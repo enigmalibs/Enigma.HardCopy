@@ -277,6 +277,13 @@
     <comment>{0} = the system's error message.</comment>
   </data>
 
+  <!-- ===== Unhandled errors ===== -->
+  <!-- What the safety net says about an exception nothing else handled. A failure the app knows about is reported
+       where it happens instead, in that place's own words. -->
+  <data name="UnhandledError" xml:space="preserve">
+    <value>Something went wrong, but the app is still running and every code read so far is kept. You can carry on.</value>
+  </data>
+
   <!-- ===== Confirmations ===== -->
   <data name="ConfirmNewSessionTitle" xml:space="preserve">
     <value>Discard this session?</value>

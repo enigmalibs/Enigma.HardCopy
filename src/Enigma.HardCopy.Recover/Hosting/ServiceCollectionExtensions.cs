@@ -1,3 +1,4 @@
+using System;
 using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.ViewModels;
@@ -48,6 +49,13 @@ public static class ServiceCollectionExtensions
                 ConfirmText = Strings.ConfirmNewSessionConfirm,
                 CancelText = Strings.ConfirmNewSessionCancel,
             });
+
+            // The safety net. The banner is one instance under two names: App tells it by its concrete type when a view
+            // is on screen, and the reporter sees only the seam.
+            services.TryAddSingleton(TimeProvider.System);
+            services.AddSingleton<ErrorBanner>();
+            services.AddSingleton<IErrorDialog>(provider => provider.GetRequiredService<ErrorBanner>());
+            services.AddSingleton<IUnhandledErrorReporter, UnhandledErrorReporter>();
 
             services.AddSingleton<ScanSessionViewModel>();
             services.AddTransient<MainView>();

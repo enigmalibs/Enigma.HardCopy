@@ -18,9 +18,11 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
   <!-- The safety net's process-wide hooks keep static state; the tests reset it through an internal seam. The
-       desktop application's tests build the batches its error view shows. -->
+       desktop application's tests build the batches its error view shows; the recovery app's run the reporter
+       without a dispatcher. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Enigma.HardCopy.Desktop.UnitTests" />
+    <InternalsVisibleTo Include="Enigma.HardCopy.Recover.UnitTests" />
     <InternalsVisibleTo Include="Enigma.HardCopy.UI.UnitTests" />
   </ItemGroup>
 </Project>

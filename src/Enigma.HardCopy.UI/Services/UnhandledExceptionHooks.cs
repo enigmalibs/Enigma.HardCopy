@@ -40,7 +40,8 @@ public static class UnhandledExceptionHooks
 
     /// <summary>
     /// Hooks <see cref="AppDomain.UnhandledException"/> and <see cref="TaskScheduler.UnobservedTaskException"/>.
-    /// The first thing <c>Main</c> does; calling it again does nothing.
+    /// The first thing a head does — <c>Main</c>, or an Android application's <c>OnCreate</c>; calling it again does
+    /// nothing.
     /// </summary>
     public static void Install()
     {

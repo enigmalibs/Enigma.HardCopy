@@ -78,7 +78,7 @@ public sealed class UnhandledErrorReporterTests
         });
 
     [Fact]
-    public void AnAppDomainError_IsLogged_ButNoDialogComes()
+    public void AnAppDomainError_IsLoggedAsCritical_ButNoDialogComes()
         => WithoutContext(() =>
         {
             UnhandledErrorReporter reporter = Reporter();
@@ -86,7 +86,7 @@ public sealed class UnhandledErrorReporterTests
             reporter.Report(Thrown(new InvalidOperationException("the process ends")), UnhandledErrorSource.AppDomain);
 
             Assert.Empty(_dialog.Shown);
-            Assert.Equal(LogLevel.Error, Assert.Single(_logger.Entries).Level);
+            Assert.Equal(LogLevel.Critical, Assert.Single(_logger.Entries).Level);
         });
 
     [Fact]

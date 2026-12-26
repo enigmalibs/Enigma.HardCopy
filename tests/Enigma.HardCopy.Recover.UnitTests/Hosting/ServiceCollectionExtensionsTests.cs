@@ -92,6 +92,23 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.Equal(Strings.ConfirmNewSessionCancel, question.CancelText);
     }
 
+    /// <summary>
+    /// The safety net: the reporter is resolvable, and the banner App tells about a view is the very one the reporter
+    /// shows on — two instances would leave the reporter waiting for a view that never comes.
+    /// </summary>
+    [Fact]
+    public void AddEnigmaHardCopyRecover_ResolvesTheSafetyNet_OverOneBanner()
+    {
+        ServiceCollection services = [];
+        services.AddLogging();
+        services.AddEnigmaAvaloniaDesktop();
+        services.AddEnigmaHardCopyRecover();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.IsType<UnhandledErrorReporter>(provider.GetRequiredService<IUnhandledErrorReporter>());
+        Assert.Same(provider.GetRequiredService<ErrorBanner>(), provider.GetRequiredService<IErrorDialog>());
+    }
+
     // The session must survive the Android lifetime building a new view for a recreated activity.
     [Theory]
     [InlineData(typeof(ScanSessionViewModel))]
