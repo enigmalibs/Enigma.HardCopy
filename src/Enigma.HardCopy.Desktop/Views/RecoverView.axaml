@@ -54,7 +54,7 @@
               <TextBlock Classes="h2" Text="{x:Static res:Strings.RecoverImportHeader}" />
               <Button Command="{Binding ImportImagesCommand}" HorizontalAlignment="Left">
                 <StackPanel Classes="iconLabel">
-                  <PathIcon Data="{ei:IconGeometry Images}" />
+                  <ei:Icon Kind="Images" />
                   <TextBlock Text="{x:Static res:Strings.RecoverImportImages}" />
                 </StackPanel>
               </Button>
@@ -78,7 +78,7 @@
                 <editors:MultiLineTextEditor.ActionContent>
                   <Button Command="{Binding AddCodesCommand}" Padding="8,4" FontSize="12">
                     <StackPanel Classes="iconLabel">
-                      <PathIcon Data="{ei:IconGeometry Keyboard}" />
+                      <ei:Icon Kind="Keyboard" />
                       <TextBlock Text="{x:Static res:Strings.RecoverAddCodes}" />
                     </StackPanel>
                   </Button>
@@ -90,19 +90,19 @@
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Button Classes="accent" Command="{Binding AssembleCommand}">
               <StackPanel Classes="iconLabel">
-                <PathIcon Data="{ei:IconGeometry ShieldCheck}" />
+                <ei:Icon Kind="ShieldCheck" />
                 <TextBlock Text="{x:Static res:Strings.RecoverAssemble}" />
               </StackPanel>
             </Button>
             <Button Command="{Binding SaveAnywayCommand}" IsVisible="{Binding Progress.HasUnverified}">
               <StackPanel Classes="iconLabel">
-                <PathIcon Data="{ei:IconGeometry ShieldWarning}" />
+                <ei:Icon Kind="ShieldWarning" />
                 <TextBlock Text="{x:Static res:Strings.RecoverSaveAnyway}" />
               </StackPanel>
             </Button>
             <Button Command="{Binding StartOverCommand}">
               <StackPanel Classes="iconLabel">
-                <PathIcon Data="{ei:IconGeometry Broom}" />
+                <ei:Icon Kind="Broom" />
                 <TextBlock Text="{x:Static res:Strings.RecoverStartOver}" />
               </StackPanel>
             </Button>

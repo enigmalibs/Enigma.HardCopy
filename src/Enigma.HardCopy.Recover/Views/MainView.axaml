@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:Enigma.HardCopy.Recover.Controls"
              xmlns:contentDialog="using:Enigma.Avalonia.Desktop.Controls.ContentDialog"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              xmlns:infoBar="using:Enigma.Avalonia.Desktop.Controls.InfoBar"
              xmlns:res="using:Enigma.HardCopy.Recover.Resources"
              xmlns:vm="using:Enigma.HardCopy.Recover.ViewModels"
@@ -30,11 +31,13 @@
       <StackPanel Classes="page">
 
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-          <PathIcon Grid.Column="0"
-                    Data="{x:Static res:AppIcons.App}"
-                    Width="32" Height="32"
-                    VerticalAlignment="Center"
-                    Foreground="{DynamicResource EnigmaAccentBrush}" />
+          <!-- The margin takes back the air this glyph has on both sides, so that it lines up with the cards. -->
+          <ei:Icon Grid.Column="0"
+                   Kind="QrCode"
+                   Size="48"
+                   Margin="-9,0"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource EnigmaAccentBrush}" />
           <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock Classes="h1" Text="{x:Static res:Strings.AppTitle}" />
             <TextBlock Classes="hint" Text="{x:Static res:Strings.AppSubtitle}" />

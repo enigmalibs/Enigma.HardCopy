@@ -73,7 +73,7 @@
 | CODE-REVIEW-9DD5 | [Low] Field-based SelectedTheme              | DONE   | docs/plan/CODE-REVIEW-9DD5.md |
 | CODE-REVIEW-A133 | [Low] Batch the activity entries             | DONE   | docs/plan/CODE-REVIEW-A133.md |
 | CODE-REVIEW-CD3E | [Low] Bound the two growing caches           | DONE   | docs/plan/CODE-REVIEW-CD3E.md |
-| CODE-REVIEW-DAA0 | [Low] ei:Icon in content slots               | TODO   | docs/plan/CODE-REVIEW-DAA0.md |
+| CODE-REVIEW-DAA0 | [Low] ei:Icon in content slots               | DONE   | docs/plan/CODE-REVIEW-DAA0.md |
 | CODE-REVIEW-E441 | [Low] One monospace font resource            | TODO   | docs/plan/CODE-REVIEW-E441.md |
 | CODE-REVIEW-E867 | [Low] Drop unused xmlns declarations         | TODO   | docs/plan/CODE-REVIEW-E867.md |
 | CODE-REVIEW-E97F | [Low] Named spacing resources                | TODO   | docs/plan/CODE-REVIEW-E97F.md |

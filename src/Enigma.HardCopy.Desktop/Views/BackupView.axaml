@@ -25,14 +25,14 @@
       <Border Classes="card">
         <StackPanel Spacing="10">
           <StackPanel Classes="iconLabel">
-            <PathIcon Data="{ei:IconGeometry File}" />
+            <ei:Icon Kind="File" />
             <TextBlock Classes="h2" Text="{x:Static res:Strings.BackupSourceHeader}" />
           </StackPanel>
 
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Button Command="{Binding ChooseFileCommand}">
               <StackPanel Classes="iconLabel">
-                <PathIcon Data="{ei:IconGeometry Files}" />
+                <ei:Icon Kind="Files" />
                 <TextBlock Text="{x:Static res:Strings.BackupChooseFile}" />
               </StackPanel>
             </Button>
@@ -66,7 +66,7 @@
       <Border Classes="card">
         <StackPanel Spacing="10">
           <StackPanel Classes="iconLabel">
-            <PathIcon Data="{ei:IconGeometry Printer}" />
+            <ei:Icon Kind="Printer" />
             <TextBlock Classes="h2" Text="{x:Static res:Strings.BackupSettingsHeader}" />
           </StackPanel>
 
@@ -99,14 +99,14 @@
       <Border Classes="card">
         <StackPanel Spacing="10">
           <StackPanel Classes="iconLabel">
-            <PathIcon Data="{ei:IconGeometry FloppyDisk}" />
+            <ei:Icon Kind="FloppyDisk" />
             <TextBlock Classes="h2" Text="{x:Static res:Strings.BackupOutputHeader}" />
           </StackPanel>
 
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Button Command="{Binding ChooseOutputCommand}">
               <StackPanel Classes="iconLabel">
-                <PathIcon Data="{ei:IconGeometry Files}" />
+                <ei:Icon Kind="Files" />
                 <TextBlock Text="{x:Static res:Strings.BackupChooseOutput}" />
               </StackPanel>
             </Button>
@@ -125,24 +125,21 @@
 
       <!-- Generate.
 
-           The two icons here deliberately take the two different routes into the Phosphor pack, so that a
-           build and a launch prove both: {ei:IconGeometry} resolves the path data at XAML load time, while
-           AppIcons resolves it in C# through PhosphorIconSet.Instance.GetGlyph(...).ToGeometry(). Neither
-           carries a brush — a PathIcon inherits its Foreground from the button, so both follow a
-           theme-variant switch.
+           The icons carry no brush: each takes its Foreground from the button, and so follows a theme-variant
+           switch.
 
            Cancel stays on the page as well as on the overlay card: the card is what a user sees during a run,
            but this button is where the keyboard focus already is. -->
       <StackPanel Orientation="Horizontal" Spacing="12">
         <Button Classes="accent" Command="{Binding GenerateCommand}">
           <StackPanel Classes="iconLabel">
-            <PathIcon Data="{ei:IconGeometry FilePdf}" />
+            <ei:Icon Kind="FilePdf" />
             <TextBlock Text="{x:Static res:Strings.BackupGenerate}" />
           </StackPanel>
         </Button>
         <Button Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}">
           <StackPanel Classes="iconLabel">
-            <PathIcon Data="{x:Static res:AppIcons.Cancel}" />
+            <ei:Icon Kind="XCircle" />
             <TextBlock Text="{x:Static res:Strings.BackupCancel}" />
           </StackPanel>
         </Button>
