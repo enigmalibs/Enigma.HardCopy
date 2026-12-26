@@ -1,6 +1,6 @@
 # CODE-REVIEW-E867 — [Low] Drop unused xmlns declarations
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-e867-unused-xmlns`
 **Run:** review/2026-12-26-solution-review-fixes
