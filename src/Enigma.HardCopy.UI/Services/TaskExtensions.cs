@@ -41,8 +41,7 @@ public static class TaskExtensions
 
             // The continuation's own task is discarded on purpose: Observe cannot fail, so it never faults.
             _ = task.ContinueWith(
-                (completed, state) => Observe(completed, (UnhandledErrorSource)state!),
-                source,
+                completed => Observe(completed, source),
                 CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously,
                 TaskScheduler.Default);

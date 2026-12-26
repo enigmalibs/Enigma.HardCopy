@@ -189,9 +189,9 @@ public sealed class UnhandledErrorPolicy
         Exception meaningful = exception;
 
         // Wrappers say "one or more errors occurred" or "an invocation threw": the one inside says what.
-        while (meaningful is AggregateException { InnerExceptions.Count: 1 } or TargetInvocationException { InnerException: not null })
+        while (Unwrap(meaningful) is { } inner)
         {
-            meaningful = meaningful.InnerException!;
+            meaningful = inner;
         }
 
         string message = meaningful.Message.Trim();
@@ -218,6 +218,14 @@ public sealed class UnhandledErrorPolicy
 
         return details.ToString().TrimEnd();
     }
+
+    private static Exception? Unwrap(Exception exception)
+        => exception switch
+        {
+            AggregateException { InnerExceptions: [Exception only] } => only,
+            TargetInvocationException { InnerException: Exception inner } => inner,
+            _ => null,
+        };
 
     private bool AllIgnored(AggregateException aggregate)
     {

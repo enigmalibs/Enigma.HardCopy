@@ -1,6 +1,6 @@
 # CODE-REVIEW-F9BB — [Low] Drop two null-forgiving operators
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-f9bb-null-forgiving`
 **Run:** review/2026-12-26-solution-review-fixes
