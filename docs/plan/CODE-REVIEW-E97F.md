@@ -1,6 +1,6 @@
 # CODE-REVIEW-E97F — [Low] Named spacing resources
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-e97f-spacing-resources`
 **Run:** review/2026-12-26-solution-review-fixes

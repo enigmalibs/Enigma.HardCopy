@@ -30,6 +30,12 @@
         <ResourceInclude Source="avares://Enigma.HardCopy.Desktop/Views/ProgressOverlayCard.axaml" />
       </ResourceDictionary.MergedDictionaries>
 
+      <!-- The gaps, by what they separate: the parts of one row, or a heading and its text; the rows of a card; blocks
+           and buttons that stand on their own. -->
+      <x:Double x:Key="RowSpacing">8</x:Double>
+      <x:Double x:Key="CardSpacing">10</x:Double>
+      <x:Double x:Key="SectionSpacing">12</x:Double>
+
       <!-- What is read character by character — a hash, a code, a stack trace. The first two come with Windows,
            Menlo with macOS, and the rest with one Linux distribution or another. No generic "monospace" at the end:
            in a list, Avalonia takes a font only if its own name contains the name asked for, and that one is an
@@ -107,7 +113,7 @@
          glyphs have air around them inside the 20 pixels: what is drawn is about 16 high. -->
     <Style Selector="StackPanel.iconLabel">
       <Setter Property="Orientation" Value="Horizontal" />
-      <Setter Property="Spacing" Value="8" />
+      <Setter Property="Spacing" Value="{StaticResource RowSpacing}" />
     </Style>
 
     <Style Selector="StackPanel.iconLabel > ei|Icon">

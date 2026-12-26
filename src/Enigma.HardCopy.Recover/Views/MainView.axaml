@@ -30,7 +30,7 @@
     <ScrollViewer>
       <StackPanel Classes="page">
 
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource SectionSpacing}">
           <!-- The margin takes back the air this glyph has on both sides, so that it lines up with the cards. -->
           <ei:Icon Grid.Column="0"
                    Kind="QrCode"
@@ -45,7 +45,7 @@
         </Grid>
 
         <Border Classes="card" IsVisible="{Binding ShowIntroduction}">
-          <StackPanel Spacing="12">
+          <StackPanel Spacing="{StaticResource SectionSpacing}">
             <TextBlock Classes="body" Text="{x:Static res:Strings.IntroText}" />
             <TextBlock Classes="body" Text="{x:Static res:Strings.CheckIntro}" />
             <TextBlock Classes="hint" Text="{x:Static res:Strings.PrivacyNote}" />
@@ -79,7 +79,7 @@
         <!-- A check's verdict. It stays on the page once the banner has gone, for whoever picks the phone up
              after putting the paper down. -->
         <Border Classes="card" IsVisible="{Binding HasCheckVerdict}">
-          <StackPanel Spacing="8">
+          <StackPanel Spacing="{StaticResource RowSpacing}">
             <TextBlock Classes="h2" Text="{x:Static res:Strings.CheckResultHeader}" />
             <TextBlock TextWrapping="Wrap"
                        Text="{Binding CheckVerdict?.Text}"
@@ -98,7 +98,7 @@
         </StackPanel>
 
         <Border Classes="card" IsVisible="{Binding Progress.HasAnyCode}">
-          <StackPanel Spacing="8">
+          <StackPanel Spacing="{StaticResource RowSpacing}">
             <TextBlock Classes="h2" Text="{Binding ProgressTitle}" />
 
             <ProgressBar Minimum="0" Maximum="100" Height="8"
@@ -130,7 +130,7 @@
           </StackPanel>
         </Border>
 
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="{StaticResource RowSpacing}">
           <Button Classes="accent"
                   HorizontalAlignment="Stretch"
                   IsVisible="{Binding CanSave}"

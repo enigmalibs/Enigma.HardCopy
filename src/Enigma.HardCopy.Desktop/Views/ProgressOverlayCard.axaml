@@ -22,7 +22,7 @@
                 Padding="20"
                 MinWidth="360"
                 MaxWidth="460">
-          <StackPanel Spacing="12">
+          <StackPanel Spacing="{StaticResource SectionSpacing}">
 
             <TextBlock Text="{TemplateBinding Title}"
                        FontSize="15"

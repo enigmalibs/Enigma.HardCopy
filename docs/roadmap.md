@@ -76,7 +76,7 @@
 | CODE-REVIEW-DAA0 | [Low] ei:Icon in content slots               | DONE   | docs/plan/CODE-REVIEW-DAA0.md |
 | CODE-REVIEW-E441 | [Low] One monospace font resource            | DONE   | docs/plan/CODE-REVIEW-E441.md |
 | CODE-REVIEW-E867 | [Low] Drop unused xmlns declarations         | DONE   | docs/plan/CODE-REVIEW-E867.md |
-| CODE-REVIEW-E97F | [Low] Named spacing resources                | TODO   | docs/plan/CODE-REVIEW-E97F.md |
+| CODE-REVIEW-E97F | [Low] Named spacing resources                | DONE   | docs/plan/CODE-REVIEW-E97F.md |
 | CODE-REVIEW-F096 | [Low] Assert.All fails on empty              | TODO   | docs/plan/CODE-REVIEW-F096.md |
 | CODE-REVIEW-F8A0 | [Low] Rename four static fields              | TODO   | docs/plan/CODE-REVIEW-F8A0.md |
 | CODE-REVIEW-F9BB | [Low] Drop two null-forgiving operators      | TODO   | docs/plan/CODE-REVIEW-F9BB.md |

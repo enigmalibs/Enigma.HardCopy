@@ -16,6 +16,11 @@
         <ResourceInclude Source="avares://Enigma.Avalonia.Desktop/Themes/Fluent.axaml" />
       </ResourceDictionary.MergedDictionaries>
 
+      <!-- The gaps, by what they separate: rows that belong together, in a card or a stack of buttons; blocks that
+           stand on their own. -->
+      <x:Double x:Key="RowSpacing">8</x:Double>
+      <x:Double x:Key="SectionSpacing">12</x:Double>
+
       <!-- What is read character by character: a hash, a backup's ID. The family Android itself guarantees, and on
            its own rather than at the end of a list: it is an alias, and in a list Avalonia takes a font only if its
            own name contains the name asked for. -->
@@ -33,7 +38,7 @@
 
     <Style Selector="StackPanel.page">
       <Setter Property="Margin" Value="16" />
-      <Setter Property="Spacing" Value="12" />
+      <Setter Property="Spacing" Value="{StaticResource SectionSpacing}" />
     </Style>
 
     <Style Selector="TextBlock.h1">

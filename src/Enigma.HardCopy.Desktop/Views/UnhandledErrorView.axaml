@@ -42,7 +42,7 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Spacing="12">
+  <StackPanel Spacing="{StaticResource SectionSpacing}">
 
     <TextBlock x:Name="LeadText"
                Classes="dialogText"
@@ -66,7 +66,7 @@
               IsExpanded="False"
               HorizontalAlignment="Stretch"
               AutomationProperties.Name="{x:Static res:Strings.UnhandledErrorDetailsName}">
-      <StackPanel Spacing="8">
+      <StackPanel Spacing="{StaticResource RowSpacing}">
         <TextBox x:Name="DetailsText"
                  Classes="mono"
                  Text="{Binding Details, Mode=OneWay}"
