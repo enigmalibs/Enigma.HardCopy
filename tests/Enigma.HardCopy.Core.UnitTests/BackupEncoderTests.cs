@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using Xunit;
 
 namespace Enigma.HardCopy.Core.UnitTests;

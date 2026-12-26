@@ -10,6 +10,7 @@ using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI;
 using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Services;
@@ -323,7 +324,7 @@ public sealed class RecoverViewModelTests
         byte[] content = BackupFixtures.IncompressibleBytes(600);
         EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
         (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-        dialogs.RecoveredDestination = FakeSaveTarget.Failing(
+        dialogs.RecoveredDestination = new FakeSaveTarget(
             BackupFixtures.FileName,
             new IOException("no space left on device"));
 

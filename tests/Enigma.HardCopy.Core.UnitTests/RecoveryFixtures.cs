@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using SkiaSharp;
 using Xunit;
 

@@ -9,6 +9,7 @@ using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -203,7 +204,7 @@ public sealed class BackupViewModelTests
     {
         (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
         dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
-        dialogs.PdfDestination = FakeSaveTarget.Failing("out.pdf", new UnauthorizedAccessException("read-only volume"));
+        dialogs.PdfDestination = new FakeSaveTarget("out.pdf", new UnauthorizedAccessException("read-only volume"));
 
         await viewModel.ChooseFileCommand.ExecuteAsync(null);
         await viewModel.ChooseOutputCommand.ExecuteAsync(null);

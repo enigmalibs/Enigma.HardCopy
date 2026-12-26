@@ -64,7 +64,7 @@
 | - PHASE01        | Adapter tests                                | DONE   | (in CODE-REVIEW-4E76.md)      |
 | - PHASE02        | Headless view tests                          | DONE   | (in CODE-REVIEW-4E76.md)      |
 | CODE-REVIEW-605D | [Low] Pass the test token in fixtures        | DONE   | docs/plan/CODE-REVIEW-605D.md |
-| CODE-REVIEW-7620 | [Low] One test-support project               | TODO   | docs/plan/CODE-REVIEW-7620.md |
+| CODE-REVIEW-7620 | [Low] One test-support project               | DONE   | docs/plan/CODE-REVIEW-7620.md |
 | CODE-REVIEW-7866 | [Low] Normalise the recovered file name      | TODO   | docs/plan/CODE-REVIEW-7866.md |
 | CODE-REVIEW-7C8D | [Low] Friendly failure messages              | TODO   | docs/plan/CODE-REVIEW-7C8D.md |
 | CODE-REVIEW-81BE | [Low] Log levels that match the event        | TODO   | docs/plan/CODE-REVIEW-81BE.md |

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using Xunit;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.Services;

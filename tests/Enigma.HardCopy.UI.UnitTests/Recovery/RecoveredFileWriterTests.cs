@@ -127,7 +127,7 @@ public sealed class RecoveredFileWriterTests
             Sha256Hex = wrongHash ? new string('0', 64) : backup.Metadata.Sha256Hex,
         };
         RecoverySession session = new();
-        session.AddCode(RecoveryFixtures.MetadataCode(backup, metadata));
+        session.AddCode(BackupFixtures.MetadataCodeWith(backup, metadata));
         foreach (string code in backup.Codes.Skip(1))
         {
             session.AddCode(code);

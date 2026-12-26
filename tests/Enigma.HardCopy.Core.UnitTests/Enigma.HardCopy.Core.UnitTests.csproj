@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Enigma.HardCopy.Core/Enigma.HardCopy.Core.csproj" />
+    <ProjectReference Include="../Enigma.HardCopy.TestSupport/Enigma.HardCopy.TestSupport.csproj" />
   </ItemGroup>
   <!-- Fixture copy-glob: raw binary and text fixtures the suite loads by relative path
        (round-trip fixtures arrive in PHASE02/PHASE04). -->

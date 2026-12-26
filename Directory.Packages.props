@@ -90,6 +90,10 @@
        coverage comes from the platform's own extension. -->
   <ItemGroup>
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <!-- The two parts of xunit.v3 a plain library may use: the assertions, and the running test's context.
+         They move with it. -->
+    <PackageVersion Include="xunit.v3.assert" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.2" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
   </ItemGroup>
 

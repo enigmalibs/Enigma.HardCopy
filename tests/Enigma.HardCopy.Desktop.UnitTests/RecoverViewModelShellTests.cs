@@ -8,6 +8,7 @@ using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -171,7 +172,7 @@ public sealed class RecoverViewModelShellTests
         int picksAfterAssembly = mismatch.Shell.Dialogs.RecoveredDestinationCalls;
         await mismatch.Shell.ViewModel.SaveAnywayCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, mismatch.Shell.Confirmations.UnverifiedSaveCalls);
+        Assert.Single(mismatch.Shell.Confirmations.UnverifiedSaveAsks);
         Assert.Null(target.Written);
 
         // Refusing must not even open the destination picker: the decision is made before the file system is.
@@ -191,7 +192,7 @@ public sealed class RecoverViewModelShellTests
         await mismatch.Shell.ViewModel.AssembleCommand.ExecuteAsync(null);
         await mismatch.Shell.ViewModel.SaveAnywayCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, mismatch.Shell.Confirmations.UnverifiedSaveCalls);
+        Assert.Single(mismatch.Shell.Confirmations.UnverifiedSaveAsks);
         Assert.Equal(mismatch.Content, target.Written);
         Assert.False(mismatch.Shell.ViewModel.Progress.HasUnverified);
         Assert.Equal(MessageSeverity.Warning, mismatch.Shell.Notifications.Published[^1].Severity);
@@ -204,7 +205,7 @@ public sealed class RecoverViewModelShellTests
 
         shell.ViewModel.StartOverCommand.Execute(null);
 
-        Assert.Equal(0, shell.Confirmations.StartOverCalls);
+        Assert.Equal(0, shell.Confirmations.DiscardAsks);
         Assert.False(shell.ViewModel.Progress.HasAnyCode);
     }
 
@@ -214,13 +215,13 @@ public sealed class RecoverViewModelShellTests
         byte[] content = BackupFixtures.IncompressibleBytes(600);
         EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
         Shell shell = Create();
-        shell.Confirmations.AgreeToStartOver = false;
+        shell.Confirmations.AgreeToDiscard = false;
 
         AddCodes(shell.ViewModel, backup.Codes);
         int entries = shell.ViewModel.Activity.Count;
         await shell.ViewModel.StartOverCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, shell.Confirmations.StartOverCalls);
+        Assert.Equal(1, shell.Confirmations.DiscardAsks);
         Assert.True(shell.ViewModel.Progress.HasAnyCode);
         Assert.True(shell.ViewModel.Progress.IsComplete);
         Assert.Equal(entries, shell.ViewModel.Activity.Count);
@@ -236,7 +237,7 @@ public sealed class RecoverViewModelShellTests
         AddCodes(shell.ViewModel, backup.Codes);
         await shell.ViewModel.StartOverCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, shell.Confirmations.StartOverCalls);
+        Assert.Equal(1, shell.Confirmations.DiscardAsks);
         Assert.False(shell.ViewModel.Progress.HasAnyCode);
         Assert.Empty(shell.ViewModel.Activity);
     }

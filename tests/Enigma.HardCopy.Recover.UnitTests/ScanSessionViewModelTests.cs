@@ -9,6 +9,7 @@ using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 using Enigma.HardCopy.Recover.ViewModels;
+using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI;
 using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Resources;
@@ -140,7 +141,7 @@ public sealed class ScanSessionViewModelTests
     {
         byte[] content = BackupFixtures.IncompressibleBytes(600);
         ScanSessionViewModel session = await CompleteSessionAsync(content);
-        _notifications.Published.Clear();
+        _notifications.Clear();
         _saver.Failure = new InvalidOperationException("no activity can open a document");
 
         await session.SaveCommand.ExecuteAsync(null);
@@ -378,11 +379,11 @@ public sealed class ScanSessionViewModelTests
     {
         (ScanSessionViewModel session, _) = await MismatchedSessionAsync();
         await session.SaveCommand.ExecuteAsync(null);
-        _confirmations.UnverifiedSaveAnswer = false;
+        _confirmations.AgreeToUnverifiedSave = false;
 
         await session.SaveAnywayCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, _confirmations.UnverifiedSaveAsked);
+        Assert.Single(_confirmations.UnverifiedSaveAsks);
         Assert.Null(_saver.Destination!.Written);
         Assert.Empty(_saver.SuggestedNames);
         Assert.True(session.Progress.HasUnverified);
@@ -393,12 +394,11 @@ public sealed class ScanSessionViewModelTests
     {
         (ScanSessionViewModel session, EncodedBackup backup) = await MismatchedSessionAsync();
         await session.SaveCommand.ExecuteAsync(null);
-        _confirmations.UnverifiedSaveAnswer = true;
+        _confirmations.AgreeToUnverifiedSave = true;
 
         await session.SaveAnywayCommand.ExecuteAsync(null);
 
-        Assert.Equal(WrongHash, _confirmations.LastExpectedSha256);
-        Assert.Equal(backup.Metadata.Sha256Hex, _confirmations.LastActualSha256);
+        Assert.Equal((WrongHash, backup.Metadata.Sha256Hex), Assert.Single(_confirmations.UnverifiedSaveAsks));
         Assert.Equal(MismatchedContent, _saver.Destination!.Written);
         Assert.True(_notifications.Published[^1].IsWarning);
         Assert.False(session.Progress.HasUnverified);
@@ -411,7 +411,7 @@ public sealed class ScanSessionViewModelTests
 
         await session.NewSessionCommand.ExecuteAsync(null);
 
-        Assert.Equal(0, _confirmations.NewSessionAsked);
+        Assert.Equal(0, _confirmations.DiscardAsks);
         Assert.Equal(ScanState.Scanning, session.State);
     }
 
@@ -421,11 +421,11 @@ public sealed class ScanSessionViewModelTests
         EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(600));
         ScanSessionViewModel session = await ScanningSessionAsync();
         _scanner.Show(backup.Codes[1]);
-        _confirmations.NewSessionAnswer = false;
+        _confirmations.AgreeToDiscard = false;
 
         await session.NewSessionCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, _confirmations.NewSessionAsked);
+        Assert.Equal(1, _confirmations.DiscardAsks);
         Assert.True(session.Progress.HasAnyCode);
         Assert.Equal(ScanState.Scanning, session.State);
     }
@@ -439,7 +439,7 @@ public sealed class ScanSessionViewModelTests
             backupId: BackupFixtures.OtherBackupId);
         ScanSessionViewModel session = await ScanningSessionAsync();
         _scanner.Show(first.Codes[1]);
-        _confirmations.NewSessionAnswer = true;
+        _confirmations.AgreeToDiscard = true;
 
         await session.NewSessionCommand.ExecuteAsync(null);
 
@@ -525,7 +525,7 @@ public sealed class ScanSessionViewModelTests
         Assert.False(session.Progress.HasUnverified);
         Assert.False(session.SaveAnywayCommand.CanExecute(null));
         Assert.Empty(_saver.SuggestedNames);
-        Assert.Equal(0, _confirmations.UnverifiedSaveAsked);
+        Assert.Empty(_confirmations.UnverifiedSaveAsks);
     }
 
     [Fact]
@@ -595,11 +595,11 @@ public sealed class ScanSessionViewModelTests
         ScanSessionViewModel session = await ScanningSessionAsync(SessionPurpose.Check);
         _scanner.Show([.. backup.Codes]);
         await VerificationAsync(session);
-        _confirmations.NewSessionAnswer = true;
+        _confirmations.AgreeToDiscard = true;
 
         await session.NewSessionCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, _confirmations.NewSessionAsked);
+        Assert.Equal(1, _confirmations.DiscardAsks);
         Assert.False(session.HasCheckVerdict);
         Assert.False(session.Progress.HasAnyCode);
         Assert.Equal(SessionPurpose.Check, session.Purpose);

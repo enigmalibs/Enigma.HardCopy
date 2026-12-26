@@ -2,6 +2,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI;
 using Xunit;
 
@@ -54,13 +55,13 @@ public sealed class PageInteractionTests
     public async Task MessagesAndQuestions_ReachTheirServices()
     {
         PageInteraction interaction = Create();
-        _confirmations.AgreeToStartOver = false;
+        _confirmations.AgreeToDiscard = false;
 
         interaction.Publish(StatusMessage.Success("done"));
 
         Assert.Equal(StatusMessage.Success("done"), _notifications.Last);
         Assert.False(await interaction.ConfirmDiscardAsync());
-        Assert.Equal(1, _confirmations.StartOverCalls);
+        Assert.Equal(1, _confirmations.DiscardAsks);
     }
 
     private PageInteraction Create() => new(_overlay, _notifications, _confirmations);

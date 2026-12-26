@@ -12,5 +12,11 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <!-- SkiaSharp's Linux native assets, for every test project that draws a view or reads an image. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="xunit.v3.assert" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Enigma.HardCopy.Core/Enigma.HardCopy.Core.csproj" />
+    <ProjectReference Include="../../src/Enigma.HardCopy.UI/Enigma.HardCopy.UI.csproj" />
   </ItemGroup>
 </Project>
