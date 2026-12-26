@@ -386,6 +386,38 @@ public sealed class RecoverViewModelTests
     }
 
     [Fact]
+    public async Task APaste_ChangesTheActivityListOnce_NewestFirst()
+    {
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(1_500));
+        (RecoverViewModel viewModel, _) = Create();
+        int changes = 0;
+        viewModel.Activity.CollectionChanged += (_, _) => changes++;
+        viewModel.ManualEntry = string.Join('\n', [.. backup.Codes, "EHC1:nonsense"]);
+
+        viewModel.AddCodesCommand.Execute(null);
+
+        Assert.Equal(1, changes);
+        Assert.Equal(backup.Codes.Count + 1, viewModel.Activity.Count);
+        Assert.Equal(Strings.CodeMalformed, viewModel.Activity[0].Text);
+    }
+
+    [Fact]
+    public async Task AnImportedImage_ChangesTheActivityListOnce()
+    {
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(600));
+        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
+        dialogs.Images = [.. backup.Codes.Take(2).Select(code => new FakePickedFile("page.png", BackupFixtures.RenderPng(code)))];
+        int changes = 0;
+        viewModel.Activity.CollectionChanged += (_, _) => changes++;
+
+        await viewModel.ImportImagesCommand.ExecuteAsync(null);
+
+        // Per image: what was found in it, and the one code.
+        Assert.Equal(2, changes);
+        Assert.Equal(4, viewModel.Activity.Count);
+    }
+
+    [Fact]
     public async Task ImportImages_WhenOneFileCannotBeRead_ReportsItAndKeepsGoing()
     {
         byte[] content = BackupFixtures.IncompressibleBytes(600);

@@ -1,6 +1,6 @@
 # CODE-REVIEW-A133 — [Low] Batch the activity entries
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-a133-batch-activity`
 **Run:** review/2026-12-26-solution-review-fixes

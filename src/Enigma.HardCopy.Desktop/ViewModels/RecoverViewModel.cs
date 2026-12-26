@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -106,7 +106,7 @@ public sealed class RecoverViewModel : ObservableObject
     public RecoveryProgress Progress { get; }
 
     /// <summary>Gets what has happened so far, newest first.</summary>
-    public ObservableCollection<StatusMessage> Activity { get; } = [];
+    public ActivityLog Activity { get; } = new(MaxActivityEntries);
 
     /// <summary>Gets or sets the code text typed or pasted by the user.</summary>
     public string? ManualEntry
@@ -329,27 +329,23 @@ public sealed class RecoverViewModel : ObservableObject
             byte[] bytes = await image.ReadAllBytesAsync(InputLimits.MaxImageFileSizeInBytes, cancellationToken);
             ImageScanResult scan = await Progress.AddImageAsync(bytes, cancellationToken);
 
-            Append(Summarize(image.Name, scan));
-            foreach (AddCodeResult result in scan.Results)
-            {
-                Append(OutcomeMessages.Describe(result));
-            }
+            Activity.Prepend([Summarize(image.Name, scan), .. scan.Results.Select(result => OutcomeMessages.Describe(result))]);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             // One unreadable file out of a batch must not abandon the rest: the user selected a folder full of
             // scans, and the other pages still advance the recovery.
             _logger.LogError(ex, "Reading the imported image {Image} failed.", image.Name);
-            Append(StatusMessage.Error(Format(Strings.RecoverImageFailedFormat, image.Name, FailureMessages.Describe(ex))));
+            Activity.Prepend([StatusMessage.Error(Format(Strings.RecoverImageFailedFormat, image.Name, FailureMessages.Describe(ex)))]);
         }
         catch (InputTooLargeException ex)
         {
             _logger.LogWarning(ex, "The imported image {Image} is too large.", image.Name);
-            Append(StatusMessage.Error(Format(
+            Activity.Prepend([StatusMessage.Error(Format(
                 Strings.RecoverImageTooLargeFormat,
                 image.Name,
                 InputLimits.MaxImageFileSizeInBytes / BytesPerMegabyte,
-                InputLimits.MaxImagePixelCount / PixelsPerMegapixel)));
+                InputLimits.MaxImagePixelCount / PixelsPerMegapixel))]);
         }
     }
 
@@ -366,10 +362,7 @@ public sealed class RecoverViewModel : ObservableObject
 
         Progress.DiscardUnverified();
         Message = null;
-        foreach (string code in codes)
-        {
-            Append(OutcomeMessages.Describe(Progress.AddCode(code)));
-        }
+        Activity.Prepend([.. codes.Select(code => OutcomeMessages.Describe(Progress.AddCode(code)))]);
 
         ManualEntry = null;
         Progress.Refresh();
@@ -380,7 +373,7 @@ public sealed class RecoverViewModel : ObservableObject
         if (Progress.ConflictingIndex is int index)
         {
             Message = null;
-            Append(StatusMessage.Information(Format(Strings.RecoverConflictReplacedFormat, index)));
+            Activity.Prepend([StatusMessage.Information(Format(Strings.RecoverConflictReplacedFormat, index))]);
             Progress.UseNewCode();
         }
     }
@@ -389,7 +382,7 @@ public sealed class RecoverViewModel : ObservableObject
     {
         if (Progress.ConflictingIndex is int index)
         {
-            Append(StatusMessage.Information(Format(Strings.RecoverConflictKeptFormat, index)));
+            Activity.Prepend([StatusMessage.Information(Format(Strings.RecoverConflictKeptFormat, index))]);
             Progress.KeepFirstCode();
         }
     }
@@ -410,7 +403,7 @@ public sealed class RecoverViewModel : ObservableObject
         }
 
         StatusMessage described = OutcomeMessages.Describe(result);
-        Append(described);
+        Activity.Prepend([described]);
 
         if (result.HashVerified)
         {
@@ -448,7 +441,7 @@ public sealed class RecoverViewModel : ObservableObject
 
         if (save.Message is not null)
         {
-            Append(save.Message);
+            Activity.Prepend([save.Message]);
             Message = save.Message;
         }
 
@@ -511,15 +504,6 @@ public sealed class RecoverViewModel : ObservableObject
         return scan.AcceptedCount > 0 ? StatusMessage.Success(text) : StatusMessage.Information(text);
     }
 
-    private void Append(StatusMessage entry)
-    {
-        Activity.Insert(0, entry);
-        while (Activity.Count > MaxActivityEntries)
-        {
-            Activity.RemoveAt(Activity.Count - 1);
-        }
-    }
-
     private void OnProgressChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
@@ -553,7 +537,7 @@ public sealed class RecoverViewModel : ObservableObject
 
         if (previous is not null && _knownTotal is int total && total != previous)
         {
-            Append(StatusMessage.Warning(Format(Strings.RecoverTotalChangedFormat, total)));
+            Activity.Prepend([StatusMessage.Warning(Format(Strings.RecoverTotalChangedFormat, total))]);
         }
     }
 
