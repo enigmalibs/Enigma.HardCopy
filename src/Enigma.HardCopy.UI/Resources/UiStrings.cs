@@ -60,6 +60,23 @@ public static class UiStrings
     /// <summary>The size the backup recorded.</summary>
     public static string FileSizeFormat => Get(nameof(FileSizeFormat));
 
+    // ===== Failures =====
+
+    /// <summary>The reason of a failure: the system refused the access.</summary>
+    public static string FailureAccessDenied => Get(nameof(FailureAccessDenied));
+
+    /// <summary>The reason of a failure: the disk is full.</summary>
+    public static string FailureDiskFull => Get(nameof(FailureDiskFull));
+
+    /// <summary>The reason of a failure: the file is gone.</summary>
+    public static string FailureNotFound => Get(nameof(FailureNotFound));
+
+    /// <summary>The reason of a failure: another program has the file open.</summary>
+    public static string FailureInUse => Get(nameof(FailureInUse));
+
+    /// <summary>The reason of a failure that is none of the others.</summary>
+    public static string FailureUnknown => Get(nameof(FailureUnknown));
+
     private static string Get(string key)
         => _resources.GetString(key, CultureInfo.CurrentUICulture)
            ?? throw new MissingManifestResourceException($"The string '{key}' is missing from UiStrings.resx.");

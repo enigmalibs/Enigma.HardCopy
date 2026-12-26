@@ -11,6 +11,7 @@ using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Resources;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -78,7 +79,9 @@ public sealed class BackupViewModelTests
         Assert.False(viewModel.GenerateCommand.CanExecute(null));
         Assert.NotNull(viewModel.Message);
         Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-        Assert.Contains("device is busy", viewModel.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Strings.BackupReadFailedFormat, UiStrings.FailureUnknown),
+            viewModel.Message.Text);
         Assert.False(viewModel.IsBusy);
     }
 
@@ -212,7 +215,9 @@ public sealed class BackupViewModelTests
 
         Assert.NotNull(viewModel.Message);
         Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-        Assert.Contains("read-only volume", viewModel.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Strings.BackupWriteFailedFormat, UiStrings.FailureAccessDenied),
+            viewModel.Message.Text);
     }
 
     [Fact]
@@ -234,7 +239,9 @@ public sealed class BackupViewModelTests
         Assert.Null(target.Written);
         Assert.NotNull(viewModel.Message);
         Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-        Assert.Contains("the layout does not fit", viewModel.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Strings.BackupGenerateFailedFormat, UiStrings.FailureUnknown),
+            viewModel.Message.Text);
         Assert.False(viewModel.IsBusy);
     }
 

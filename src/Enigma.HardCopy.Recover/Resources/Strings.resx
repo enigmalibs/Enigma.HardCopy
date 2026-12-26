@@ -266,7 +266,7 @@
   </data>
   <data name="SaveFailedFormat" xml:space="preserve">
     <value>The file could not be written: {0}</value>
-    <comment>{0} = the system's error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
 
   <!-- ===== Unhandled errors ===== -->

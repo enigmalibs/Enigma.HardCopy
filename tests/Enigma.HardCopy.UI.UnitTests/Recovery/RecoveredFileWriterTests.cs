@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Recovery;
+using Enigma.HardCopy.UI.Resources;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -88,7 +89,7 @@ public sealed class RecoveredFileWriterTests
         RecoveredFileSave save = await SaveAsync(await RecoverAsync());
 
         Assert.False(save.IsSaved);
-        Assert.Equal(MessageSeverity.Error, save.Message?.Severity);
+        Assert.Equal(StatusMessage.Error($"failed: {UiStrings.FailureUnknown}"), save.Message);
         Assert.Null(file.Content);
         Assert.Equal(1, _writes);
     }

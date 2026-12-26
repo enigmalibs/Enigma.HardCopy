@@ -262,7 +262,7 @@ public sealed class BackupViewModel : ObservableObject
         {
             _logger.LogError(ex, "Reading the file to back up failed.");
             SetSource(null);
-            Message = StatusMessage.Error(Format(Strings.BackupReadFailedFormat, ex.Message));
+            Message = StatusMessage.Error(Format(Strings.BackupReadFailedFormat, FailureMessages.Describe(ex)));
         }
         catch (InputTooLargeException ex)
         {
@@ -330,7 +330,7 @@ public sealed class BackupViewModel : ObservableObject
         {
             // Encoding and composition are entirely in memory, so an I/O failure can only be the write.
             _logger.LogError(ex, "Writing the backup PDF failed.");
-            Message = StatusMessage.Error(Format(Strings.BackupWriteFailedFormat, ex.Message));
+            Message = StatusMessage.Error(Format(Strings.BackupWriteFailedFormat, FailureMessages.Describe(ex)));
         }
         catch (BackupTooLargeException ex)
         {
@@ -343,7 +343,7 @@ public sealed class BackupViewModel : ObservableObject
             // A backup that cannot be produced must be reported, not swallowed and not allowed to take the
             // application down with it — this is the outermost frame of a user-initiated operation.
             _logger.LogError(ex, "Producing the backup PDF failed.");
-            Message = StatusMessage.Error(Format(Strings.BackupGenerateFailedFormat, ex.Message));
+            Message = StatusMessage.Error(Format(Strings.BackupGenerateFailedFormat, FailureMessages.Describe(ex)));
         }
     }
 
@@ -429,7 +429,7 @@ public sealed class BackupViewModel : ObservableObject
             // rather than left to fail later at the point of generation.
             _logger.LogError(ex, "Estimating the page count failed.");
             EstimateText = null;
-            LargeInputWarning = Format(Strings.BackupEstimateFailedFormat, ex.Message);
+            LargeInputWarning = Strings.BackupEstimateFailed;
         }
     }
 

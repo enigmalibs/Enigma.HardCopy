@@ -139,9 +139,8 @@
     <value>This file needs about {0} pages. Printing and re-scanning that many sheets takes a while — a larger barcode density, or a smaller file, would cut it down.</value>
     <comment>{0} = the estimated page count.</comment>
   </data>
-  <data name="BackupEstimateFailedFormat" xml:space="preserve">
-    <value>This file cannot be laid out on A4 with the current settings: {0}</value>
-    <comment>{0} = the reason reported by the layout.</comment>
+  <data name="BackupEstimateFailed" xml:space="preserve">
+    <value>This file cannot be laid out on A4 at this density. Choose another barcode density.</value>
   </data>
   <data name="BackupEstimateTooLargeFormat" xml:space="preserve">
     <value>At this density the file may need {0:N0} codes, and one backup holds at most {1:N0}. Unless it compresses well, it cannot be backed up — choose a larger barcode density, or a smaller file.</value>
@@ -193,7 +192,7 @@
   </data>
   <data name="BackupReadFailedFormat" xml:space="preserve">
     <value>The file could not be read: {0}</value>
-    <comment>{0} = the underlying error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
   <data name="BackupFileTooLargeFormat" xml:space="preserve">
     <value>This file is too large: a backup takes files of up to {0:N0} MB.</value>
@@ -201,7 +200,7 @@
   </data>
   <data name="BackupGenerateFailedFormat" xml:space="preserve">
     <value>The PDF could not be produced: {0}</value>
-    <comment>{0} = the underlying error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
   <data name="BackupTooLargeFormat" xml:space="preserve">
     <value>This file needs {0:N0} codes at this density, and one backup holds at most {1:N0}. Choose a larger barcode density, or a smaller file.</value>
@@ -209,7 +208,7 @@
   </data>
   <data name="BackupWriteFailedFormat" xml:space="preserve">
     <value>The PDF could not be written: {0}</value>
-    <comment>{0} = the underlying error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
 
   <!-- ===== Recover view ===== -->
@@ -348,7 +347,7 @@
   </data>
   <data name="RecoverImageFailedFormat" xml:space="preserve">
     <value>{0} could not be read: {1}</value>
-    <comment>{0} = the image's file name. {1} = the underlying error message.</comment>
+    <comment>{0} = the image's file name. {1} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
   <data name="RecoverImageTooLargeFormat" xml:space="preserve">
     <value>{0} is too large to read: an image may have up to {1:N0} MB and {2:N0} megapixels. Scan the page at a lower resolution.</value>
@@ -366,7 +365,7 @@
   </data>
   <data name="RecoverWriteFailedFormat" xml:space="preserve">
     <value>The recovered file could not be written: {0}</value>
-    <comment>{0} = the underlying error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
   <data name="RecoverMismatchWarningFormat" xml:space="preserve">
     <value>The rebuilt file's SHA-256 is {0}, but the backup recorded {1}. These bytes are not the file that was backed up — save them only if you understand what you are looking at.</value>

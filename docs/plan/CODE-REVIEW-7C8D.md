@@ -1,6 +1,6 @@
 # CODE-REVIEW-7C8D — [Low] Friendly failure messages
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-7c8d-friendly-failures`
 **Run:** review/2026-12-26-solution-review-fixes

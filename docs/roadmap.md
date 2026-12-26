@@ -66,7 +66,7 @@
 | CODE-REVIEW-605D | [Low] Pass the test token in fixtures        | DONE   | docs/plan/CODE-REVIEW-605D.md |
 | CODE-REVIEW-7620 | [Low] One test-support project               | DONE   | docs/plan/CODE-REVIEW-7620.md |
 | CODE-REVIEW-7866 | [Low] Normalise the recovered file name      | DONE   | docs/plan/CODE-REVIEW-7866.md |
-| CODE-REVIEW-7C8D | [Low] Friendly failure messages              | TODO   | docs/plan/CODE-REVIEW-7C8D.md |
+| CODE-REVIEW-7C8D | [Low] Friendly failure messages              | DONE   | docs/plan/CODE-REVIEW-7C8D.md |
 | CODE-REVIEW-81BE | [Low] Log levels that match the event        | TODO   | docs/plan/CODE-REVIEW-81BE.md |
 | CODE-REVIEW-957A | [Low] Information log trail                  | TODO   | docs/plan/CODE-REVIEW-957A.md |
 | CODE-REVIEW-977E | [Low] Tokens on UI-service interfaces        | TODO   | docs/plan/CODE-REVIEW-977E.md |

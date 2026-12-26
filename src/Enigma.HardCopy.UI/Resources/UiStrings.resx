@@ -113,4 +113,24 @@
     <value>{0:N0} bytes</value>
     <comment>{0} = the recorded file size in bytes.</comment>
   </data>
+  <data name="FailureAccessDenied" xml:space="preserve">
+    <value>access was denied. The file or its folder may be read-only.</value>
+    <comment>Follows a colon: "The file could not be written: …".</comment>
+  </data>
+  <data name="FailureDiskFull" xml:space="preserve">
+    <value>there is not enough space left on the disk.</value>
+    <comment>Follows a colon: "The file could not be written: …".</comment>
+  </data>
+  <data name="FailureNotFound" xml:space="preserve">
+    <value>the file or its folder no longer exists.</value>
+    <comment>Follows a colon: "The file could not be written: …".</comment>
+  </data>
+  <data name="FailureInUse" xml:space="preserve">
+    <value>another program is using the file.</value>
+    <comment>Follows a colon: "The file could not be written: …".</comment>
+  </data>
+  <data name="FailureUnknown" xml:space="preserve">
+    <value>an unexpected error occurred.</value>
+    <comment>Follows a colon: "The file could not be written: …".</comment>
+  </data>
 </root>

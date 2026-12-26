@@ -339,7 +339,7 @@ public sealed class RecoverViewModel : ObservableObject
             // One unreadable file out of a batch must not abandon the rest: the user selected a folder full of
             // scans, and the other pages still advance the recovery.
             _logger.LogError(ex, "Reading the imported image {Image} failed.", image.Name);
-            Append(StatusMessage.Error(Format(Strings.RecoverImageFailedFormat, image.Name, ex.Message)));
+            Append(StatusMessage.Error(Format(Strings.RecoverImageFailedFormat, image.Name, FailureMessages.Describe(ex))));
         }
         catch (InputTooLargeException ex)
         {

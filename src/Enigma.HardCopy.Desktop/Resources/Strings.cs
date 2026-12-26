@@ -98,8 +98,8 @@ public static class Strings
     /// <summary>Formats the warning shown for an input that needs many pages.</summary>
     public static string BackupLargeInputWarningFormat => Get(nameof(BackupLargeInputWarningFormat));
 
-    /// <summary>Formats the message shown when the layout cannot be computed at all.</summary>
-    public static string BackupEstimateFailedFormat => Get(nameof(BackupEstimateFailedFormat));
+    /// <summary>The message shown when the layout cannot be computed at all.</summary>
+    public static string BackupEstimateFailed => Get(nameof(BackupEstimateFailed));
 
     /// <summary>Formats the warning shown when the file may need more codes than one backup holds.</summary>
     public static string BackupEstimateTooLargeFormat => Get(nameof(BackupEstimateTooLargeFormat));

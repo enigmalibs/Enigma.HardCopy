@@ -13,6 +13,7 @@ using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI;
 using Enigma.HardCopy.UI.Recovery;
+using Enigma.HardCopy.UI.Resources;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -333,7 +334,9 @@ public sealed class RecoverViewModelTests
 
         Assert.NotNull(viewModel.Message);
         Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-        Assert.Contains("no space left on device", viewModel.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Strings.RecoverWriteFailedFormat, UiStrings.FailureUnknown),
+            viewModel.Message.Text);
         Assert.False(viewModel.IsBusy);
     }
 
@@ -397,9 +400,12 @@ public sealed class RecoverViewModelTests
         await viewModel.ImportImagesCommand.ExecuteAsync(null);
 
         Assert.Contains(
-            viewModel.Activity,
-            entry => entry.Severity is MessageSeverity.Error
-                && entry.Text.Contains("the scanner went away", StringComparison.Ordinal));
+            StatusMessage.Error(string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.RecoverImageFailedFormat,
+                "page-1.png",
+                UiStrings.FailureUnknown)),
+            viewModel.Activity);
         Assert.True(viewModel.Progress.HasMetadata);
     }
 

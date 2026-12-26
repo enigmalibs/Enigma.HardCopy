@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
@@ -346,13 +345,13 @@ public sealed class ScanSessionViewModelTests
     public async Task Save_WhenTheWriteFails_ReportsTheError()
     {
         ScanSessionViewModel session = await CompleteSessionAsync(BackupFixtures.IncompressibleBytes(500));
-        _saver.Destination = new FakeSaveTarget(failure: new IOException("Drive is full."));
+        _saver.Destination = new FakeSaveTarget(failure: new UnauthorizedAccessException("/storage/emulated/0/secret.key"));
 
         await session.SaveCommand.ExecuteAsync(null);
 
         StatusMessage failed = _notifications.Published[^1];
         Assert.True(failed.IsError);
-        Assert.Equal(Format(Strings.SaveFailedFormat, "Drive is full."), failed.Text);
+        Assert.Equal(Format(Strings.SaveFailedFormat, UiStrings.FailureAccessDenied), failed.Text);
         Assert.False(session.IsBusy);
         Assert.True(session.SaveCommand.CanExecute(null));
     }

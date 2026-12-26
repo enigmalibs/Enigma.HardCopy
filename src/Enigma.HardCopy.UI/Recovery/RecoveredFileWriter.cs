@@ -100,7 +100,7 @@ public sealed class RecoveredFileWriter
 
             return new RecoveredFileSave(
                 IsSaved: false,
-                StatusMessage.Error(Format(_wording.SaveFailedFormat, ex.Message)));
+                StatusMessage.Error(Format(_wording.SaveFailedFormat, FailureMessages.Describe(ex))));
         }
     }
 
