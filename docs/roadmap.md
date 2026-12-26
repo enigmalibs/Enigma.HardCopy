@@ -59,7 +59,7 @@
 | CODE-REVIEW-49CD | [Medium] Split the three ViewModels          | DONE   | docs/plan/CODE-REVIEW-49CD.md |
 | - PHASE01        | Shared recovery presentation                 | DONE   | (in CODE-REVIEW-49CD.md)      |
 | - PHASE02        | One interaction facade                       | DONE   | (in CODE-REVIEW-49CD.md)      |
-| CODE-REVIEW-4BC6 | [Medium] Styles for repeated setters         | TODO   | docs/plan/CODE-REVIEW-4BC6.md |
+| CODE-REVIEW-4BC6 | [Medium] Styles for repeated setters         | DONE   | docs/plan/CODE-REVIEW-4BC6.md |
 | CODE-REVIEW-4E76 | [Medium] Test the adapters and the views     | TODO   | docs/plan/CODE-REVIEW-4E76.md |
 | - PHASE01        | Adapter tests                                | TODO   | (in CODE-REVIEW-4E76.md)      |
 | - PHASE02        | Headless view tests                          | TODO   | (in CODE-REVIEW-4E76.md)      |
