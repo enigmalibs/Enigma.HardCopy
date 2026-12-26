@@ -55,7 +55,7 @@
 | CODE-REVIEW-3A19 | [Medium] Size limits on external input       | DONE   | docs/plan/CODE-REVIEW-3A19.md |
 | CODE-REVIEW-3B15 | [Medium] Undo a mistyped index or total      | DONE   | docs/plan/CODE-REVIEW-3B15.md |
 | CODE-REVIEW-3C44 | [Medium] Cancel the import and the read      | DONE   | docs/plan/CODE-REVIEW-3C44.md |
-| CODE-REVIEW-432B | [Medium] Desktop host root and disposal      | TODO   | docs/plan/CODE-REVIEW-432B.md |
+| CODE-REVIEW-432B | [Medium] Desktop host root and disposal      | DONE   | docs/plan/CODE-REVIEW-432B.md |
 | CODE-REVIEW-49CD | [Medium] Split the three ViewModels          | TODO   | docs/plan/CODE-REVIEW-49CD.md |
 | - PHASE01        | Shared recovery presentation                 | TODO   | (in CODE-REVIEW-49CD.md)      |
 | - PHASE02        | One interaction facade                       | TODO   | (in CODE-REVIEW-49CD.md)      |

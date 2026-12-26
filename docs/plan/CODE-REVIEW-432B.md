@@ -1,6 +1,6 @@
 # CODE-REVIEW-432B — [Medium] Desktop host root and disposal
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-432b-host-root-disposal`
 **Run:** review/2026-12-26-solution-review-fixes

@@ -23,8 +23,6 @@ namespace Enigma.HardCopy.Desktop;
 /// </summary>
 public partial class App : Application
 {
-    private IHost? _host;
-
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -36,22 +34,12 @@ public partial class App : Application
         // Program.Main has already hooked the process-wide events.
         UnhandledExceptionHooks.InstallDispatcher();
 
-        HostApplicationBuilder builder = Host.CreateApplicationBuilder();
-
-        // Console + Debug sinks only — this app writes no log files (validated decision).
-        builder.Logging.ClearProviders();
-        builder.Logging.AddConsole();
-        builder.Logging.AddDebug();
-
-        builder.Services.AddEnigmaAvaloniaDesktop();
-        builder.Services.AddEnigmaHardCopyDesktop();
-
-        _host = builder.Build();
-        _host.Start();
+        IHost host = DesktopHost.CreateBuilder().Build();
+        host.Start();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            IServiceProvider services = _host.Services;
+            IServiceProvider services = host.Services;
 
             // The window is resolved rather than constructed: the library's services need this very window's
             // hosts and its storage provider, so the container has to be the one place that knows which
@@ -83,13 +71,7 @@ public partial class App : Application
             StartNavigation(services);
 
             desktop.MainWindow = window;
-            desktop.Exit += (_, _) =>
-            {
-                // Detached before the host stops, so a late report does not log through a disposed logger.
-                errors.ShutdownStarted();
-                UnhandledExceptionHooks.Detach();
-                _host.StopAsync().GetAwaiter().GetResult();
-            };
+            desktop.Exit += (_, _) => DesktopHost.Shutdown(host, errors);
         }
 
         base.OnFrameworkInitializationCompleted();
