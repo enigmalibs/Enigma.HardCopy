@@ -121,10 +121,13 @@ public sealed class ScanSessionViewModelTests
     [Fact]
     public async Task StartScanning_WhenTheStartIsCalledOff_IsReadyAgain_WithNothingToExplain()
     {
-        _scanner.StartFailure = new OperationCanceledException();
+        _scanner.Pending = new TaskCompletionSource<CameraStartResult>();
         ScanSessionViewModel session = CreateSession();
 
-        await session.StartScanningCommand.ExecuteAsync(null);
+        Task start = session.StartScanningCommand.ExecuteAsync(null);
+        Assert.Equal(ScanState.Starting, session.State);
+        session.StartScanningCommand.Cancel();
+        await start;
 
         Assert.Equal(ScanState.Ready, session.State);
         Assert.False(session.HasCameraProblem);

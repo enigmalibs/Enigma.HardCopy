@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -67,6 +68,7 @@ public sealed class RecoverViewModel : ObservableObject
     private RecoverySession _session = new();
     private RecoveryStatus _status;
     private AssemblyResult? _unverified;
+    private CancellationTokenSource? _import;
 
     /// <summary>Initializes a new instance of the <see cref="RecoverViewModel"/> class.</summary>
     /// <param name="dialogs">Asks the user for the images to import and where to write the recovered file.</param>
@@ -101,6 +103,7 @@ public sealed class RecoverViewModel : ObservableObject
         AssembleCommand = new AsyncRelayCommand(OnAssembleAsync, CanAssemble);
         SaveAnywayCommand = new AsyncRelayCommand(OnSaveAnywayAsync, () => !IsBusy && _unverified is not null);
         StartOverCommand = new AsyncRelayCommand(OnStartOverAsync, () => !IsBusy);
+        CancelCommand = new RelayCommand(OnCancel, () => _import is not null);
         UseNewCodeCommand = new RelayCommand(OnUseNewCode, () => !IsBusy && HasConflict);
         KeepFirstCodeCommand = new RelayCommand(OnKeepFirstCode, () => !IsBusy && HasConflict);
     }
@@ -209,6 +212,7 @@ public sealed class RecoverViewModel : ObservableObject
                 AssembleCommand.NotifyCanExecuteChanged();
                 SaveAnywayCommand.NotifyCanExecuteChanged();
                 StartOverCommand.NotifyCanExecuteChanged();
+                CancelCommand.NotifyCanExecuteChanged();
                 UseNewCodeCommand.NotifyCanExecuteChanged();
                 KeepFirstCodeCommand.NotifyCanExecuteChanged();
             }
@@ -279,6 +283,9 @@ public sealed class RecoverViewModel : ObservableObject
     /// <summary>Gets the command that discards the session and starts a new recovery.</summary>
     public AsyncRelayCommand StartOverCommand { get; }
 
+    /// <summary>Gets the command that stops the running import after the image it is at.</summary>
+    public RelayCommand CancelCommand { get; }
+
     /// <summary>Gets the command that answers an open conflict with the code that came last.</summary>
     public RelayCommand UseNewCodeCommand { get; }
 
@@ -339,23 +346,35 @@ public sealed class RecoverViewModel : ObservableObject
             return;
         }
 
+        using CancellationTokenSource cancellation = new();
+        _import = cancellation;
+
         DiscardUnverified();
         IsBusy = true;
         Message = null;
 
-        // Raised before the stage is named: an Update that arrives before the card does is a no-op. No cancel
-        // button — importing takes no cancellation token, and offering a dead one would be worse than none.
-        await _overlay.ShowAsync(Strings.OverlayImportTitle);
+        // Raised before the stage is named: an Update that arrives before the card does is a no-op.
+        await _overlay.ShowAsync(Strings.OverlayImportTitle, CancelCommand);
         ProgressText = Strings.RecoverStageImporting;
+        int imported = 0;
         try
         {
             foreach (IPickedFile image in images)
             {
-                await ImportOneAsync(image);
+                cancellation.Token.ThrowIfCancellationRequested();
+                await ImportOneAsync(image, cancellation.Token);
+                imported++;
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // The images that were read stay read: their codes are as good as any others.
+            Message = StatusMessage.Information(
+                Format(Strings.RecoverImportCancelledFormat, imported, images.Count));
         }
         finally
         {
+            _import = null;
             IsBusy = false;
             ProgressText = null;
             RefreshStatus();
@@ -363,17 +382,24 @@ public sealed class RecoverViewModel : ObservableObject
         }
     }
 
-    private async Task ImportOneAsync(IPickedFile image)
+    private void OnCancel() => _import?.Cancel();
+
+    private async Task ImportOneAsync(IPickedFile image, CancellationToken cancellationToken)
     {
         try
         {
-            byte[] bytes = await image.ReadAllBytesAsync(InputLimits.MaxImageFileSizeInBytes);
-            ImageScanResult scan = await Task.Run(() =>
-            {
-                using MemoryStream stream = new(bytes, writable: false);
+            byte[] bytes = await image.ReadAllBytesAsync(InputLimits.MaxImageFileSizeInBytes, cancellationToken);
 
-                return _session.AddImage(stream);
-            });
+            // The token keeps the decode from starting. One that has started runs to its end — the barcode reader takes no
+            // token — and its codes count.
+            ImageScanResult scan = await Task.Run(
+                () =>
+                {
+                    using MemoryStream stream = new(bytes, writable: false);
+
+                    return _session.AddImage(stream);
+                },
+                cancellationToken);
 
             Append(Summarize(image.Name, scan));
             foreach (AddCodeResult result in scan.Results)
@@ -534,7 +560,8 @@ public sealed class RecoverViewModel : ObservableObject
         ProgressText = Strings.RecoverStageWriting;
         try
         {
-            await target.WriteAllBytesAsync(content);
+            // No token: the file is in memory and written in a moment, and a cancel would only delete what it began.
+            await target.WriteAllBytesAsync(content, CancellationToken.None);
 
             StatusMessage saved = verified
                 ? StatusMessage.Success(Format(Strings.RecoverSavedFormat, target.Name))

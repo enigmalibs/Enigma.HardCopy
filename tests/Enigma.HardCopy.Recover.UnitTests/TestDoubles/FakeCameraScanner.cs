@@ -28,6 +28,9 @@ internal sealed class FakeCameraScanner : ICameraScanner
     /// <summary>Gets or sets what the next <see cref="StartAsync"/> throws instead of reporting anything.</summary>
     internal Exception? StartFailure { get; set; }
 
+    /// <summary>Gets or sets a start that has not answered yet — a permission dialog on screen, say.</summary>
+    internal TaskCompletionSource<CameraStartResult>? Pending { get; set; }
+
     /// <summary>Gets a value indicating whether the camera is running.</summary>
     internal bool IsRunning { get; private set; }
 
@@ -41,6 +44,11 @@ internal sealed class FakeCameraScanner : ICameraScanner
     public Task<CameraStartResult> StartAsync(CancellationToken cancellationToken = default)
     {
         StartCount++;
+        if (Pending is not null)
+        {
+            return Pending.Task.WaitAsync(cancellationToken);
+        }
+
         if (StartFailure is not null)
         {
             return Task.FromException<CameraStartResult>(StartFailure);

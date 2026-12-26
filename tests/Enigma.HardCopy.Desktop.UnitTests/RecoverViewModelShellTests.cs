@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
@@ -25,7 +26,7 @@ namespace Enigma.HardCopy.Desktop.UnitTests;
 public sealed class RecoverViewModelShellTests
 {
     [Fact]
-    public async Task ImportImages_RaisesTheImportCardOnce_WithNoWayOut()
+    public async Task ImportImages_RaisesTheImportCardOnce_WithAWayOut()
     {
         byte[] content = BackupFixtures.IncompressibleBytes(600);
         EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
@@ -41,8 +42,37 @@ public sealed class RecoverViewModelShellTests
         Assert.Equal(Strings.OverlayImportTitle, Assert.Single(shell.Overlay.Titles));
         Assert.Contains(Strings.RecoverStageImporting, shell.Overlay.Stages);
 
-        // Importing takes no cancellation token, so the card must not pretend otherwise.
-        Assert.False(shell.Overlay.LastCardOfferedCancel);
+        Assert.Same(shell.ViewModel.CancelCommand, shell.Overlay.LastCancelCommand);
+        Assert.False(shell.ViewModel.CancelCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ImportImages_Cancelled_KeepsWhatWasRead_AndSkipsTheRest()
+    {
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(1_400));
+        Shell shell = Create();
+        FakePickedFile first = new("page-1.png", BackupFixtures.RenderPng(backup.Codes[0]));
+        FakePickedFile second = new("page-2.png", BackupFixtures.RenderPng(backup.Codes[1]))
+        {
+            Reading = () => shell.ViewModel.CancelCommand.Execute(null),
+        };
+        FakePickedFile third = new("page-3.png", BackupFixtures.RenderPng(backup.Codes[2]));
+        shell.Dialogs.Images = [first, second, third];
+
+        await shell.ViewModel.ImportImagesCommand.ExecuteAsync(null);
+
+        Assert.True(shell.ViewModel.HasMetadata);
+        Assert.Equal(0, third.ReadCount);
+        Assert.Equal(
+            StatusMessage.Information(string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.RecoverImportCancelledFormat,
+                1,
+                3)),
+            Assert.Single(shell.Notifications.Published));
+        Assert.False(shell.Overlay.IsShowing);
+        Assert.False(shell.ViewModel.IsBusy);
+        Assert.True(shell.ViewModel.ImportImagesCommand.CanExecute(null));
     }
 
     [Fact]

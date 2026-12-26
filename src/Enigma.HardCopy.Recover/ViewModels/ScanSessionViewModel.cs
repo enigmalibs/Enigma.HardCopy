@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -320,7 +321,7 @@ public sealed class ScanSessionViewModel : ObservableObject
     /// <summary>Gets the command that discards the session and starts scanning a new one.</summary>
     public AsyncRelayCommand NewSessionCommand { get; }
 
-    private Task OnStartScanningAsync()
+    private Task OnStartScanningAsync(CancellationToken cancellationToken)
     {
         // An empty session has not committed to anything, so this button makes it a recovery. A session that holds
         // codes carries on as whatever it was started as — Resume scanning resumes a check too.
@@ -329,17 +330,17 @@ public sealed class ScanSessionViewModel : ObservableObject
             Purpose = SessionPurpose.Recover;
         }
 
-        return StartCameraAsync();
+        return StartCameraAsync(cancellationToken);
     }
 
-    private Task OnStartCheckAsync()
+    private Task OnStartCheckAsync(CancellationToken cancellationToken)
     {
         Purpose = SessionPurpose.Check;
 
-        return StartCameraAsync();
+        return StartCameraAsync(cancellationToken);
     }
 
-    private async Task StartCameraAsync()
+    private async Task StartCameraAsync(CancellationToken cancellationToken)
     {
         CameraProblem = null;
         State = ScanState.Starting;
@@ -347,7 +348,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         CameraStartResult result;
         try
         {
-            result = await _scanner.StartAsync();
+            result = await _scanner.StartAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -537,7 +538,9 @@ public sealed class ScanSessionViewModel : ObservableObject
             }
 
             IsBusy = true;
-            await target.WriteAllBytesAsync(content);
+
+            // No token: the file is in memory and written in a moment, and a cancel would only delete what it began.
+            await target.WriteAllBytesAsync(content, CancellationToken.None);
 
             _notifications.Publish(verified
                 ? StatusMessage.Success(Format(Strings.SavedFormat, target.Name))
@@ -561,7 +564,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         }
     }
 
-    private async Task OnNewSessionAsync()
+    private async Task OnNewSessionAsync(CancellationToken cancellationToken)
     {
         // Only a session that holds something is worth guarding: confirming the loss of nothing is noise.
         if (HasAnyCode && !await _confirmations.ConfirmDiscardAsync())
@@ -581,7 +584,7 @@ public sealed class ScanSessionViewModel : ObservableObject
 
         // A new session is for scanning, and for the same purpose as the last — checking a stack of printouts one
         // after the other is the natural follow-up to a check. The camera comes straight back on.
-        await StartCameraAsync();
+        await StartCameraAsync(cancellationToken);
     }
 
     private void SetUnverified(AssemblyResult? result)

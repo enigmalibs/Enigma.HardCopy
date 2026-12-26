@@ -1,6 +1,6 @@
 # CODE-REVIEW-3C44 — [Medium] Cancel the import and the read
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-3c44-cancel-import-read`
 **Run:** review/2026-12-26-solution-review-fixes

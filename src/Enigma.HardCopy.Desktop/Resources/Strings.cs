@@ -143,6 +143,9 @@ public static class Strings
     /// <summary>Shown after generation was cancelled.</summary>
     public static string BackupCancelled => Get(nameof(BackupCancelled));
 
+    /// <summary>Reading the file to back up was cancelled.</summary>
+    public static string BackupReadCancelled => Get(nameof(BackupReadCancelled));
+
     /// <summary>Formats the message shown when the chosen file cannot be read.</summary>
     public static string BackupReadFailedFormat => Get(nameof(BackupReadFailedFormat));
 
@@ -291,6 +294,9 @@ public static class Strings
 
     /// <summary>An imported image is larger than what is read.</summary>
     public static string RecoverImageTooLargeFormat => Get(nameof(RecoverImageTooLargeFormat));
+
+    /// <summary>An import was cancelled part-way.</summary>
+    public static string RecoverImportCancelledFormat => Get(nameof(RecoverImportCancelledFormat));
 
     /// <summary>Shown when the manual-entry box is empty.</summary>
     public static string RecoverManualEmpty => Get(nameof(RecoverManualEmpty));

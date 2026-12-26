@@ -188,6 +188,9 @@
   <data name="BackupCancelled" xml:space="preserve">
     <value>Cancelled. Nothing was written.</value>
   </data>
+  <data name="BackupReadCancelled" xml:space="preserve">
+    <value>Cancelled. The file was not read.</value>
+  </data>
   <data name="BackupReadFailedFormat" xml:space="preserve">
     <value>The file could not be read: {0}</value>
     <comment>{0} = the underlying error message.</comment>
@@ -354,6 +357,10 @@
   <data name="RecoverImageTooLargeFormat" xml:space="preserve">
     <value>{0} is too large to read: an image may have up to {1:N0} MB and {2:N0} megapixels. Scan the page at a lower resolution.</value>
     <comment>{0} = the image's file name. {1} = the largest file size accepted, in megabytes. {2} = the most megapixels accepted.</comment>
+  </data>
+  <data name="RecoverImportCancelledFormat" xml:space="preserve">
+    <value>Import cancelled after {0} of {1} images. The codes read so far are kept.</value>
+    <comment>{0} = the images that were read. {1} = the images that were chosen.</comment>
   </data>
   <data name="RecoverManualEmpty" xml:space="preserve">
     <value>There is no code text to add.</value>

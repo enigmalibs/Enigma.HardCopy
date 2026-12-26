@@ -60,7 +60,7 @@ public sealed class BackupViewModel : ObservableObject
 
     private SourceFile? _source;
     private ISaveTarget? _output;
-    private CancellationTokenSource? _generation;
+    private CancellationTokenSource? _cancellation;
 
     /// <summary>Initializes a new instance of the <see cref="BackupViewModel"/> class.</summary>
     /// <param name="encoder">Turns the chosen file into code strings.</param>
@@ -95,7 +95,7 @@ public sealed class BackupViewModel : ObservableObject
         ChooseFileCommand = new AsyncRelayCommand(OnChooseFileAsync, () => !IsBusy);
         ChooseOutputCommand = new AsyncRelayCommand(OnChooseOutputAsync, () => !IsBusy);
         GenerateCommand = new AsyncRelayCommand(OnGenerateAsync, CanGenerate);
-        CancelCommand = new RelayCommand(OnCancel, () => _generation is not null);
+        CancelCommand = new RelayCommand(OnCancel, () => _cancellation is not null);
     }
 
     /// <summary>Gets the barcode-density options offered.</summary>
@@ -239,7 +239,7 @@ public sealed class BackupViewModel : ObservableObject
     /// <summary>Gets the command that produces and writes the PDF.</summary>
     public AsyncRelayCommand GenerateCommand { get; }
 
-    /// <summary>Gets the command that cancels the running generation.</summary>
+    /// <summary>Gets the command that cancels the running read or generation.</summary>
     public RelayCommand CancelCommand { get; }
 
     private bool CanGenerate() => !IsBusy && _source is not null && _output is not null;
@@ -252,18 +252,27 @@ public sealed class BackupViewModel : ObservableObject
             return;
         }
 
+        using CancellationTokenSource cancellation = new();
+        _cancellation = cancellation;
+        CancellationToken token = cancellation.Token;
+
         IsBusy = true;
         Message = null;
 
         // Raised before the stage is named: an Update that arrives before the card does is a no-op.
-        await _overlay.ShowAsync(Strings.OverlayReadTitle);
+        await _overlay.ShowAsync(Strings.OverlayReadTitle, CancelCommand);
         ProgressText = Strings.BackupStageReading;
         try
         {
-            byte[] content = await file.ReadAllBytesAsync(InputLimits.MaxFileSizeInBytes);
-            string sha256Hex = await Task.Run(() => Convert.ToHexStringLower(SHA256.HashData(content)));
+            byte[] content = await file.ReadAllBytesAsync(InputLimits.MaxFileSizeInBytes, token);
+            string sha256Hex = await Task.Run(() => Convert.ToHexStringLower(SHA256.HashData(content)), token);
 
             SetSource(new SourceFile(file.Name, content, sha256Hex));
+        }
+        catch (OperationCanceledException)
+        {
+            // Whatever was chosen before is still there: only a file that was read replaces it.
+            Message = StatusMessage.Information(Strings.BackupReadCancelled);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -280,6 +289,7 @@ public sealed class BackupViewModel : ObservableObject
         }
         finally
         {
+            _cancellation = null;
             IsBusy = false;
             ProgressText = null;
             await _overlay.HideAsync();
@@ -310,13 +320,12 @@ public sealed class BackupViewModel : ObservableObject
         }
 
         using CancellationTokenSource cancellation = new();
-        _generation = cancellation;
+        _cancellation = cancellation;
         CancellationToken token = cancellation.Token;
 
         IsBusy = true;
         Message = null;
 
-        // The one operation with a cancellation token behind it, so the one card that offers a way out.
         await _overlay.ShowAsync(Strings.OverlayGenerateTitle, CancelCommand);
         try
         {
@@ -344,7 +353,7 @@ public sealed class BackupViewModel : ObservableObject
             // The point of no return, so Cancel goes away here. The PDF is in memory and writing it takes a moment:
             // stopping half-way would save nobody any time, and would cost the file being replaced.
             token.ThrowIfCancellationRequested();
-            _generation = null;
+            _cancellation = null;
             CancelCommand.NotifyCanExecuteChanged();
 
             ProgressText = Strings.BackupStageWriting;
@@ -378,14 +387,14 @@ public sealed class BackupViewModel : ObservableObject
         }
         finally
         {
-            _generation = null;
+            _cancellation = null;
             IsBusy = false;
             ProgressText = null;
             await _overlay.HideAsync();
         }
     }
 
-    private void OnCancel() => _generation?.Cancel();
+    private void OnCancel() => _cancellation?.Cancel();
 
     private void SetSource(SourceFile? source)
     {

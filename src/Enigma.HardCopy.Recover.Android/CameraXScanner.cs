@@ -120,7 +120,7 @@ internal sealed class CameraXScanner : ICameraScanner
                 return CameraStartResult.PermissionDenied;
             }
 
-            ProcessCameraProvider provider = _provider ??= await GetProviderAsync(activity);
+            ProcessCameraProvider provider = _provider ??= await GetProviderAsync(activity, cancellationToken);
             if (ChooseCamera(provider) is not { } camera)
             {
                 return CameraStartResult.Unavailable;
@@ -301,7 +301,7 @@ internal sealed class CameraXScanner : ICameraScanner
         return null;
     }
 
-    private static Task<ProcessCameraProvider> GetProviderAsync(Context context)
+    private static Task<ProcessCameraProvider> GetProviderAsync(Context context, CancellationToken cancellationToken)
     {
         IListenableFuture future = ProcessCameraProvider.GetInstance(context);
         TaskCompletionSource<ProcessCameraProvider> provider = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -327,7 +327,8 @@ internal sealed class CameraXScanner : ICameraScanner
             }),
             ContextCompat.GetMainExecutor(context));
 
-        return provider.Task;
+        // CameraX keeps the provider either way, so a caller that stops waiting loses nothing: the next one gets it at once.
+        return provider.Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>
