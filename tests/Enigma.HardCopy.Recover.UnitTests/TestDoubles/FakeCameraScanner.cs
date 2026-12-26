@@ -15,12 +15,11 @@ internal sealed class FakeCameraScanner : ICameraScanner
     public event EventHandler<CodesScannedEventArgs>? CodesScanned;
 
     /// <inheritdoc/>
-    /// <remarks>The session never looks at frames — the preview does — so none are produced.</remarks>
-    public event EventHandler<CameraFrameEventArgs>? FrameAvailable
-    {
-        add { }
-        remove { }
-    }
+    /// <remarks>The preview looks at frames and the session never does, so only <see cref="Deliver"/> raises it.</remarks>
+    public event EventHandler<CameraFrameEventArgs>? FrameAvailable;
+
+    /// <summary>Gets a value indicating whether anybody looks at the frames.</summary>
+    internal bool HasViewer => FrameAvailable is not null;
 
     /// <summary>Gets or sets what the next <see cref="StartAsync"/> reports.</summary>
     internal CameraStartResult NextStartResult { get; set; } = CameraStartResult.Started;
@@ -65,6 +64,10 @@ internal sealed class FakeCameraScanner : ICameraScanner
         StopCount++;
         IsRunning = false;
     }
+
+    /// <summary>Hands out one frame's picture, whether or not the camera is running.</summary>
+    /// <param name="frame">The frame.</param>
+    internal void Deliver(YuvFrame frame) => FrameAvailable?.Invoke(this, new CameraFrameEventArgs(frame));
 
     /// <summary>Reports one frame holding <paramref name="codes"/>, whether or not the camera is running.</summary>
     /// <param name="codes">The texts read from the frame.</param>

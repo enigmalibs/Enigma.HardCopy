@@ -10,7 +10,11 @@
              mc:Ignorable="d"
              x:Class="Enigma.HardCopy.Desktop.Views.RecoverView"
              x:DataType="vm:RecoverViewModel"
+             Background="Transparent"
              DragDrop.AllowDrop="True">
+
+  <!-- The background is what a drop between two cards lands on: with none, the pointer finds the window behind the
+       page, which takes no files. -->
 
   <!-- No progress block and no outcome panel on this page: a run goes to the modal overlay card and its
        outcome to the window's info bar. Everything else stays exactly where it was — the completeness bar and

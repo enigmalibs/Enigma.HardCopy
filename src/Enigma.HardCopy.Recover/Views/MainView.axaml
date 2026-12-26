@@ -79,19 +79,19 @@
           <StackPanel Spacing="8">
             <TextBlock Classes="h2" Text="{x:Static res:Strings.CheckResultHeader}" />
             <TextBlock TextWrapping="Wrap"
-                       Text="{Binding CheckVerdict.Text, FallbackValue={x:Null}}"
-                       Classes.success="{Binding CheckVerdict.IsSuccess, FallbackValue=False}"
-                       Classes.error="{Binding CheckVerdict.IsError, FallbackValue=False}" />
+                       Text="{Binding CheckVerdict?.Text}"
+                       Classes.success="{Binding CheckVerdict?.IsSuccess, TargetNullValue=False}"
+                       Classes.error="{Binding CheckVerdict?.IsError, TargetNullValue=False}" />
           </StackPanel>
         </Border>
 
         <StackPanel Spacing="2" IsVisible="{Binding HasLastScan}">
           <TextBlock Classes="hint" Text="{x:Static res:Strings.LastScanLabel}" />
           <TextBlock TextWrapping="Wrap"
-                     Text="{Binding LastScan.Text, FallbackValue={x:Null}}"
-                     Classes.success="{Binding LastScan.IsSuccess, FallbackValue=False}"
-                     Classes.warning="{Binding LastScan.IsWarning, FallbackValue=False}"
-                     Classes.error="{Binding LastScan.IsError, FallbackValue=False}" />
+                     Text="{Binding LastScan?.Text}"
+                     Classes.success="{Binding LastScan?.IsSuccess, TargetNullValue=False}"
+                     Classes.warning="{Binding LastScan?.IsWarning, TargetNullValue=False}"
+                     Classes.error="{Binding LastScan?.IsError, TargetNullValue=False}" />
         </StackPanel>
 
         <Border Classes="card" IsVisible="{Binding Progress.HasAnyCode}">

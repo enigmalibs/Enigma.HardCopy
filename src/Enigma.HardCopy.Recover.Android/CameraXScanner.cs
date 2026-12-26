@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,7 +13,6 @@ using AndroidX.Camera.Lifecycle;
 using AndroidX.Core.App;
 using AndroidX.Core.Content;
 using Avalonia.Android;
-using Avalonia.Threading;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.Camera;
 using Enigma.HardCopy.Recover.Services;
@@ -35,9 +33,8 @@ namespace Enigma.HardCopy.Recover.Android;
 /// <para>
 /// <b>One use case, frames only.</b> CameraX delivers each frame to an analyzer on a dedicated thread, and nothing
 /// else is bound — no native preview surface. That thread hands the frame to <see cref="FrameAvailable"/> for the
-/// preview, and passes its luminance to a single decode worker when that worker is idle. A frame that arrives while
-/// a read is running is shown but not read: reading is the slow part, and the next idle moment takes the newest
-/// frame rather than a queue of stale ones.
+/// preview, and offers its luminance to a <see cref="FrameCodeReader"/>: a frame that arrives while an earlier one is
+/// being read is shown but not read.
 /// </para>
 /// <para>
 /// <b>Nothing leaves the process, and nothing is written.</b> Decoding is ZXing behind Core's
@@ -61,24 +58,17 @@ internal sealed class CameraXScanner : ICameraScanner
 
     private readonly ActivityTracker _activities;
     private readonly ILogger<CameraXScanner> _logger;
+    private readonly FrameCodeReader _reader;
     private readonly IExecutorService _analysisThread = Executors.NewSingleThreadExecutor()
         ?? throw new InvalidOperationException("No executor could be created for the camera frames.");
 
     private ProcessCameraProvider? _provider;
     private bool _running;
 
-    /// <summary>Whether codes still go out — cleared by <see cref="Stop"/> before any frame can be unbound.</summary>
-    private volatile bool _delivering;
-
-    /// <summary>1 while the decode worker is reading a frame, 0 when it is idle.</summary>
-    private int _decoding;
-
-    // Reused across frames. The three planes belong to the analysis thread; the luminance copy belongs to the decode
-    // worker while it runs, and to the analysis thread otherwise.
+    // Reused across frames, by the analysis thread alone.
     private byte[] _y = [];
     private byte[] _u = [];
     private byte[] _v = [];
-    private byte[] _luminance = [];
 
     /// <summary>Initializes a new instance of the <see cref="CameraXScanner"/> class.</summary>
     /// <param name="activities">Knows the activity the camera binds to and asks permission through.</param>
@@ -91,6 +81,7 @@ internal sealed class CameraXScanner : ICameraScanner
 
         _activities = activities;
         _logger = logger;
+        _reader = new FrameCodeReader(codes => CodesScanned?.Invoke(this, new CodesScannedEventArgs(codes)), logger);
     }
 
     /// <inheritdoc/>
@@ -137,7 +128,7 @@ internal sealed class CameraXScanner : ICameraScanner
             return CameraStartResult.Unavailable;
         }
 
-        _delivering = true;
+        _reader.Start();
         _running = true;
 
         return CameraStartResult.Started;
@@ -146,7 +137,8 @@ internal sealed class CameraXScanner : ICameraScanner
     /// <inheritdoc/>
     public void Stop()
     {
-        _delivering = false;
+        // First, so that no code goes out while the frames are being unbound.
+        _reader.Stop();
         if (!_running)
         {
             return;
@@ -209,7 +201,7 @@ internal sealed class CameraXScanner : ICameraScanner
                 image.ImageInfo?.RotationDegrees ?? 0);
 
             FrameAvailable?.Invoke(this, new CameraFrameEventArgs(frame));
-            ReadCodesWhenIdle(width, height, planes[0].RowStride, lumaLength);
+            _reader.Offer(_y, lumaLength, width, height, planes[0].RowStride);
         }
         catch (Exception ex)
         {
@@ -221,52 +213,6 @@ internal sealed class CameraXScanner : ICameraScanner
         {
             image.Close();
         }
-    }
-
-    /// <summary>
-    /// Hands the frame's luminance to the decode worker, unless it is still busy with an earlier frame.
-    /// </summary>
-    private void ReadCodesWhenIdle(int width, int height, int rowStride, int length)
-    {
-        if (Interlocked.CompareExchange(ref _decoding, 1, 0) != 0)
-        {
-            return;
-        }
-
-        if (_luminance.Length < length)
-        {
-            _luminance = new byte[length];
-        }
-
-        Array.Copy(_y, _luminance, length);
-        byte[] luminance = _luminance;
-
-        _ = Task.Run(() =>
-        {
-            try
-            {
-                IReadOnlyList<string> codes = ImageDecoder.ReadCodes(luminance, width, height, rowStride);
-                if (codes.Count > 0)
-                {
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        if (_delivering)
-                        {
-                            CodesScanned?.Invoke(this, new CodesScannedEventArgs(codes));
-                        }
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                // Nothing awaits this task; a failure must end here rather than vanish as an unobserved exception.
-                _logger.LogError(ex, "A camera frame could not be read.");
-            }
-            finally
-            {
-                Volatile.Write(ref _decoding, 0);
-            }
-        });
     }
 
     /// <summary>Copies one plane out of the camera's direct buffer into a reused managed array.</summary>

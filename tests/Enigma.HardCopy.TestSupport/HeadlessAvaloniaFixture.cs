@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Logging;
 using Avalonia.Threading;
 
 namespace Enigma.HardCopy.TestSupport;
@@ -22,6 +23,10 @@ namespace Enigma.HardCopy.TestSupport;
 /// The work runs on the UI thread with the dispatcher pumped until it is done, never blocked: application code awaits
 /// there, and its continuations need that very thread.
 /// </para>
+/// <para>
+/// <b>A binding error fails the test it happens in.</b> Avalonia only logs one, and the page then shows nothing where a
+/// value belongs.
+/// </para>
 /// </remarks>
 public sealed class HeadlessAvaloniaFixture<TApplication> : IDisposable
     where TApplication : Application, new()
@@ -29,6 +34,7 @@ public sealed class HeadlessAvaloniaFixture<TApplication> : IDisposable
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(20);
 
     private readonly BlockingCollection<Action> _work = [];
+    private readonly BindingErrorSink _bindingErrors = new();
     private readonly Thread _uiThread;
 
     /// <summary>Initializes the platform, and fails when it does not come up.</summary>
@@ -73,7 +79,9 @@ public sealed class HeadlessAvaloniaFixture<TApplication> : IDisposable
         {
             try
             {
+                _bindingErrors.Clear();
                 Pump(Dispatcher.UIThread.InvokeAsync(work));
+                _bindingErrors.ThrowIfAny();
                 completion.SetResult();
             }
             catch (Exception ex)
@@ -126,6 +134,7 @@ public sealed class HeadlessAvaloniaFixture<TApplication> : IDisposable
                 .UseSkia()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
                 .SetupWithoutStarting();
+            Logger.Sink = _bindingErrors;
         }
         catch (Exception ex)
         {
