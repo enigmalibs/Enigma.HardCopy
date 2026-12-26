@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+using Xunit;
 
 namespace Enigma.HardCopy.Desktop.UnitTests;
 
@@ -94,6 +95,14 @@ internal static class BackupFixtures
         char replacement = original == Base32.Alphabet[0] ? Base32.Alphabet[1] : Base32.Alphabet[0];
 
         return string.Concat(code.AsSpan(0, payloadStart), replacement.ToString(), code.AsSpan(payloadStart + 1));
+    }
+
+    /// <summary>The same code with another number in its header, as a slip of the finger leaves it.</summary>
+    internal static string Renumber(string code, int index, int total)
+    {
+        Assert.True(HeaderCodec.TryParseCode(code, out CodeHeader header, out string? payload));
+
+        return HeaderCodec.FormatCode(new CodeHeader(header.BackupId, index, total, header.Crc), payload);
     }
 
     /// <summary>Renders one code as the PNG a scan of it would look like.</summary>

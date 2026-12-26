@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -26,10 +27,17 @@ namespace Enigma.HardCopy.Core;
 /// ordinary events, not exceptional ones. Exceptions are reserved for programming and I/O errors.
 /// </para>
 /// <para>
-/// <b>The session's identity comes from the first code it accepts.</b> That code fixes the backup ID and the
-/// chunk count; anything contradicting either is rejected from then on, so scans of two different backups
-/// cannot be spliced into one file. A code is only allowed to fix them once it has passed its own checksum —
-/// a damaged code never gets to define what the session is recovering.
+/// <b>The session's identity comes from the first code it accepts.</b> That code fixes the backup ID, and anything
+/// contradicting it is rejected from then on, so scans of two different backups cannot be spliced into one file. A
+/// code is only allowed to fix it once it has passed its own checksum — a damaged code never gets to define what the
+/// session is recovering.
+/// </para>
+/// <para>
+/// <b>The rest of a header is a claim.</b> No checksum covers a code's index or its total, and a code typed by hand can
+/// have either wrong and still pass. So no single code decides them. The total is the one most codes agree on: codes
+/// are kept in one group per total, and the largest group is the recovery. An index two different codes claim is
+/// decided by the user, who can look at the paper: the first code is held, the other one waits for
+/// <see cref="ReplaceHeld"/> or <see cref="KeepHeld"/>.
 /// </para>
 /// <para>
 /// <b>Integrity is checked twice, at two different scales.</b> Every code carries a CRC-32 of its own bytes,
@@ -62,12 +70,12 @@ public sealed class RecoverySession
         throwOnInvalidBytes: true);
 
     private readonly Lock _gate = new();
-    private readonly Dictionary<int, byte[]> _chunks = [];
+    private readonly Dictionary<int, CodeGroup> _groups = [];
 
     private string? _backupId;
-    private int? _totalChunks;
-    private byte[]? _metadataBytes;
-    private BackupMetadata? _metadata;
+
+    /// <summary>The group that is being recovered: the largest one, or the first of several as large.</summary>
+    private CodeGroup? _leading;
 
     /// <summary>
     /// Gets a snapshot of how far the recovery has got — which backup, what is known about the file, and
@@ -87,10 +95,11 @@ public sealed class RecoverySession
                 return new RecoveryStatus
                 {
                     BackupId = _backupId,
-                    Metadata = _metadata,
-                    TotalChunks = _totalChunks,
-                    ReceivedChunks = _chunks.Count,
+                    Metadata = _leading?.Metadata,
+                    TotalChunks = _leading?.Total,
+                    ReceivedChunks = _leading?.ChunkCount ?? 0,
                     MissingIndexes = GetMissingIndexes(),
+                    ConflictingIndexes = _leading is null ? [] : [.. _leading.Rivals.Keys.Order()],
                 };
             }
         }
@@ -126,12 +135,42 @@ public sealed class RecoverySession
                 return AddCodeResult.BadCrc(header.Index);
             }
 
-            if (_totalChunks is int total && header.Total != total)
+            return Store(header, bytes);
+        }
+    }
+
+    /// <summary>
+    /// Settles a conflict in favour of the newer code: it takes the place of the one held, which is forgotten.
+    /// </summary>
+    /// <param name="index">The barcode index two different codes claim.</param>
+    /// <returns><see langword="true"/> if there was such a conflict.</returns>
+    /// <remarks>
+    /// The code that is replaced is not kept anywhere: if its index was the mistake, nothing says what the right one is.
+    /// It is offered again, with the right index, through <see cref="AddCode"/>.
+    /// </remarks>
+    public bool ReplaceHeld(int index)
+    {
+        lock (_gate)
+        {
+            if (_leading is null || !_leading.Rivals.Remove(index, out StoredCode rival))
             {
-                return AddCodeResult.Conflict(header.Index);
+                return false;
             }
 
-            return header.IsMetadata ? StoreMetadata(header, bytes) : StoreChunk(header, bytes);
+            _leading.Held[index] = rival;
+
+            return true;
+        }
+    }
+
+    /// <summary>Settles a conflict in favour of the code held: the newer one is forgotten.</summary>
+    /// <param name="index">The barcode index two different codes claim.</param>
+    /// <returns><see langword="true"/> if there was such a conflict.</returns>
+    public bool KeepHeld(int index)
+    {
+        lock (_gate)
+        {
+            return _leading is not null && _leading.Rivals.Remove(index);
         }
     }
 
@@ -189,23 +228,23 @@ public sealed class RecoverySession
     {
         lock (_gate)
         {
-            if (_metadata is null || _totalChunks is not int total || _chunks.Count != total)
+            if (_leading is not { Metadata: { } metadata } codes || codes.ChunkCount != codes.Total)
             {
-                return AssemblyResult.Incomplete(_metadata);
+                return AssemblyResult.Incomplete(_leading?.Metadata);
             }
 
-            if (_metadata.IsEncrypted)
+            if (metadata.IsEncrypted)
             {
-                return AssemblyResult.EncryptionUnsupported(_metadata);
+                return AssemblyResult.EncryptionUnsupported(metadata);
             }
 
-            byte[] payload = Concatenate(total);
+            byte[] payload = Concatenate(codes);
             byte[] content;
-            if (_metadata.IsCompressed)
+            if (metadata.IsCompressed)
             {
-                if (!TryDecompress(payload, _metadata.OriginalSizeInBytes, out byte[]? decompressed))
+                if (!TryDecompress(payload, metadata.OriginalSizeInBytes, out byte[]? decompressed))
                 {
-                    return AssemblyResult.DecompressionFailed(_metadata);
+                    return AssemblyResult.DecompressionFailed(metadata);
                 }
 
                 content = decompressed;
@@ -219,72 +258,67 @@ public sealed class RecoverySession
 
             // The metadata codec normalizes the recorded hash to lower case, but a caller-built
             // BackupMetadata need not have, and the comparison is too important to depend on that.
-            return string.Equals(sha256Hex, _metadata.Sha256Hex, StringComparison.OrdinalIgnoreCase)
-                ? AssemblyResult.Verified(content, sha256Hex, _metadata)
-                : AssemblyResult.HashMismatch(content, sha256Hex, _metadata);
+            if (!string.Equals(sha256Hex, metadata.Sha256Hex, StringComparison.OrdinalIgnoreCase))
+            {
+                return AssemblyResult.HashMismatch(content, sha256Hex, metadata);
+            }
+
+            // The hash vouches for every code that was held, so whatever contradicted one of them is answered.
+            codes.Rivals.Clear();
+
+            return AssemblyResult.Verified(content, sha256Hex, metadata);
         }
     }
 
-    private AddCodeResult StoreMetadata(CodeHeader header, byte[] bytes)
+    /// <summary>
+    /// Puts a verified code into the group of codes that claim the same total, and lets that group take the lead if this
+    /// makes it the largest.
+    /// </summary>
+    private AddCodeResult Store(CodeHeader header, byte[] bytes)
     {
-        if (_metadataBytes is not null)
-        {
-            return _metadataBytes.AsSpan().SequenceEqual(bytes)
-                ? AddCodeResult.Duplicate(header.Index)
-                : AddCodeResult.Conflict(header.Index);
-        }
+        BackupMetadata? metadata = null;
 
         // Intact bytes that are not a metadata block mean this code was produced by something else — the
         // checksum vouches for the bytes, so there is nothing to re-scan.
-        if (!TryReadMetadata(bytes, out BackupMetadata? metadata))
+        if (header.IsMetadata && !TryReadMetadata(bytes, out metadata))
         {
             return AddCodeResult.Malformed(header.Index);
         }
 
-        Adopt(header);
-        _metadataBytes = bytes;
-        _metadata = metadata;
-
-        return AddCodeResult.Accepted(header.Index);
-    }
-
-    private AddCodeResult StoreChunk(CodeHeader header, byte[] bytes)
-    {
-        if (_chunks.TryGetValue(header.Index, out byte[]? held))
+        _backupId ??= header.BackupId;
+        if (!_groups.TryGetValue(header.Total, out CodeGroup? group))
         {
-            return held.AsSpan().SequenceEqual(bytes)
-                ? AddCodeResult.Duplicate(header.Index)
-                : AddCodeResult.Conflict(header.Index);
+            group = new CodeGroup(header.Total);
+            _groups.Add(header.Total, group);
         }
 
-        Adopt(header);
-        _chunks.Add(header.Index, bytes);
+        AddCodeResult result = group.Add(header.Index, new StoredCode(bytes, metadata));
 
-        return AddCodeResult.Accepted(header.Index);
-    }
+        // More, not as many: on a tie the total that was there first stays, so a stray code never moves the recovery.
+        if (_leading is null || group.Held.Count > _leading.Held.Count)
+        {
+            _leading = group;
+        }
 
-    /// <summary>
-    /// Takes the backup ID and chunk count from the first code the session accepts. Both are already known
-    /// to agree with whatever was adopted before, so this only ever fills in what is still unset.
-    /// </summary>
-    private void Adopt(CodeHeader header)
-    {
-        _backupId ??= header.BackupId;
-        _totalChunks ??= header.Total;
+        // A code outside the leading group is kept, because its group may still turn out to be the right one. Until then
+        // it contradicts the recovery and does not advance it.
+        return ReferenceEquals(group, _leading) ? result : AddCodeResult.Conflict(header.Index);
     }
 
     private IReadOnlyList<int> GetMissingIndexes()
     {
-        if (_totalChunks is not int total)
+        if (_leading is null)
         {
             return [];
         }
 
         // Not sized by the total: that is a number a code claimed, not one that was counted.
         List<int> missing = [];
-        for (int index = 1; index <= total && missing.Count < RecoveryStatus.MaxListedMissingIndexes; index++)
+        for (int index = 1;
+            index <= _leading.Total && missing.Count < RecoveryStatus.MaxListedMissingIndexes;
+            index++)
         {
-            if (!_chunks.ContainsKey(index))
+            if (!_leading.Held.ContainsKey(index))
             {
                 missing.Add(index);
             }
@@ -294,23 +328,23 @@ public sealed class RecoverySession
     }
 
     /// <summary>
-    /// Joins the data chunks in index order. Every index from 1 to <paramref name="total"/> is present by
+    /// Joins the data chunks in index order. Every index from 1 to the group's total is present by
     /// construction — indexes above the total are rejected when a code is parsed, index 0 is the metadata
     /// block, and the count has been checked — so a missing key here would be a bug, and throwing is right.
     /// </summary>
-    private byte[] Concatenate(int total)
+    private static byte[] Concatenate(CodeGroup codes)
     {
         int length = 0;
-        for (int index = 1; index <= total; index++)
+        for (int index = 1; index <= codes.Total; index++)
         {
-            length += _chunks[index].Length;
+            length += codes.Held[index].Bytes.Length;
         }
 
         byte[] payload = new byte[length];
         int offset = 0;
-        for (int index = 1; index <= total; index++)
+        for (int index = 1; index <= codes.Total; index++)
         {
-            byte[] chunk = _chunks[index];
+            byte[] chunk = codes.Held[index].Bytes;
             chunk.CopyTo(payload, offset);
             offset += chunk.Length;
         }
@@ -366,6 +400,45 @@ public sealed class RecoverySession
         {
             // Not a gzip stream, or its own trailer disagrees with its contents.
             return false;
+        }
+    }
+
+    /// <summary>A code that passed its checksum: its bytes, and what they say when they are the metadata block.</summary>
+    private readonly record struct StoredCode(byte[] Bytes, BackupMetadata? Metadata);
+
+    /// <summary>The codes that agree on how many data chunks the backup is made of.</summary>
+    private sealed class CodeGroup(int total)
+    {
+        /// <summary>Gets the number of data chunks these codes claim.</summary>
+        public int Total { get; } = total;
+
+        /// <summary>Gets the codes by index, the metadata block among them.</summary>
+        public Dictionary<int, StoredCode> Held { get; } = [];
+
+        /// <summary>Gets, per index, the last code that claimed it with other bytes than the one held.</summary>
+        public Dictionary<int, StoredCode> Rivals { get; } = [];
+
+        public BackupMetadata? Metadata
+            => Held.TryGetValue(HardCopyFormat.MetadataIndex, out StoredCode code) ? code.Metadata : null;
+
+        /// <summary>Gets the number of data chunks held, which leaves out the metadata block.</summary>
+        public int ChunkCount => Metadata is null ? Held.Count : Held.Count - 1;
+
+        public AddCodeResult Add(int index, StoredCode code)
+        {
+            if (Held.TryAdd(index, code))
+            {
+                return AddCodeResult.Accepted(index);
+            }
+
+            if (Held[index].Bytes.AsSpan().SequenceEqual(code.Bytes))
+            {
+                return AddCodeResult.Duplicate(index);
+            }
+
+            Rivals[index] = code;
+
+            return AddCodeResult.Conflict(index);
         }
     }
 }

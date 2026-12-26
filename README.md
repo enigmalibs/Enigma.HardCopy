@@ -118,6 +118,10 @@ printed sheet is enough. Photographs work if the codes are in focus and reasonab
 Every code is plain text, so a symbol that will not scan can always be typed in by hand. Paste or type
 one or more codes into the text box and press **Add codes**. Line breaks and lower case are both fine.
 
+The number of a code is not covered by its checksum, so a slip there goes unnoticed until another code claims
+the same number. The page then asks which of the two to keep. A slip in the total needs nothing: the total most
+codes agree on is the one that counts.
+
 ### Finishing
 
 The **Progress** panel shows the backup ID, the recorded file name and expected hash, how many data

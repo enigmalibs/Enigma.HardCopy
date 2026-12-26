@@ -1,6 +1,6 @@
 # CODE-REVIEW-3B15 — [Medium] Undo a mistyped index or total
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-3b15-undo-mistyped-header`
 **Run:** review/2026-12-26-solution-review-fixes

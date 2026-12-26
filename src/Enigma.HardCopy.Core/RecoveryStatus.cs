@@ -36,7 +36,7 @@ public sealed record RecoveryStatus
     /// <summary>
     /// Gets the number of data chunks the backup is made of, or <see langword="null"/> while no code has
     /// been accepted yet. Every code carries it, so it is known from the first one — including before the
-    /// metadata block arrives.
+    /// metadata block arrives. It is the number most codes agree on, so it can still change while they are few.
     /// </summary>
     public int? TotalChunks { get; init; }
 
@@ -50,6 +50,13 @@ public sealed record RecoveryStatus
     /// yet. The metadata block is not listed here; see <see cref="HasMetadata"/>.
     /// </summary>
     public required IReadOnlyList<int> MissingIndexes { get; init; }
+
+    /// <summary>
+    /// Gets the indexes two different codes claim, ascending, until
+    /// <see cref="RecoverySession.ReplaceHeld"/> or <see cref="RecoverySession.KeepHeld"/> settles each. The code that
+    /// came first counts as received meanwhile.
+    /// </summary>
+    public IReadOnlyList<int> ConflictingIndexes { get; init; } = [];
 
     /// <summary>
     /// Gets the number of data chunks still missing, listed in <see cref="MissingIndexes"/> or not. Zero while

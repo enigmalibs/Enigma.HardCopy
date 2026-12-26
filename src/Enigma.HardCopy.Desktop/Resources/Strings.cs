@@ -232,6 +232,24 @@ public static class Strings
     /// <summary>Shown once every code needed to rebuild the file is present.</summary>
     public static string RecoverCompleteHint => Get(nameof(RecoverCompleteHint));
 
+    /// <summary>What the page asks when two different codes claim one number.</summary>
+    public static string RecoverConflictFormat => Get(nameof(RecoverConflictFormat));
+
+    /// <summary>The button that replaces the code held with the one that came last.</summary>
+    public static string RecoverConflictUseNew => Get(nameof(RecoverConflictUseNew));
+
+    /// <summary>The button that keeps the code held.</summary>
+    public static string RecoverConflictKeepFirst => Get(nameof(RecoverConflictKeepFirst));
+
+    /// <summary>The log entry after the newer code was chosen.</summary>
+    public static string RecoverConflictReplacedFormat => Get(nameof(RecoverConflictReplacedFormat));
+
+    /// <summary>The log entry after the first code was kept.</summary>
+    public static string RecoverConflictKeptFormat => Get(nameof(RecoverConflictKeptFormat));
+
+    /// <summary>The log entry when most codes turn out to claim another total.</summary>
+    public static string RecoverTotalChangedFormat => Get(nameof(RecoverTotalChangedFormat));
+
     /// <summary>The label of the button that rebuilds the file.</summary>
     public static string RecoverAssemble => Get(nameof(RecoverAssemble));
 

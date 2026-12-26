@@ -234,6 +234,119 @@ public sealed class RecoverySessionTests
         Assert.Equal(1, session.Status.ReceivedChunks);
     }
 
+    // The first code to arrive used to fix the total, and every right code after it was refused.
+    [Fact]
+    public async Task AddCode_AWrongTotalFirst_IsOutvotedAndTheRecoveryVerifies()
+    {
+        byte[] content = RecoveryFixtures.Incompressible(3_000);
+        EncodedBackup backup = await RecoveryFixtures.EncodeAsync(content);
+        int total = backup.Codes.Count - 1;
+        RecoverySession session = new();
+        session.AddCode(Renumber(backup.Codes[1], 1, total + 9));
+        Assert.Equal(total + 9, session.Status.TotalChunks);
+
+        // One against one: the total that was there first stays, and the code is kept for later.
+        Assert.Equal(AddCodeResult.Conflict(2), session.AddCode(backup.Codes[2]));
+        Assert.Equal(total + 9, session.Status.TotalChunks);
+
+        Assert.Equal(AddCodeResult.Accepted(0), session.AddCode(backup.Codes[0]));
+        Assert.Equal(total, session.Status.TotalChunks);
+        Assert.Equal(1, session.Status.ReceivedChunks);
+
+        RecoveryFixtures.AddAll(session, backup.Codes);
+        AssemblyResult result = session.TryAssemble();
+        Assert.True(result.HashVerified);
+        Assert.Equal(content, result.Content);
+    }
+
+    [Fact]
+    public async Task ReplaceHeld_AfterAWrongIndex_LetsTheRecoveryVerify()
+    {
+        byte[] content = RecoveryFixtures.Incompressible(3_000);
+        EncodedBackup backup = await RecoveryFixtures.EncodeAsync(content);
+        RecoverySession session = new();
+        session.AddCode(Renumber(backup.Codes[1], 2, backup.Codes.Count - 1));
+
+        IReadOnlyList<AddCodeResult> results = RecoveryFixtures.AddAll(session, backup.Codes);
+        Assert.Equal(AddCodeResult.Conflict(2), results[2]);
+        Assert.Equal([2], session.Status.ConflictingIndexes);
+        Assert.Equal(AssemblyOutcome.HashMismatch, session.TryAssemble().Outcome);
+        Assert.Equal([2], session.Status.ConflictingIndexes);
+
+        Assert.True(session.ReplaceHeld(2));
+
+        Assert.Empty(session.Status.ConflictingIndexes);
+        Assert.Equal(content, session.TryAssemble().Content);
+        Assert.True(session.TryAssemble().HashVerified);
+    }
+
+    [Fact]
+    public async Task ReplaceHeld_ForTheMetadataBlock_AdoptsTheOtherOne()
+    {
+        EncodedBackup backup = await BackupAsync();
+        RecoverySession session = new();
+        session.AddCode(RecoveryFixtures.Code(
+            backup.BackupId,
+            HardCopyFormat.MetadataIndex,
+            backup.Codes.Count - 1,
+            Encoding.UTF8.GetBytes(BackupMetadataCodec.Format(backup.Metadata with { FileName = "other.bin" }))));
+        session.AddCode(backup.Codes[0]);
+
+        Assert.True(session.ReplaceHeld(HardCopyFormat.MetadataIndex));
+
+        Assert.Equal(RecoveryFixtures.FileName, session.Status.Metadata?.FileName);
+    }
+
+    [Fact]
+    public async Task KeepHeld_ForgetsTheNewcomer()
+    {
+        EncodedBackup backup = await BackupAsync();
+        RecoverySession session = new();
+        RecoveryFixtures.AddAll(session, backup.Codes);
+        session.AddCode(RecoveryFixtures.Code(backup.BackupId, 1, backup.Codes.Count - 1, [9, 9, 9]));
+
+        Assert.True(session.KeepHeld(1));
+
+        Assert.Empty(session.Status.ConflictingIndexes);
+        Assert.True(session.TryAssemble().HashVerified);
+    }
+
+    [Fact]
+    public async Task ReplaceHeldAndKeepHeld_WithoutAConflict_ChangeNothing()
+    {
+        EncodedBackup backup = await BackupAsync();
+        RecoverySession session = new();
+        Assert.False(session.ReplaceHeld(1));
+        Assert.False(session.KeepHeld(1));
+
+        session.AddCode(backup.Codes[1]);
+
+        Assert.False(session.ReplaceHeld(1));
+        Assert.False(session.KeepHeld(1));
+        Assert.Equal(1, session.Status.ReceivedChunks);
+    }
+
+    [Fact]
+    public async Task TryAssemble_Verified_SettlesWhatWasStillOpen()
+    {
+        EncodedBackup backup = await BackupAsync();
+        RecoverySession session = new();
+        RecoveryFixtures.AddAll(session, backup.Codes);
+        session.AddCode(RecoveryFixtures.Code(backup.BackupId, 1, backup.Codes.Count - 1, [9, 9, 9]));
+
+        Assert.True(session.TryAssemble().HashVerified);
+
+        Assert.Empty(session.Status.ConflictingIndexes);
+    }
+
+    /// <summary>The same code with another number in its header, as a slip of the finger leaves it.</summary>
+    private static string Renumber(string code, int index, int total)
+    {
+        Assert.True(HeaderCodec.TryParseCode(code, out CodeHeader header, out string? payload));
+
+        return HeaderCodec.FormatCode(new CodeHeader(header.BackupId, index, total, header.Crc), payload);
+    }
+
     // ---------------------------------------------------------------------------------------------------
     // Codes from somewhere else.
     // ---------------------------------------------------------------------------------------------------

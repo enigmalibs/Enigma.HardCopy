@@ -284,6 +284,28 @@
   <data name="RecoverCompleteHint" xml:space="preserve">
     <value>Every code is in. Rebuild the file to check it against the recorded hash.</value>
   </data>
+  <data name="RecoverConflictFormat" xml:space="preserve">
+    <value>Two different codes say they are code {0}. One of them is damaged, or its number was mistyped. Compare both with the paper, then choose.</value>
+    <comment>{0} = the barcode index both codes claim.</comment>
+  </data>
+  <data name="RecoverConflictUseNew" xml:space="preserve">
+    <value>Use the new code</value>
+  </data>
+  <data name="RecoverConflictKeepFirst" xml:space="preserve">
+    <value>Keep the first one</value>
+  </data>
+  <data name="RecoverConflictReplacedFormat" xml:space="preserve">
+    <value>Code {0} is now the newer one. If the first one had a mistyped number, enter it again with the right one.</value>
+    <comment>{0} = the barcode index.</comment>
+  </data>
+  <data name="RecoverConflictKeptFormat" xml:space="preserve">
+    <value>Code {0} stays the first one that was read.</value>
+    <comment>{0} = the barcode index.</comment>
+  </data>
+  <data name="RecoverTotalChangedFormat" xml:space="preserve">
+    <value>Most codes now agree that there are {0} data codes. Any that says otherwise is set aside; enter it again if its numbers were mistyped.</value>
+    <comment>{0} = the number of data codes.</comment>
+  </data>
   <data name="RecoverAssemble" xml:space="preserve">
     <value>Recover file</value>
   </data>
@@ -453,7 +475,7 @@
     <comment>{0} = the barcode index.</comment>
   </data>
   <data name="CodeConflictFormat" xml:space="preserve">
-    <value>Code {0} contradicts a code already read; one of the two is damaged.</value>
+    <value>Code {0} contradicts a code already read; one of the two is damaged or mistyped.</value>
     <comment>{0} = the barcode index.</comment>
   </data>
   <data name="CodeWrongBackupFormat" xml:space="preserve">

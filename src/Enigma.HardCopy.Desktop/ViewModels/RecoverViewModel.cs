@@ -101,6 +101,8 @@ public sealed class RecoverViewModel : ObservableObject
         AssembleCommand = new AsyncRelayCommand(OnAssembleAsync, CanAssemble);
         SaveAnywayCommand = new AsyncRelayCommand(OnSaveAnywayAsync, () => !IsBusy && _unverified is not null);
         StartOverCommand = new AsyncRelayCommand(OnStartOverAsync, () => !IsBusy);
+        UseNewCodeCommand = new RelayCommand(OnUseNewCode, () => !IsBusy && HasConflict);
+        KeepFirstCodeCommand = new RelayCommand(OnKeepFirstCode, () => !IsBusy && HasConflict);
     }
 
     /// <summary>Gets what has happened so far, newest first.</summary>
@@ -163,6 +165,21 @@ public sealed class RecoverViewModel : ObservableObject
         }
     }
 
+    /// <summary>Gets a value indicating whether two different codes claim the same number.</summary>
+    /// <remarks>
+    /// Only the user can settle it, by looking at the paper: the number of a code is not covered by its checksum, so both
+    /// codes are intact and one of them says it is something it is not — a slip of the finger, usually.
+    /// </remarks>
+    public bool HasConflict => _status.ConflictingIndexes.Count > 0;
+
+    /// <summary>
+    /// Gets the question the first open conflict asks, or <see langword="null"/> when there is none. The next one, if
+    /// any, follows once it is answered.
+    /// </summary>
+    public string? ConflictText => HasConflict
+        ? Format(Strings.RecoverConflictFormat, _status.ConflictingIndexes[0])
+        : null;
+
     /// <summary>Gets how far the recovery has got, from 0 to 100.</summary>
     public double ProgressPercent => _status.TotalChunks is int total and > 0
         ? Math.Min(_status.ReceivedChunks * 100d / total, 100d)
@@ -192,6 +209,8 @@ public sealed class RecoverViewModel : ObservableObject
                 AssembleCommand.NotifyCanExecuteChanged();
                 SaveAnywayCommand.NotifyCanExecuteChanged();
                 StartOverCommand.NotifyCanExecuteChanged();
+                UseNewCodeCommand.NotifyCanExecuteChanged();
+                KeepFirstCodeCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -259,6 +278,12 @@ public sealed class RecoverViewModel : ObservableObject
 
     /// <summary>Gets the command that discards the session and starts a new recovery.</summary>
     public AsyncRelayCommand StartOverCommand { get; }
+
+    /// <summary>Gets the command that answers an open conflict with the code that came last.</summary>
+    public RelayCommand UseNewCodeCommand { get; }
+
+    /// <summary>Gets the command that answers an open conflict with the code that came first.</summary>
+    public RelayCommand KeepFirstCodeCommand { get; }
 
     /// <summary>
     /// Splits typed or pasted text into candidate codes, on the leading <c>EHC1</c> of each.
@@ -396,6 +421,34 @@ public sealed class RecoverViewModel : ObservableObject
         RefreshStatus();
     }
 
+    private void OnUseNewCode()
+    {
+        if (!HasConflict)
+        {
+            return;
+        }
+
+        int index = _status.ConflictingIndexes[0];
+        DiscardUnverified();
+        Message = null;
+        _session.ReplaceHeld(index);
+        Append(StatusMessage.Information(Format(Strings.RecoverConflictReplacedFormat, index)));
+        RefreshStatus();
+    }
+
+    private void OnKeepFirstCode()
+    {
+        if (!HasConflict)
+        {
+            return;
+        }
+
+        int index = _status.ConflictingIndexes[0];
+        _session.KeepHeld(index);
+        Append(StatusMessage.Information(Format(Strings.RecoverConflictKeptFormat, index)));
+        RefreshStatus();
+    }
+
     private async Task OnAssembleAsync()
     {
         IsBusy = true;
@@ -415,6 +468,9 @@ public sealed class RecoverViewModel : ObservableObject
             ProgressText = null;
             await _overlay.HideAsync();
         }
+
+        // A verified file settles whatever conflict was still open.
+        RefreshStatus();
 
         StatusMessage described = OutcomeMessages.Describe(result);
         Append(described);
@@ -516,6 +572,7 @@ public sealed class RecoverViewModel : ObservableObject
         }
 
         _session = new RecoverySession();
+        _status = _session.Status;
         _unverified = null;
         Activity.Clear();
         ManualEntry = null;
@@ -579,7 +636,15 @@ public sealed class RecoverViewModel : ObservableObject
 
     private void RefreshStatus()
     {
+        int? previousTotal = _status.TotalChunks;
         _status = _session.Status;
+
+        // Codes that were in are missing again when most codes turn out to claim another total. Unexplained, that would
+        // look like the application losing them.
+        if (previousTotal is not null && _status.TotalChunks is int total && total != previousTotal)
+        {
+            Append(StatusMessage.Warning(Format(Strings.RecoverTotalChangedFormat, total)));
+        }
 
         OnPropertyChanged(nameof(HasAnyCode));
         OnPropertyChanged(nameof(BackupId));
@@ -590,7 +655,11 @@ public sealed class RecoverViewModel : ObservableObject
         OnPropertyChanged(nameof(MissingText));
         OnPropertyChanged(nameof(ProgressPercent));
         OnPropertyChanged(nameof(IsComplete));
+        OnPropertyChanged(nameof(HasConflict));
+        OnPropertyChanged(nameof(ConflictText));
         AssembleCommand.NotifyCanExecuteChanged();
+        UseNewCodeCommand.NotifyCanExecuteChanged();
+        KeepFirstCodeCommand.NotifyCanExecuteChanged();
     }
 
     private static string Format(string format, params object?[] arguments)

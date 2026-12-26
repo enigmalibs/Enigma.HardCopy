@@ -142,6 +142,19 @@
                 <TextBlock Text="{x:Static res:Strings.RecoverMetadataMissing}" TextWrapping="Wrap" />
               </Border>
 
+              <!-- Two intact codes claim one number: only the paper can say which one is right. -->
+              <Border Classes="notice warning" IsVisible="{Binding HasConflict}">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding ConflictText}" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding UseNewCodeCommand}"
+                            Content="{x:Static res:Strings.RecoverConflictUseNew}" />
+                    <Button Command="{Binding KeepFirstCodeCommand}"
+                            Content="{x:Static res:Strings.RecoverConflictKeepFirst}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="field" Text="{x:Static res:Strings.RecoverChunksLabel}" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Classes="value" Text="{Binding CodesText}" />
