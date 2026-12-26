@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -343,7 +342,25 @@ public sealed class ScanSessionViewModel : ObservableObject
         CameraProblem = null;
         State = ScanState.Starting;
 
-        CameraStartResult result = await _scanner.StartAsync();
+        CameraStartResult result;
+        try
+        {
+            result = await _scanner.StartAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // Called off rather than failed: there is nothing to explain, and the button is back.
+            State = ScanState.Ready;
+            return;
+        }
+        catch (Exception ex)
+        {
+            // Every type, on purpose: this is the last frame that can still offer a way on. What a device's camera
+            // stack throws is open-ended, no button works while the camera is starting, and the codes read so far
+            // exist nowhere but in this process.
+            _logger.LogError(ex, "Starting the camera failed.");
+            result = CameraStartResult.Unavailable;
+        }
 
         switch (result)
         {
@@ -507,17 +524,17 @@ public sealed class ScanSessionViewModel : ObservableObject
 
     private async Task<bool> SaveAsync(byte[] content, string? suggestedFileName, bool verified)
     {
-        ISaveTarget? target = await _saver.ChooseDestinationAsync(
-            string.IsNullOrWhiteSpace(suggestedFileName) ? Strings.DefaultFileName : suggestedFileName);
-
-        if (target is null)
-        {
-            return false;
-        }
-
-        IsBusy = true;
         try
         {
+            ISaveTarget? target = await _saver.ChooseDestinationAsync(
+                string.IsNullOrWhiteSpace(suggestedFileName) ? Strings.DefaultFileName : suggestedFileName);
+
+            if (target is null)
+            {
+                return false;
+            }
+
+            IsBusy = true;
             await target.WriteAllBytesAsync(content);
 
             _notifications.Publish(verified
@@ -526,9 +543,12 @@ public sealed class ScanSessionViewModel : ObservableObject
 
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (Exception ex)
         {
-            _logger.LogError(ex, "Writing the recovered file failed.");
+            // Every type, on purpose: the picker and the file behind it belong to whichever document provider the
+            // user chose, and what those throw is open-ended. The codes are still here, so a save can be retried —
+            // unless the exception is let through and ends the process.
+            _logger.LogError(ex, "Saving the recovered file failed.");
             _notifications.Publish(StatusMessage.Error(Format(Strings.SaveFailedFormat, ex.Message)));
 
             return false;

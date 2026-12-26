@@ -89,6 +89,65 @@ public sealed class ScanSessionViewModelTests
         Assert.False(session.HasCameraProblem);
     }
 
+    // Nothing on the page works while the camera is starting, so a start that throws must never leave it there —
+    // least of all with codes already read, which exist only in this session.
+    [Fact]
+    public async Task ResumingScanning_WhenTheCameraThrows_KeepsTheCodes_AndCanBeRetried()
+    {
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(1_200));
+        ScanSessionViewModel session = await ScanningSessionAsync();
+        _scanner.Show(backup.Codes[0], backup.Codes[1]);
+        session.StopScanningCommand.Execute(null);
+        string received = session.CodesText;
+        _scanner.StartFailure = new InvalidOperationException("the camera service died");
+
+        await session.StartScanningCommand.ExecuteAsync(null);
+
+        Assert.Equal(ScanState.Ready, session.State);
+        Assert.Equal(Strings.CameraUnavailable, session.CameraProblem);
+        Assert.Equal(received, session.CodesText);
+        Assert.True(session.StartScanningCommand.CanExecute(null));
+
+        _scanner.StartFailure = null;
+        await session.StartScanningCommand.ExecuteAsync(null);
+        _scanner.Show([.. backup.Codes]);
+
+        Assert.False(session.HasCameraProblem);
+        Assert.Equal(ScanState.Complete, session.State);
+    }
+
+    [Fact]
+    public async Task StartScanning_WhenTheStartIsCalledOff_IsReadyAgain_WithNothingToExplain()
+    {
+        _scanner.StartFailure = new OperationCanceledException();
+        ScanSessionViewModel session = CreateSession();
+
+        await session.StartScanningCommand.ExecuteAsync(null);
+
+        Assert.Equal(ScanState.Ready, session.State);
+        Assert.False(session.HasCameraProblem);
+    }
+
+    [Fact]
+    public async Task Save_WhenThePickerThrows_SaysSo_AndCanBeRetried()
+    {
+        byte[] content = BackupFixtures.IncompressibleBytes(600);
+        ScanSessionViewModel session = await CompleteSessionAsync(content);
+        _notifications.Published.Clear();
+        _saver.Failure = new InvalidOperationException("no activity can open a document");
+
+        await session.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(Assert.Single(_notifications.Published).IsError);
+        Assert.False(session.IsBusy);
+        Assert.True(session.SaveCommand.CanExecute(null));
+
+        _saver.Failure = null;
+        await session.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(content, _saver.Destination!.Written);
+    }
+
     [Fact]
     public async Task CodesInAnyOrder_CompleteTheSession_AndTheCameraStopsByItself()
     {

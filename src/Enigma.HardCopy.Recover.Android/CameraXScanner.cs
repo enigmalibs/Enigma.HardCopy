@@ -107,19 +107,19 @@ internal sealed class CameraXScanner : ICameraScanner
             return CameraStartResult.Started;
         }
 
-        if (_activities.Current is not { } activity
-            || activity.PackageManager?.HasSystemFeature(PackageManager.FeatureCameraAny) != true)
-        {
-            return CameraStartResult.Unavailable;
-        }
-
-        if (!await EnsurePermissionAsync(activity, cancellationToken))
-        {
-            return CameraStartResult.PermissionDenied;
-        }
-
         try
         {
+            if (_activities.Current is not { } activity
+                || activity.PackageManager?.HasSystemFeature(PackageManager.FeatureCameraAny) != true)
+            {
+                return CameraStartResult.Unavailable;
+            }
+
+            if (!await EnsurePermissionAsync(activity, cancellationToken))
+            {
+                return CameraStartResult.PermissionDenied;
+            }
+
             ProcessCameraProvider provider = _provider ??= await GetProviderAsync(activity);
             if (ChooseCamera(provider) is not { } camera)
             {
@@ -129,9 +129,10 @@ internal sealed class CameraXScanner : ICameraScanner
             provider.UnbindAll();
             provider.BindToLifecycle(activity, camera, CreateAnalysis());
         }
-        catch (Java.Lang.Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // A camera in use by another app, a device policy, a driver failure: all mean "no camera" to the user.
+            // Not only Java's exceptions: the binding and this class throw .NET ones for the same reasons.
             _logger.LogError(ex, "The camera could not be started.");
             return CameraStartResult.Unavailable;
         }

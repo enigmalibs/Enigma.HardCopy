@@ -1,6 +1,6 @@
 # CODE-REVIEW-2376 — [High] Contain camera & picker failures
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-2376-contain-camera-failures`
 **Run:** review/2026-12-26-solution-review-fixes

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Recover.Services;
@@ -12,6 +13,9 @@ internal sealed class FakeRecoveredFileSaver : IRecoveredFileSaver
     /// <summary>Gets or sets the destination the next pick returns; <see langword="null"/> backs out.</summary>
     internal FakeSaveTarget? Destination { get; set; } = new();
 
+    /// <summary>Gets or sets what the next pick throws instead of returning anything.</summary>
+    internal Exception? Failure { get; set; }
+
     /// <summary>Gets the names offered to the picker, one per pick.</summary>
     internal List<string> SuggestedNames { get; } = [];
 
@@ -20,6 +24,8 @@ internal sealed class FakeRecoveredFileSaver : IRecoveredFileSaver
     {
         SuggestedNames.Add(suggestedFileName);
 
-        return Task.FromResult<ISaveTarget?>(Destination);
+        return Failure is null
+            ? Task.FromResult<ISaveTarget?>(Destination)
+            : Task.FromException<ISaveTarget?>(Failure);
     }
 }
