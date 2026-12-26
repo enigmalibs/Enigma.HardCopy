@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
@@ -27,8 +28,9 @@ public interface IProgressOverlay
     /// The command that abandons the operation, or <see langword="null"/> when it cannot be abandoned, in
     /// which case the card shows no cancel button.
     /// </param>
+    /// <param name="cancellationToken">A token that keeps the card from being raised.</param>
     /// <returns>A task that completes once the card is on screen.</returns>
-    Task ShowAsync(string title, ICommand? cancelCommand = null);
+    Task ShowAsync(string title, ICommand? cancelCommand = null, CancellationToken cancellationToken = default);
 
     /// <summary>Reports the stage the running operation has reached. A no-op when no card is showing.</summary>
     /// <param name="message">The stage, already localized, or <see langword="null"/> to show none.</param>
@@ -40,6 +42,7 @@ public interface IProgressOverlay
     void Update(string? message, bool isIndeterminate = true, double percent = 0d);
 
     /// <summary>Takes the scrim down. Safe to call when none is up.</summary>
+    /// <param name="cancellationToken">A token that ends the wait. The card is taken down either way.</param>
     /// <returns>A task that completes once the card is gone.</returns>
-    Task HideAsync();
+    Task HideAsync(CancellationToken cancellationToken = default);
 }

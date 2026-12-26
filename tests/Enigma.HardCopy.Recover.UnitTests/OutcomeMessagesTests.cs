@@ -3,6 +3,7 @@ using System.Globalization;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.ViewModels;
+using Enigma.HardCopy.UI;
 using Xunit;
 
 namespace Enigma.HardCopy.Recover.UnitTests;

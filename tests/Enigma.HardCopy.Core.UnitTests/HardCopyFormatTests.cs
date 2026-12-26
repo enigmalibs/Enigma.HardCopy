@@ -18,7 +18,8 @@ public sealed class HardCopyFormatTests
     public void Base32Alphabet_IsASubsetOfTheQrAlphanumericCharset()
         => Assert.All(Base32.Alphabet, character => Assert.True(
             HardCopyFormat.AlphanumericCharset.Contains(character, StringComparison.Ordinal),
-            $"Base32 uses '{character}', which is outside the QR alphanumeric charset."));
+            $"Base32 uses '{character}', which is outside the QR alphanumeric charset."),
+            throwIfEmpty: true);
 
     [Fact]
     public void Separators_AreInTheQrAlphanumericCharset()

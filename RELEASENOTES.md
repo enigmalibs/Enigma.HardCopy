@@ -1,5 +1,98 @@
 # Enigma.HardCopy Release Notes
 
+## 1.6.0
+
+A release about what happens when something goes wrong: a mistyped code, a save that fails, a camera that will not start.
+**The format is untouched: every backup printed by 1.0 to 1.5 recovers, on the desktop and on the phone alike**, with one
+exception for files above 256 MiB, see *Compatibility*.
+
+### Recovering a file
+
+- **A mistyped number no longer costs the recovery.** A code's own number and the total are not covered by its checksum.
+  - When two different codes claim the same number, the desktop's recovery page asks which of the two to keep.
+  - When codes disagree on the total, the one most codes agree on counts, on the desktop and on the phone.
+- **Images dropped between the cards of the recovery page are accepted.** They were ignored there before.
+- **An import of scans can be cancelled.** What was read until then stays.
+- **The recorded file name is made a plain file name** before it is shown and suggested: no folders, no control characters.
+- The missing codes are listed as ranges on the desktop too, and an image with many codes no longer slows the activity list.
+
+### Backing up and saving
+
+- **A save that fails or is cancelled leaves no truncated file behind**, in both apps.
+- **Reading a large file can be cancelled.** The file chosen before stays chosen.
+- **What went wrong is said in plain words:** access denied, disk full, file gone, or in use by another program. The system's
+  own message is in the log.
+
+### HardCopy Recover (Android)
+
+- **A camera or a save dialog that fails no longer strands the app.** The error is shown, the codes read so far stay, and it
+  can be tried again.
+- **An unexpected error is shown instead of closing the app without a word**, wherever Android leaves that possible.
+- A code that was refused is reported again after the camera was paused.
+
+### Limits
+
+What is too large to handle is now refused with a message, instead of running out of memory:
+
+- a file to back up, a recovered file, or an image file of more than 256 MiB;
+- an image of more than 150 megapixels;
+- a backup of more than 99,999 data codes.
+
+### Appearance
+
+- **Hashes and codes use a fixed-pitch font on more systems.** On a Linux system without one of the fonts the app asked for,
+  and on Android, they were drawn in a proportional one.
+- All icons in the pages share one grid, so they no longer differ in size from each other.
+
+### Compatibility — the paper is unchanged
+
+- **The backup format is the same EHC1 format.** A PDF printed by 1.6 recovers with 1.0 to 1.5, and the other way round. The
+  recovery instructions printed on page 1 are unchanged.
+- **The exception:** a backup of a file above 256 MiB, which earlier versions could print if it compressed very well, is no
+  longer read. Neither is one of more than 99,999 data codes. 1.5.0 still reads both.
+- **The settings file is unchanged** (`settings.json`, the appearance choice).
+- **The MSI upgrades 1.4.0 and 1.5.0 in place.** `Enigma.HardCopy.1.6.0.msi` carries the same upgrade code.
+- **HardCopy Recover installs as an update** over a release-signed 1.5.0. Its `versionCode` is now `10600`.
+
+### For developers
+
+- **`src/Enigma.HardCopy.UI/`** is new: what the two apps' user interfaces had in two copies.
+- **The console log tells what the app did**, one line each for the start, a backup written and a file rebuilt. These lines
+  hold counts only.
+- **Every view of both apps is drawn by a test**, which fails if a binding in it does not work.
+- **The suite grows** from 886 to 1,093 tests.
+- The code review behind this release is `docs/review/2026-12-26-solution.md`, with one record per finding in `docs/done/`.
+
+### Dependencies
+
+**Updated:** `QuestPDF` 2026.9.1 → 2026.9.2, `QRCoder` 1.8.1 → 1.10.0, and for the tests `xunit.v3` 4.0.2 → 4.0.4. The printed
+codes and pages are the same as before, pixel for pixel.
+
+**Deliberately held back:**
+
+- The Avalonia set (`Avalonia`, `Avalonia.Android`, `Avalonia.Desktop`, `Avalonia.Themes.Fluent`,
+  `Avalonia.Fonts.Inter`) stays at 12.1.4 (12.2.2 is out). `Enigma.Avalonia.Desktop` 1.3.0, the newest, is built
+  on 12.1.4, and the set moves only with it.
+- `SkiaSharp` / `SkiaSharp.NativeAssets.Linux` stay at 3.119.4 (4.159.0 is out), and with them
+  `ZXing.Net.Bindings.SkiaSharp` at 0.16.22 (0.16.25 needs SkiaSharp 4). Avalonia is built on SkiaSharp
+  3.119.4, and the app needs one Skia runtime.
+- CameraX (`Xamarin.AndroidX.Camera.Camera2` / `.Core` / `.Lifecycle`) stays at 1.6.1 (1.7.0 is out). 1.7.0 needs
+  AndroidX Lifecycle 2.11, while `Avalonia.Android` 12.1.4 still pins 2.10.
+- `Microsoft.Extensions.*` stays at 10.0.14 (11.0.1 is out). The apps run on .NET 10, the long-term support version.
+
+No package in the solution has a known vulnerability, direct or transitive.
+
+### Known limitations
+
+- HardCopy Recover reports two codes that claim the same number, but cannot ask which one to keep. The desktop app can.
+- A save that fails while replacing an existing file loses that file: the system empties it before the first byte is written.
+- The desktop app does not end on a termination signal (`kill`), as in 1.5.0. Closing its window ends it.
+- The MSI is a 32-bit Windows Installer package, so it installs under `Program Files (x86)` on 64-bit Windows. The
+  application it installs is 64-bit.
+- The MSI is not signed.
+
+---
+
 ## 1.5.0
 
 A release about the icon: **it now fills its frame**, so it reads at the same size as the icons around it. **The

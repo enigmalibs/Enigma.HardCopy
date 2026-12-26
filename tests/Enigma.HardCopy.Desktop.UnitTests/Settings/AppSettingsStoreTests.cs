@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Enigma.HardCopy.Desktop.Settings;
-using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using Microsoft.Extensions.Logging;
 using Xunit;
 

@@ -8,6 +8,7 @@ using Enigma.HardCopy.Recover.Hosting;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.ViewModels;
 using Enigma.HardCopy.Recover.Views;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -57,6 +58,11 @@ public partial class App : Application
     /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
     {
+        // First, so that a failure in the rest of the start is caught too. A head installs the process-wide hooks
+        // earlier still; doing it again changes nothing, and covers a head that does not.
+        UnhandledExceptionHooks.Install();
+        UnhandledExceptionHooks.InstallDispatcher();
+
         // The empty builder: no configuration files, no environment variables, no console — none of which
         // means anything inside an Android process. The Debug provider writes only while a debugger is attached,
         // so a user's phone keeps no log of what this application did.
@@ -76,6 +82,9 @@ public partial class App : Application
 
         _services = builder.Build().Services;
 
+        // The safety net takes over from the hooks: what was reported before the container existed is handed over now.
+        UnhandledExceptionHooks.Attach(_services.GetRequiredService<IUnhandledErrorReporter>());
+
         switch (ApplicationLifetime)
         {
             // Android: the factory runs for every activity (re)creation, so each new view takes the hosts over.
@@ -92,7 +101,7 @@ public partial class App : Application
 
     /// <summary>
     /// Builds a main view and hands its hosts — and, once it is on screen, its storage provider — to the
-    /// library's services.
+    /// library's services, and tells the safety net that there is a view to show an error on.
     /// </summary>
     /// <returns>The view.</returns>
     /// <remarks>
@@ -116,12 +125,15 @@ public partial class App : Application
         services.GetRequiredService<IInfoBarService>().RegisterHost(view.HostInfoBar);
 
         IFileDialogService fileDialogs = services.GetRequiredService<IFileDialogService>();
+        ErrorBanner errors = services.GetRequiredService<ErrorBanner>();
         view.AttachedToVisualTree += (_, _) =>
         {
             if (TopLevel.GetTopLevel(view)?.StorageProvider is { } storage)
             {
                 fileDialogs.SetStorageProvider(storage);
             }
+
+            errors.ViewReady();
         };
 
         return view;

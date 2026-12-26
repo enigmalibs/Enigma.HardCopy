@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ei="https://github.com/josueclement/Enigma.Icons"
                     xmlns:res="using:Enigma.HardCopy.Desktop.Resources"
                     xmlns:views="using:Enigma.HardCopy.Desktop.Views">
 
@@ -21,7 +22,7 @@
                 Padding="20"
                 MinWidth="360"
                 MaxWidth="460">
-          <StackPanel Spacing="12">
+          <StackPanel Spacing="{StaticResource SectionSpacing}">
 
             <TextBlock Text="{TemplateBinding Title}"
                        FontSize="15"
@@ -48,15 +49,15 @@
                                                   RelativeSource={RelativeSource TemplatedParent},
                                                   Converter={x:Static ObjectConverters.IsNotNull}}" />
 
-            <!-- No CancelCommand, no button: the import, the rebuild and the write have no cancellation
-                 token behind them, and a permanently dead button would only invite a click. -->
+            <!-- No CancelCommand, no button: rebuilding and saving a file cannot be cancelled, and a permanently
+                 dead button would only invite a click. -->
             <Button HorizontalAlignment="Right"
                     Command="{TemplateBinding CancelCommand}"
                     IsVisible="{Binding CancelCommand,
                                         RelativeSource={RelativeSource TemplatedParent},
                                         Converter={x:Static ObjectConverters.IsNotNull}}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <PathIcon Data="{x:Static res:AppIcons.Cancel}" Width="16" Height="16" />
+              <StackPanel Classes="iconLabel">
+                <ei:Icon Kind="XCircle" />
                 <TextBlock Text="{x:Static res:Strings.BackupCancel}" />
               </StackPanel>
             </Button>

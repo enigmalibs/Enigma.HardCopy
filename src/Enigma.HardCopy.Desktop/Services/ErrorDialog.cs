@@ -1,15 +1,16 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
-using Avalonia.Media;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
+using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop.Services;
 
@@ -90,7 +91,7 @@ internal sealed class ErrorDialog : IErrorDialog
     }
 
     /// <inheritdoc/>
-    public async Task ShowAsync(UnhandledErrorBatch batch)
+    public async Task ShowAsync(UnhandledErrorBatch batch, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
 
@@ -108,11 +109,11 @@ internal sealed class ErrorDialog : IErrorDialog
             {
                 dialog.Title = Strings.UnhandledErrorTitle;
                 dialog.IconData = AppIcons.UnhandledError;
-                dialog.IconBrush = FindBrush("EnigmaWarningBrush");
+                dialog.IconBrush = ThemeBrushes.Find(ThemeBrushes.Warning);
                 dialog.Content = view;
                 dialog.CloseButtonText = Strings.UnhandledErrorClose;
                 dialog.DefaultButton = DefaultButton.Close;
-            });
+            }, cancellationToken);
         }
         finally
         {
@@ -146,15 +147,4 @@ internal sealed class ErrorDialog : IErrorDialog
             await clipboard.SetTextAsync(text);
         }
     }
-
-    /// <summary>
-    /// Resolves one of the theme's brushes by key. The brush instance is shared and its colour follows the active
-    /// variant on its own.
-    /// </summary>
-    /// <param name="key">The resource key.</param>
-    /// <returns>The brush, or <see langword="null"/> when the theme is not loaded — the icon then inherits.</returns>
-    private static IBrush? FindBrush(string key)
-        => Application.Current is { } application && application.TryFindResource(key, out object? value)
-            ? value as IBrush
-            : null;
 }

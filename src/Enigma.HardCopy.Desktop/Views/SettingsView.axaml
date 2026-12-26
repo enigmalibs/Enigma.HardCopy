@@ -1,12 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              xmlns:res="using:Enigma.HardCopy.Desktop.Resources"
              xmlns:vm="using:Enigma.HardCopy.Desktop.ViewModels"
-             mc:Ignorable="d"
              x:Class="Enigma.HardCopy.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
 

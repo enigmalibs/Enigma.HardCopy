@@ -14,9 +14,9 @@ control library, with icons from `Enigma.Icons.Phosphor` — plus **HardCopy Rec
 recovers a backup by scanning its codes with the phone's camera and stores nothing on the phone (see
 [Recovering on Android](#recovering-on-android)).
 
-> **What's new in 1.5.0** — the icon **fills its frame**, so it reads at the same size as the icons around it. 1.4.0
-> brought a **Windows installer** (an MSI built in one command, which upgrades in place) and the icon without its
-> tile. **The format is untouched — every backup printed by 1.0 to 1.4 still recovers.** See
+> **What's new in 1.6.0** — a **mistyped code number** no longer costs the recovery, a failed save leaves **no truncated
+> file** behind, and the phone app **survives a camera that fails**. 1.5.0 brought an icon that fills its frame. **The
+> format is untouched — backups printed by 1.0 to 1.5 still recover**, for files of up to 256 MiB. See
 > [RELEASENOTES.md](RELEASENOTES.md).
 
 ## Why paper
@@ -34,13 +34,13 @@ required on the machine that runs it**.
 
 | Platform | Archive | Run |
 |---|---|---|
-| Windows (x64) | `Enigma.HardCopy-1.5.0-win-x64.zip` | `Enigma.HardCopy.Desktop.exe` |
-| Linux (x64) | `Enigma.HardCopy-1.5.0-linux-x64.zip` | `./Enigma.HardCopy.Desktop` |
+| Windows (x64) | `Enigma.HardCopy-1.6.0-win-x64.zip` | `Enigma.HardCopy.Desktop.exe` |
+| Linux (x64) | `Enigma.HardCopy-1.6.0-linux-x64.zip` | `./Enigma.HardCopy.Desktop` |
 
 On Linux, if the archive was produced on Windows the executable bit does not survive the zip — run
 `chmod +x Enigma.HardCopy.Desktop` once after unpacking.
 
-On Windows there is also an installer, `Enigma.HardCopy.1.5.0.msi`: it installs **Enigma HardCopy** for all users,
+On Windows there is also an installer, `Enigma.HardCopy.1.6.0.msi`: it installs **Enigma HardCopy** for all users,
 with a shortcut on the desktop and one in the Start menu, and a later MSI upgrades it in place. Unlike the archive,
 the installed application needs the .NET 10 runtime. See *Building the Windows installer*.
 
@@ -60,7 +60,7 @@ It writes `~/.local/share/enigma-hardcopy` (the application), `~/.local/bin/enig
 `XDG_BIN_HOME`. Run it again to upgrade in place. `packaging/linux/uninstall.sh` removes exactly that, and never
 your settings in `~/.config/Enigma.HardCopy`.
 
-The Android app, **HardCopy Recover**, is a single APK: `Enigma.HardCopy.Recover-1.5.0.apk` (Android 7.0 or later,
+The Android app, **HardCopy Recover**, is a single APK: `Enigma.HardCopy.Recover-1.6.0.apk` (Android 7.0 or later,
 64-bit). Open it on the phone and allow installing apps from that source, or `adb install` it. It is signed with
 the project's release key: if a build made from source is already on the phone, uninstall that first, since
 Android refuses an update with a different signature. See [Recovering on Android](#recovering-on-android).
@@ -117,6 +117,10 @@ printed sheet is enough. Photographs work if the codes are in focus and reasonab
 
 Every code is plain text, so a symbol that will not scan can always be typed in by hand. Paste or type
 one or more codes into the text box and press **Add codes**. Line breaks and lower case are both fine.
+
+The number of a code is not covered by its checksum, so a slip there goes unnoticed until another code claims
+the same number. The page then asks which of the two to keep. A slip in the total needs nothing: the total most
+codes agree on is the one that counts.
 
 ### Finishing
 
@@ -304,11 +308,12 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\buildmsi.ps1
 | Path | What it is |
 |---|---|
 | `src/Enigma.HardCopy.Core/` | The format, the encoder, QR rendering, PDF composition and the recovery pipeline. No UI. |
+| `src/Enigma.HardCopy.UI/` | What both apps' user interfaces share: messages, notifications, confirmations, a recovery's progress and save, and the net for unhandled errors. No view. |
 | `src/Enigma.HardCopy.Desktop/` | The Avalonia application. |
 | `src/Enigma.HardCopy.Recover/` | The Android recovery app's platform-neutral half: its UI, ViewModels and seams. |
 | `src/Enigma.HardCopy.Recover.Android/` | The Android recovery app's head: the activity, the manifest and the platform services. |
 | `packaging/` | The icon's SVG masters; the one-command publish scripts (`windows/publish.ps1`, `windows/publish.bat`, `linux/publish.sh`); the Windows installer build (`windows/buildmsi.ps1`, `windows/buildmsi.bat`) and its vendored Enigma.Msi worker; the Linux installer: `install.sh`, `uninstall.sh`, the launcher entry and its icons. |
-| `tests/` | The xUnit suites for Core, the desktop app and the recovery app. |
+| `tests/` | The xUnit suites for Core, the shared UI library, the desktop app and the recovery app, and the fixtures they share. |
 | `docs/` | Roadmap, plans and per-phase completion records. The format specification lives in `docs/plan/FEATURE-79FF.md`; the Android build guide in `docs/android.md`. |
 
 ## Limitations

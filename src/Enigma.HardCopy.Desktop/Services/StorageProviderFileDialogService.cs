@@ -1,15 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.UI.Services;
 using LibraryFileDialogs = Enigma.Avalonia.Desktop.Services.IFileDialogService;
 
 namespace Enigma.HardCopy.Desktop.Services;
 
 /// <summary>
-/// The <see cref="IFileDialogService"/> backed by the platform's own pickers, through the control library's
-/// picker service.
+/// The <see cref="IFileDialogService"/> and the <see cref="IRecoveredFileSaver"/>, backed by the platform's own
+/// pickers through the control library's picker service.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,7 +26,7 @@ namespace Enigma.HardCopy.Desktop.Services;
 /// picked file is read as a stream, and the drop handler on the recovery page adapts the very same handles.
 /// </para>
 /// </remarks>
-internal sealed class StorageProviderFileDialogService : IFileDialogService
+internal sealed class StorageProviderFileDialogService : IFileDialogService, IRecoveredFileSaver
 {
     private readonly LibraryFileDialogs _dialogs;
 
@@ -36,8 +38,10 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService
     }
 
     /// <inheritdoc/>
-    public async Task<IPickedFile?> ChooseFileToBackUpAsync()
+    public async Task<IPickedFile?> ChooseFileToBackUpAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IReadOnlyList<IStorageFile> files = await _dialogs.ShowOpenFileDialogAsync(new FilePickerOpenOptions
         {
             Title = Strings.DialogChooseFileTitle,
@@ -48,8 +52,10 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<IPickedFile>> ChooseImagesAsync()
+    public async Task<IReadOnlyList<IPickedFile>> ChooseImagesAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IReadOnlyList<IStorageFile> files = await _dialogs.ShowOpenFileDialogAsync(new FilePickerOpenOptions
         {
             Title = Strings.DialogChooseImagesTitle,
@@ -61,8 +67,12 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService
     }
 
     /// <inheritdoc/>
-    public async Task<ISaveTarget?> ChoosePdfDestinationAsync(string suggestedFileName)
+    public async Task<ISaveTarget?> ChoosePdfDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IStorageFile? file = await _dialogs.ShowSaveFileDialogAsync(new FilePickerSaveOptions
         {
             Title = Strings.DialogSavePdfTitle,
@@ -76,8 +86,12 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService
     }
 
     /// <inheritdoc/>
-    public async Task<ISaveTarget?> ChooseRecoveredFileDestinationAsync(string suggestedFileName)
+    public async Task<ISaveTarget?> ChooseDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IStorageFile? file = await _dialogs.ShowSaveFileDialogAsync(new FilePickerSaveOptions
         {
             Title = Strings.DialogSaveRecoveredTitle,

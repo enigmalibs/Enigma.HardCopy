@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.HardCopy.Desktop.Resources;
-using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop.ViewModels;
 

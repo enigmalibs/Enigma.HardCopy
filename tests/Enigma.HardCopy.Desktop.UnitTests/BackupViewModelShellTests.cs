@@ -3,8 +3,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.TestSupport;
+using Enigma.HardCopy.UI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -35,8 +38,34 @@ public sealed class BackupViewModelShellTests
         Assert.Equal(Strings.OverlayReadTitle, Assert.Single(shell.Overlay.Titles));
         Assert.Contains(Strings.BackupStageReading, shell.Overlay.Stages);
 
-        // Reading has no cancellation token behind it, so the card must offer no way out.
-        Assert.False(shell.Overlay.LastCardOfferedCancel);
+        Assert.Same(shell.ViewModel.CancelCommand, shell.Overlay.LastCancelCommand);
+    }
+
+    [Fact]
+    public async Task ChooseFile_Cancelled_KeepsTheFileChosenBefore()
+    {
+        Shell shell = Create();
+        shell.Dialogs.FileToBackUp = new FakePickedFile("first.key", [1, 2, 3]);
+        await shell.ViewModel.ChooseFileCommand.ExecuteAsync(null);
+        string? hash = shell.ViewModel.Sha256Hex;
+        Assert.False(shell.ViewModel.CancelCommand.CanExecute(null));
+
+        shell.Dialogs.FileToBackUp = new FakePickedFile("second.key", [4, 5, 6])
+        {
+            Reading = () =>
+            {
+                Assert.True(shell.ViewModel.CancelCommand.CanExecute(null));
+                shell.ViewModel.CancelCommand.Execute(null);
+            },
+        };
+        await shell.ViewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.Equal("first.key", shell.ViewModel.FileName);
+        Assert.Equal(hash, shell.ViewModel.Sha256Hex);
+        Assert.Equal(StatusMessage.Information(Strings.BackupReadCancelled), shell.ViewModel.Message);
+        Assert.False(shell.Overlay.IsShowing);
+        Assert.False(shell.ViewModel.IsBusy);
+        Assert.False(shell.ViewModel.CancelCommand.CanExecute(null));
     }
 
     [Fact]
@@ -82,7 +111,6 @@ public sealed class BackupViewModelShellTests
         Assert.False(shell.Overlay.IsShowing);
         Assert.Equal(Strings.OverlayGenerateTitle, shell.Overlay.Titles[^1]);
 
-        // Generation is the one operation with a CancellationTokenSource, so the one card that offers cancel.
         Assert.True(shell.Overlay.LastCardOfferedCancel);
         Assert.Same(shell.ViewModel.CancelCommand, shell.Overlay.LastCancelCommand);
 
@@ -112,7 +140,7 @@ public sealed class BackupViewModelShellTests
     {
         Shell shell = Create();
         shell.Dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
-        shell.Dialogs.PdfDestination = FakeSaveTarget.Failing(
+        shell.Dialogs.PdfDestination = new FakeSaveTarget(
             "out.pdf",
             new UnauthorizedAccessException("read-only volume"));
 
@@ -192,12 +220,12 @@ public sealed class BackupViewModelShellTests
         FakeProgressOverlay overlay = new();
         FakeNotificationService notifications = new();
         BackupViewModel viewModel = new(
-            new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
-            composer ?? new FakePdfComposer(),
+            new BackupPdfBuilder(
+                new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
+                composer ?? new FakePdfComposer()),
             dialogs,
             NullLogger<BackupViewModel>.Instance,
-            overlay,
-            notifications);
+            new PageInteraction(overlay, notifications, new FakeConfirmationService()));
 
         return new Shell(viewModel, dialogs, overlay, notifications);
     }

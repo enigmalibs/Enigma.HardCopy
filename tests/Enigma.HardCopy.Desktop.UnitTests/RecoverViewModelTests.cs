@@ -1,20 +1,25 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.TestSupport;
+using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Recovery;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using static Enigma.HardCopy.Desktop.UnitTests.RecoverViewModelFixtures;
 
 namespace Enigma.HardCopy.Desktop.UnitTests;
 
+/// <summary>
+/// The recovery page: codes typed or pasted, what is shown of them, and starting over.
+/// </summary>
 public sealed class RecoverViewModelTests
 {
     [Fact]
@@ -64,17 +69,17 @@ public sealed class RecoverViewModelTests
     {
         (RecoverViewModel viewModel, _) = Create();
 
-        Assert.False(viewModel.HasAnyCode);
-        Assert.False(viewModel.HasMetadata);
-        Assert.False(viewModel.IsComplete);
-        Assert.Null(viewModel.BackupId);
-        Assert.Null(viewModel.FileName);
-        Assert.Equal(Strings.RecoverChunksUnknown, viewModel.CodesText);
-        Assert.Equal(Strings.RecoverMissingNothingKnown, viewModel.MissingText);
-        Assert.Equal(0d, viewModel.ProgressPercent);
+        Assert.False(viewModel.Progress.HasAnyCode);
+        Assert.False(viewModel.Progress.HasMetadata);
+        Assert.False(viewModel.Progress.IsComplete);
+        Assert.Null(viewModel.Progress.BackupId);
+        Assert.Null(viewModel.Progress.FileName);
+        Assert.Equal(Strings.RecoverChunksUnknown, viewModel.Progress.CodesText);
+        Assert.Equal(Strings.RecoverMissingNothingKnown, viewModel.Progress.MissingText);
+        Assert.Equal(0d, viewModel.Progress.ProgressPercent);
         Assert.False(viewModel.AssembleCommand.CanExecute(null));
         Assert.False(viewModel.AddCodesCommand.CanExecute(null));
-        Assert.False(viewModel.CanSaveAnyway);
+        Assert.False(viewModel.Progress.HasUnverified);
         Assert.Empty(viewModel.Activity);
     }
 
@@ -87,14 +92,14 @@ public sealed class RecoverViewModelTests
 
         AddCodes(viewModel, backup.Codes);
 
-        Assert.True(viewModel.HasAnyCode);
-        Assert.True(viewModel.HasMetadata);
-        Assert.True(viewModel.IsComplete);
-        Assert.Equal(BackupFixtures.BackupId, viewModel.BackupId);
-        Assert.Equal(BackupFixtures.FileName, viewModel.FileName);
-        Assert.Equal(backup.Metadata.Sha256Hex, viewModel.ExpectedSha256);
-        Assert.Equal(Strings.RecoverMissingNone, viewModel.MissingText);
-        Assert.Equal(100d, viewModel.ProgressPercent);
+        Assert.True(viewModel.Progress.HasAnyCode);
+        Assert.True(viewModel.Progress.HasMetadata);
+        Assert.True(viewModel.Progress.IsComplete);
+        Assert.Equal(BackupFixtures.BackupId, viewModel.Progress.BackupId);
+        Assert.Equal(BackupFixtures.FileName, viewModel.Progress.FileName);
+        Assert.Equal(backup.Metadata.Sha256Hex, viewModel.Progress.ExpectedSha256);
+        Assert.Equal(Strings.RecoverMissingNone, viewModel.Progress.MissingText);
+        Assert.Equal(100d, viewModel.Progress.ProgressPercent);
         Assert.True(viewModel.AssembleCommand.CanExecute(null));
         Assert.Null(viewModel.ManualEntry);
     }
@@ -109,11 +114,11 @@ public sealed class RecoverViewModelTests
         // Last data code first, metadata block last — the order a pile of scanned sheets arrives in.
         AddCodes(viewModel, [backup.Codes[^1], backup.Codes[0]]);
 
-        Assert.True(viewModel.HasMetadata);
-        Assert.False(viewModel.IsComplete);
+        Assert.True(viewModel.Progress.HasMetadata);
+        Assert.False(viewModel.Progress.IsComplete);
         Assert.False(viewModel.AssembleCommand.CanExecute(null));
-        Assert.Contains("1", viewModel.MissingText, StringComparison.Ordinal);
-        Assert.DoesNotContain(Strings.RecoverMissingNone, viewModel.MissingText, StringComparison.Ordinal);
+        Assert.Contains("1", viewModel.Progress.MissingText, StringComparison.Ordinal);
+        Assert.DoesNotContain(Strings.RecoverMissingNone, viewModel.Progress.MissingText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,12 +129,12 @@ public sealed class RecoverViewModelTests
         (RecoverViewModel viewModel, _) = Create();
 
         AddCodes(viewModel, backup.Codes);
-        string missingBefore = viewModel.MissingText;
+        string missingBefore = viewModel.Progress.MissingText;
         AddCodes(viewModel, [backup.Codes[1]]);
 
         Assert.Equal(MessageSeverity.Information, viewModel.Activity[0].Severity);
-        Assert.Equal(missingBefore, viewModel.MissingText);
-        Assert.True(viewModel.IsComplete);
+        Assert.Equal(missingBefore, viewModel.Progress.MissingText);
+        Assert.True(viewModel.Progress.IsComplete);
     }
 
     [Fact]
@@ -145,7 +150,7 @@ public sealed class RecoverViewModelTests
 
         Assert.Equal(MessageSeverity.Warning, viewModel.Activity[0].Severity);
         Assert.Contains("WXYZ", viewModel.Activity[0].Text, StringComparison.Ordinal);
-        Assert.Equal(BackupFixtures.BackupId, viewModel.BackupId);
+        Assert.Equal(BackupFixtures.BackupId, viewModel.Progress.BackupId);
         Assert.Equal(0, ReceivedChunks(viewModel));
     }
 
@@ -161,7 +166,7 @@ public sealed class RecoverViewModelTests
         Assert.Equal(MessageSeverity.Error, viewModel.Activity[0].Severity);
         Assert.Contains("1", viewModel.Activity[0].Text, StringComparison.Ordinal);
         Assert.Equal(0, ReceivedChunks(viewModel));
-        Assert.False(viewModel.IsComplete);
+        Assert.False(viewModel.Progress.IsComplete);
     }
 
     [Fact]
@@ -176,7 +181,7 @@ public sealed class RecoverViewModelTests
         Assert.NotNull(viewModel.Message);
         Assert.Equal(Strings.RecoverManualNoCodesFound, viewModel.Message.Text);
         Assert.Empty(viewModel.Activity);
-        Assert.False(viewModel.HasAnyCode);
+        Assert.False(viewModel.Progress.HasAnyCode);
         Assert.Equal("the third line of the second page", viewModel.ManualEntry);
     }
 
@@ -202,201 +207,23 @@ public sealed class RecoverViewModelTests
         Assert.Single(viewModel.Activity);
         Assert.Equal(MessageSeverity.Error, viewModel.Activity[0].Severity);
         Assert.Equal(Strings.CodeMalformed, viewModel.Activity[0].Text);
-        Assert.False(viewModel.HasAnyCode);
+        Assert.False(viewModel.Progress.HasAnyCode);
     }
 
     [Fact]
-    public async Task Assemble_WhenTheHashMatches_SavesTheOriginalBytes()
+    public async Task APaste_ChangesTheActivityListOnce_NewestFirst()
     {
-        byte[] content = BackupFixtures.IncompressibleBytes(1400);
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
-        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-        FakeSaveTarget target = new(BackupFixtures.FileName);
-        dialogs.RecoveredDestination = target;
-
-        AddCodes(viewModel, backup.Codes);
-        await viewModel.AssembleCommand.ExecuteAsync(null);
-
-        Assert.Equal(BackupFixtures.FileName, dialogs.SuggestedRecoveredName);
-        Assert.Equal(content, target.Written);
-        Assert.NotNull(viewModel.Message);
-        Assert.Equal(MessageSeverity.Success, viewModel.Message.Severity);
-        Assert.False(viewModel.CanSaveAnyway);
-        Assert.False(viewModel.IsBusy);
-    }
-
-    [Fact]
-    public async Task Assemble_WhenTheSaveDialogIsDismissed_StillReportsTheRecoveryVerified()
-    {
-        byte[] content = BackupFixtures.IncompressibleBytes(600);
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
-        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-        dialogs.RecoveredDestination = null;
-
-        AddCodes(viewModel, backup.Codes);
-        await viewModel.AssembleCommand.ExecuteAsync(null);
-
-        Assert.NotNull(viewModel.Message);
-        Assert.Equal(Strings.AssemblyVerified, viewModel.Message.Text);
-        Assert.Equal(MessageSeverity.Success, viewModel.Message.Severity);
-    }
-
-    [Fact]
-    public async Task Assemble_WhenTheHashDoesNotMatch_SavesNothing_AndOffersTheEscapeHatch()
-    {
-        MismatchedRecovery recovery = await CreateWithMismatchedHashAsync();
-        FakeSaveTarget target = new(BackupFixtures.FileName);
-        recovery.Dialogs.RecoveredDestination = target;
-
-        await recovery.ViewModel.AssembleCommand.ExecuteAsync(null);
-
-        Assert.Null(target.Written);
-        Assert.Equal(0, recovery.Dialogs.RecoveredDestinationCalls);
-        Assert.True(recovery.ViewModel.CanSaveAnyway);
-        Assert.True(recovery.ViewModel.SaveAnywayCommand.CanExecute(null));
-        StatusMessage? message = recovery.ViewModel.Message;
-        Assert.NotNull(message);
-        Assert.Equal(MessageSeverity.Warning, message.Severity);
-
-        // Both hashes: the one recorded in the backup, and the one the rebuilt bytes actually have.
-        Assert.Contains(recovery.Tampered.Sha256Hex, message.Text, StringComparison.Ordinal);
-        Assert.Contains(recovery.Backup.Metadata.Sha256Hex, message.Text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task SaveAnyway_WritesTheUnverifiedBytes_AndClosesTheEscapeHatch()
-    {
-        MismatchedRecovery recovery = await CreateWithMismatchedHashAsync();
-        FakeSaveTarget target = new(BackupFixtures.FileName);
-        recovery.Dialogs.RecoveredDestination = target;
-
-        await recovery.ViewModel.AssembleCommand.ExecuteAsync(null);
-        await recovery.ViewModel.SaveAnywayCommand.ExecuteAsync(null);
-
-        Assert.Equal(recovery.Content, target.Written);
-        StatusMessage? message = recovery.ViewModel.Message;
-        Assert.NotNull(message);
-        Assert.Equal(MessageSeverity.Warning, message.Severity);
-        Assert.False(recovery.ViewModel.CanSaveAnyway);
-    }
-
-    [Fact]
-    public async Task AnyNewCode_InvalidatesTheUnverifiedResult()
-    {
-        MismatchedRecovery recovery = await CreateWithMismatchedHashAsync();
-
-        await recovery.ViewModel.AssembleCommand.ExecuteAsync(null);
-        Assert.True(recovery.ViewModel.CanSaveAnyway);
-
-        AddCodes(recovery.ViewModel, [recovery.Backup.Codes[1]]);
-
-        Assert.False(recovery.ViewModel.CanSaveAnyway);
-        Assert.False(recovery.ViewModel.SaveAnywayCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public async Task Assemble_WhenTheBackupIsMarkedEncrypted_RefusesIt()
-    {
-        byte[] content = BackupFixtures.IncompressibleBytes(600);
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
-        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-        FakeSaveTarget target = new(BackupFixtures.FileName);
-        dialogs.RecoveredDestination = target;
-
-        AddCodes(viewModel, [.. backup.Codes.Skip(1)]);
-        AddCodes(viewModel, [BackupFixtures.MetadataCodeWith(backup, backup.Metadata with { IsEncrypted = true })]);
-        await viewModel.AssembleCommand.ExecuteAsync(null);
-
-        Assert.Null(target.Written);
-        Assert.False(viewModel.CanSaveAnyway);
-        Assert.NotNull(viewModel.Message);
-        Assert.Equal(Strings.AssemblyEncryptionUnsupported, viewModel.Message.Text);
-        Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-    }
-
-    [Fact]
-    public async Task Assemble_WhenTheWriteFails_ReportsIt()
-    {
-        byte[] content = BackupFixtures.IncompressibleBytes(600);
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
-        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-        dialogs.RecoveredDestination = FakeSaveTarget.Failing(
-            BackupFixtures.FileName,
-            new IOException("no space left on device"));
-
-        AddCodes(viewModel, backup.Codes);
-        await viewModel.AssembleCommand.ExecuteAsync(null);
-
-        Assert.NotNull(viewModel.Message);
-        Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-        Assert.Contains("no space left on device", viewModel.Message.Text, StringComparison.Ordinal);
-        Assert.False(viewModel.IsBusy);
-    }
-
-    [Fact]
-    public async Task ImportImages_ReadsTheCodesOffThePages()
-    {
-        byte[] content = BackupFixtures.IncompressibleBytes(600);
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
-        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-        dialogs.Images = [.. backup.Codes.Select((code, index) =>
-            new FakePickedFile($"page-{index}.png", BackupFixtures.RenderPng(code)))];
-
-        await viewModel.ImportImagesCommand.ExecuteAsync(null);
-
-        Assert.True(viewModel.IsComplete);
-        Assert.Equal(BackupFixtures.BackupId, viewModel.BackupId);
-        Assert.True(viewModel.AssembleCommand.CanExecute(null));
-        Assert.False(viewModel.IsBusy);
-    }
-
-    [Fact]
-    public async Task ImportFiles_IsTheSamePathAsThePicker_ForDroppedFiles()
-    {
-        byte[] content = BackupFixtures.IncompressibleBytes(600);
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(1_500));
         (RecoverViewModel viewModel, _) = Create();
-        IReadOnlyList<IPickedFile> dropped = [.. backup.Codes.Select((code, index) =>
-            new FakePickedFile($"drop-{index}.png", BackupFixtures.RenderPng(code)))];
+        int changes = 0;
+        viewModel.Activity.CollectionChanged += (_, _) => changes++;
+        viewModel.ManualEntry = string.Join('\n', [.. backup.Codes, "EHC1:nonsense"]);
 
-        await viewModel.ImportFilesCommand.ExecuteAsync(dropped);
+        viewModel.AddCodesCommand.Execute(null);
 
-        Assert.True(viewModel.IsComplete);
-    }
-
-    [Fact]
-    public async Task ImportImages_WhenAFileIsNotAnImage_SaysSo()
-    {
-        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-        dialogs.Images = [new FakePickedFile("notes.txt", Encoding.UTF8.GetBytes("this is not a picture"))];
-
-        await viewModel.ImportImagesCommand.ExecuteAsync(null);
-
-        Assert.Single(viewModel.Activity);
-        Assert.Equal(MessageSeverity.Error, viewModel.Activity[0].Severity);
-        Assert.Contains("notes.txt", viewModel.Activity[0].Text, StringComparison.Ordinal);
-        Assert.False(viewModel.HasAnyCode);
-    }
-
-    [Fact]
-    public async Task ImportImages_WhenOneFileCannotBeRead_ReportsItAndKeepsGoing()
-    {
-        byte[] content = BackupFixtures.IncompressibleBytes(600);
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
-        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-        dialogs.Images =
-        [
-            FakePickedFile.Failing("page-1.png", new IOException("the scanner went away")),
-            new FakePickedFile("page-2.png", BackupFixtures.RenderPng(backup.Codes[0])),
-        ];
-
-        await viewModel.ImportImagesCommand.ExecuteAsync(null);
-
-        Assert.Contains(
-            viewModel.Activity,
-            entry => entry.Severity is MessageSeverity.Error
-                && entry.Text.Contains("the scanner went away", StringComparison.Ordinal));
-        Assert.True(viewModel.HasMetadata);
+        Assert.Equal(1, changes);
+        Assert.Equal(backup.Codes.Count + 1, viewModel.Activity.Count);
+        Assert.Equal(Strings.CodeMalformed, viewModel.Activity[0].Text);
     }
 
     [Fact]
@@ -407,33 +234,33 @@ public sealed class RecoverViewModelTests
         (RecoverViewModel viewModel, _) = Create();
 
         AddCodes(viewModel, backup.Codes);
-        Assert.True(viewModel.IsComplete);
+        Assert.True(viewModel.Progress.IsComplete);
 
         viewModel.StartOverCommand.Execute(null);
 
-        Assert.False(viewModel.HasAnyCode);
-        Assert.False(viewModel.HasMetadata);
-        Assert.False(viewModel.IsComplete);
-        Assert.Null(viewModel.BackupId);
+        Assert.False(viewModel.Progress.HasAnyCode);
+        Assert.False(viewModel.Progress.HasMetadata);
+        Assert.False(viewModel.Progress.IsComplete);
+        Assert.Null(viewModel.Progress.BackupId);
         Assert.Null(viewModel.Message);
         Assert.Null(viewModel.ManualEntry);
         Assert.Empty(viewModel.Activity);
-        Assert.Equal(Strings.RecoverMissingNothingKnown, viewModel.MissingText);
+        Assert.Equal(Strings.RecoverMissingNothingKnown, viewModel.Progress.MissingText);
         Assert.False(viewModel.AssembleCommand.CanExecute(null));
     }
 
+    // Without its metadata code the file cannot be rebuilt, so the bar must not read 100 %.
     [Fact]
-    public async Task MissingText_IsTruncated_WhenTooManyCodesAreMissing()
+    public async Task EveryDataCodeWithoutTheMetadataCode_IsNotAHundredPercent()
     {
-        // One code per chunk, with far more chunks than the list is willing to print.
-        byte[] content = BackupFixtures.IncompressibleBytes(512 * (RecoverViewModel.MaxListedMissingIndexes + 5));
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(600));
         (RecoverViewModel viewModel, _) = Create();
 
-        AddCodes(viewModel, [backup.Codes[0]]);
+        AddCodes(viewModel, [.. backup.Codes.Skip(1)]);
 
-        Assert.True(backup.Codes.Count - 1 > RecoverViewModel.MaxListedMissingIndexes, "the fixture is too small");
-        Assert.Contains("5 more", viewModel.MissingText, StringComparison.Ordinal);
+        Assert.Equal(Strings.RecoverMissingNone, viewModel.Progress.MissingText);
+        Assert.True(viewModel.Progress.ProgressPercent < 100d);
+        Assert.False(viewModel.AssembleCommand.CanExecute(null));
     }
 
     [Fact]
@@ -441,65 +268,13 @@ public sealed class RecoverViewModelTests
     {
         FakeFileDialogService dialogs = new();
         NullLogger<RecoverViewModel> logger = NullLogger<RecoverViewModel>.Instance;
-        FakeProgressOverlay overlay = new();
-        FakeNotificationService notifications = new();
         FakeConfirmationService confirmations = new();
+        RecoveredFileWriter writer = Writer(dialogs, confirmations);
+        PageInteraction interaction = new(new FakeProgressOverlay(), new FakeNotificationService(), confirmations);
 
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(null!, logger, overlay, notifications, confirmations));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, null!, overlay, notifications, confirmations));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, null!, notifications, confirmations));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, overlay, null!, confirmations));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, overlay, notifications, null!));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(null!, logger, writer, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, null!, writer, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, null!, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, writer, null!));
     }
-
-    private static (RecoverViewModel ViewModel, FakeFileDialogService Dialogs) Create()
-    {
-        FakeFileDialogService dialogs = new();
-        RecoverViewModel viewModel = new(
-            dialogs,
-            NullLogger<RecoverViewModel>.Instance,
-            new FakeProgressOverlay(),
-            new FakeNotificationService(),
-            new FakeConfirmationService());
-
-        return (viewModel, dialogs);
-    }
-
-    /// <summary>
-    /// Builds a session holding every data code plus a metadata block that records the wrong hash — a recovery
-    /// that rebuilds bytes which are provably not the file that was backed up.
-    /// </summary>
-    private static async Task<MismatchedRecovery> CreateWithMismatchedHashAsync()
-    {
-        byte[] content = BackupFixtures.IncompressibleBytes(600);
-        EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
-        BackupMetadata tampered = backup.Metadata with { Sha256Hex = new string('0', 64) };
-        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
-
-        AddCodes(viewModel, [.. backup.Codes.Skip(1)]);
-        AddCodes(viewModel, [BackupFixtures.MetadataCodeWith(backup, tampered)]);
-        Assert.True(viewModel.IsComplete);
-
-        return new MismatchedRecovery(viewModel, dialogs, backup, tampered, content);
-    }
-
-    /// <summary>Feeds codes in the way a user pasting them does — one text block, split by the ViewModel.</summary>
-    private static void AddCodes(RecoverViewModel viewModel, IReadOnlyList<string> codes)
-    {
-        viewModel.ManualEntry = string.Join(Environment.NewLine, codes);
-        viewModel.AddCodesCommand.Execute(null);
-    }
-
-    private static int ReceivedChunks(RecoverViewModel viewModel)
-        => viewModel.CodesText == Strings.RecoverChunksUnknown
-            ? 0
-            : int.Parse(viewModel.CodesText.Split(' ')[0], CultureInfo.CurrentCulture);
-
-    /// <summary>A recovery sitting on rebuilt bytes whose hash does not match what the backup recorded.</summary>
-    private sealed record MismatchedRecovery(
-        RecoverViewModel ViewModel,
-        FakeFileDialogService Dialogs,
-        EncodedBackup Backup,
-        BackupMetadata Tampered,
-        byte[] Content);
 }

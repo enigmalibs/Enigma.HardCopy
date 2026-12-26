@@ -16,6 +16,12 @@ namespace Enigma.HardCopy.Core;
 public sealed record RecoveryStatus
 {
     /// <summary>
+    /// How many missing indexes a snapshot lists. Every reader shows a handful and counts the rest, and a
+    /// snapshot is taken after every code, so its cost must not follow the total a code claims.
+    /// </summary>
+    public const int MaxListedMissingIndexes = 1_000;
+
+    /// <summary>
     /// Gets the backup ID every accepted code shares, or <see langword="null"/> while no code has been
     /// accepted yet. The first accepted code fixes it, and any code carrying a different one is rejected
     /// from then on.
@@ -30,7 +36,7 @@ public sealed record RecoveryStatus
     /// <summary>
     /// Gets the number of data chunks the backup is made of, or <see langword="null"/> while no code has
     /// been accepted yet. Every code carries it, so it is known from the first one — including before the
-    /// metadata block arrives.
+    /// metadata block arrives. It is the number most codes agree on, so it can still change while they are few.
     /// </summary>
     public int? TotalChunks { get; init; }
 
@@ -38,11 +44,25 @@ public sealed record RecoveryStatus
     public required int ReceivedChunks { get; init; }
 
     /// <summary>
-    /// Gets the indexes of the data chunks still missing, ascending — the codes the user has to find. Empty
-    /// while <see cref="TotalChunks"/> is unknown, since nothing is known to be missing yet. The metadata
-    /// block is not listed here; see <see cref="HasMetadata"/>.
+    /// Gets the indexes of the first data chunks still missing, ascending — the codes the user has to find
+    /// next, at most <see cref="MaxListedMissingIndexes"/> of them. <see cref="MissingCount"/> says how many
+    /// there are in all. Empty while <see cref="TotalChunks"/> is unknown, since nothing is known to be missing
+    /// yet. The metadata block is not listed here; see <see cref="HasMetadata"/>.
     /// </summary>
     public required IReadOnlyList<int> MissingIndexes { get; init; }
+
+    /// <summary>
+    /// Gets the indexes two different codes claim, ascending, until
+    /// <see cref="RecoverySession.ReplaceHeld"/> or <see cref="RecoverySession.KeepHeld"/> settles each. The code that
+    /// came first counts as received meanwhile.
+    /// </summary>
+    public IReadOnlyList<int> ConflictingIndexes { get; init; } = [];
+
+    /// <summary>
+    /// Gets the number of data chunks still missing, listed in <see cref="MissingIndexes"/> or not. Zero while
+    /// <see cref="TotalChunks"/> is unknown.
+    /// </summary>
+    public int MissingCount => TotalChunks is int total ? total - ReceivedChunks : 0;
 
     /// <summary>Gets a value indicating whether the metadata block has been read.</summary>
     public bool HasMetadata => Metadata is not null;

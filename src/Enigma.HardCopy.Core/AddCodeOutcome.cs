@@ -34,8 +34,9 @@ public enum AddCodeOutcome
 
     /// <summary>
     /// The code contradicts what the session already holds: the same index carrying different bytes, or a
-    /// different total chunk count. One of the two is damaged in a way its checksum could not catch, because
-    /// the CRC-32 covers a code's payload and not its header.
+    /// different total chunk count. One of the two is damaged or mistyped in a way its checksum could not catch,
+    /// because the CRC-32 covers a code's payload and not its header. The session keeps the code aside: see
+    /// <see cref="RecoverySession.ReplaceHeld"/> for the index, and <see cref="RecoverySession"/> for the total.
     /// </summary>
     Conflict,
 

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Xunit;
 
 namespace Enigma.HardCopy.Core.UnitTests;
@@ -13,7 +12,10 @@ public sealed class RecoveryInstructionsTests
     public void Paragraphs_AreAllNonBlank()
     {
         Assert.NotEmpty(RecoveryInstructions.Paragraphs);
-        Assert.All(RecoveryInstructions.Paragraphs, paragraph => Assert.False(string.IsNullOrWhiteSpace(paragraph)));
+        Assert.All(
+            RecoveryInstructions.Paragraphs,
+            paragraph => Assert.False(string.IsNullOrWhiteSpace(paragraph)),
+            throwIfEmpty: true);
     }
 
     [Fact]

@@ -139,9 +139,12 @@
     <value>This file needs about {0} pages. Printing and re-scanning that many sheets takes a while — a larger barcode density, or a smaller file, would cut it down.</value>
     <comment>{0} = the estimated page count.</comment>
   </data>
-  <data name="BackupEstimateFailedFormat" xml:space="preserve">
-    <value>This file cannot be laid out on A4 with the current settings: {0}</value>
-    <comment>{0} = the reason reported by the layout.</comment>
+  <data name="BackupEstimateFailed" xml:space="preserve">
+    <value>This file cannot be laid out on A4 at this density. Choose another barcode density.</value>
+  </data>
+  <data name="BackupEstimateTooLargeFormat" xml:space="preserve">
+    <value>At this density the file may need {0:N0} codes, and one backup holds at most {1:N0}. Unless it compresses well, it cannot be backed up — choose a larger barcode density, or a smaller file.</value>
+    <comment>{0} = the number of codes the file would need uncompressed. {1} = the most codes one backup holds.</comment>
   </data>
   <data name="BackupOutputHeader" xml:space="preserve">
     <value>3 · PDF to write</value>
@@ -184,17 +187,28 @@
   <data name="BackupCancelled" xml:space="preserve">
     <value>Cancelled. Nothing was written.</value>
   </data>
+  <data name="BackupReadCancelled" xml:space="preserve">
+    <value>Cancelled. The file was not read.</value>
+  </data>
   <data name="BackupReadFailedFormat" xml:space="preserve">
     <value>The file could not be read: {0}</value>
-    <comment>{0} = the underlying error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
+  </data>
+  <data name="BackupFileTooLargeFormat" xml:space="preserve">
+    <value>This file is too large: a backup takes files of up to {0:N0} MB.</value>
+    <comment>{0} = the largest file size accepted, in megabytes.</comment>
   </data>
   <data name="BackupGenerateFailedFormat" xml:space="preserve">
     <value>The PDF could not be produced: {0}</value>
-    <comment>{0} = the underlying error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
+  </data>
+  <data name="BackupTooLargeFormat" xml:space="preserve">
+    <value>This file needs {0:N0} codes at this density, and one backup holds at most {1:N0}. Choose a larger barcode density, or a smaller file.</value>
+    <comment>{0} = the number of codes the file needs. {1} = the most codes one backup holds.</comment>
   </data>
   <data name="BackupWriteFailedFormat" xml:space="preserve">
     <value>The PDF could not be written: {0}</value>
-    <comment>{0} = the underlying error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
 
   <!-- ===== Recover view ===== -->
@@ -265,12 +279,30 @@
   <data name="RecoverMissingNone" xml:space="preserve">
     <value>None</value>
   </data>
-  <data name="RecoverMissingOverflowFormat" xml:space="preserve">
-    <value>{0} … and {1} more</value>
-    <comment>{0} = the first missing indexes, comma separated. {1} = how many are not listed.</comment>
-  </data>
   <data name="RecoverCompleteHint" xml:space="preserve">
     <value>Every code is in. Rebuild the file to check it against the recorded hash.</value>
+  </data>
+  <data name="RecoverConflictFormat" xml:space="preserve">
+    <value>Two different codes say they are code {0}. One of them is damaged, or its number was mistyped. Compare both with the paper, then choose.</value>
+    <comment>{0} = the barcode index both codes claim.</comment>
+  </data>
+  <data name="RecoverConflictUseNew" xml:space="preserve">
+    <value>Use the new code</value>
+  </data>
+  <data name="RecoverConflictKeepFirst" xml:space="preserve">
+    <value>Keep the first one</value>
+  </data>
+  <data name="RecoverConflictReplacedFormat" xml:space="preserve">
+    <value>Code {0} is now the newer one. If the first one had a mistyped number, enter it again with the right one.</value>
+    <comment>{0} = the barcode index.</comment>
+  </data>
+  <data name="RecoverConflictKeptFormat" xml:space="preserve">
+    <value>Code {0} stays the first one that was read.</value>
+    <comment>{0} = the barcode index.</comment>
+  </data>
+  <data name="RecoverTotalChangedFormat" xml:space="preserve">
+    <value>Most codes now agree that there are {0} data codes. Any that says otherwise is set aside; enter it again if its numbers were mistyped.</value>
+    <comment>{0} = the number of data codes.</comment>
   </data>
   <data name="RecoverAssemble" xml:space="preserve">
     <value>Recover file</value>
@@ -315,7 +347,15 @@
   </data>
   <data name="RecoverImageFailedFormat" xml:space="preserve">
     <value>{0} could not be read: {1}</value>
-    <comment>{0} = the image's file name. {1} = the underlying error message.</comment>
+    <comment>{0} = the image's file name. {1} = the reason, one of the Failure… texts of UiStrings.</comment>
+  </data>
+  <data name="RecoverImageTooLargeFormat" xml:space="preserve">
+    <value>{0} is too large to read: an image may have up to {1:N0} MB and {2:N0} megapixels. Scan the page at a lower resolution.</value>
+    <comment>{0} = the image's file name. {1} = the largest file size accepted, in megabytes. {2} = the most megapixels accepted.</comment>
+  </data>
+  <data name="RecoverImportCancelledFormat" xml:space="preserve">
+    <value>Import cancelled after {0} of {1} images. The codes read so far are kept.</value>
+    <comment>{0} = the images that were read. {1} = the images that were chosen.</comment>
   </data>
   <data name="RecoverManualEmpty" xml:space="preserve">
     <value>There is no code text to add.</value>
@@ -325,7 +365,7 @@
   </data>
   <data name="RecoverWriteFailedFormat" xml:space="preserve">
     <value>The recovered file could not be written: {0}</value>
-    <comment>{0} = the underlying error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
   <data name="RecoverMismatchWarningFormat" xml:space="preserve">
     <value>The rebuilt file's SHA-256 is {0}, but the backup recorded {1}. These bytes are not the file that was backed up — save them only if you understand what you are looking at.</value>
@@ -437,7 +477,7 @@
     <comment>{0} = the barcode index.</comment>
   </data>
   <data name="CodeConflictFormat" xml:space="preserve">
-    <value>Code {0} contradicts a code already read; one of the two is damaged.</value>
+    <value>Code {0} contradicts a code already read; one of the two is damaged or mistyped.</value>
     <comment>{0} = the barcode index.</comment>
   </data>
   <data name="CodeWrongBackupFormat" xml:space="preserve">
@@ -511,43 +551,9 @@
     <value>Saving the file</value>
   </data>
 
-  <!-- ===== Notifications ===== -->
-  <!-- The info bar's title line, chosen by severity; the message beneath it is the outcome text the page
-       already produced. -->
-  <data name="NotificationInformationTitle" xml:space="preserve">
-    <value>Information</value>
-  </data>
-  <data name="NotificationSuccessTitle" xml:space="preserve">
-    <value>Done</value>
-  </data>
-  <data name="NotificationWarningTitle" xml:space="preserve">
-    <value>Worth reading</value>
-  </data>
-  <data name="NotificationErrorTitle" xml:space="preserve">
-    <value>Failed</value>
-  </data>
-
   <!-- ===== Confirmations ===== -->
   <!-- Neither dialog may ever carry code text: a ContentDialog keeps its content until the next one is
        shown, and the codes are the secret this application exists to protect. Hashes and prose only. -->
-  <data name="ConfirmUnverifiedSaveTitle" xml:space="preserve">
-    <value>Save bytes that failed their check?</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveBody" xml:space="preserve">
-    <value>The rebuilt file's SHA-256 does not match the hash the backup recorded, so these bytes are not provably the file that was backed up. Save them only if you understand what you are looking at.</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveExpectedLabel" xml:space="preserve">
-    <value>Recorded in the backup</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveActualLabel" xml:space="preserve">
-    <value>The rebuilt bytes</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveConfirm" xml:space="preserve">
-    <value>Save unverified</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveCancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="ConfirmStartOverTitle" xml:space="preserve">
     <value>Discard this recovery?</value>
   </data>

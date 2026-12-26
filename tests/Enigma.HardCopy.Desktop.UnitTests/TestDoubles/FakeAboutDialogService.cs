@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Desktop.Services;
 
@@ -10,7 +11,7 @@ internal sealed class FakeAboutDialogService : IAboutDialogService
     internal int ShowCalls { get; private set; }
 
     /// <inheritdoc/>
-    public Task ShowAsync()
+    public Task ShowAsync(CancellationToken cancellationToken = default)
     {
         ShowCalls++;
 

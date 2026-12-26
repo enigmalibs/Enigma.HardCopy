@@ -117,12 +117,6 @@ public static class Strings
     /// <summary>The metadata code is not in yet, and why it matters.</summary>
     public static string MetadataMissing => Get(nameof(MetadataMissing));
 
-    /// <summary>The listed ranges, followed by how many indexes were left out.</summary>
-    public static string MissingOverflowFormat => Get(nameof(MissingOverflowFormat));
-
-    /// <summary>A file size in bytes.</summary>
-    public static string FileSizeFormat => Get(nameof(FileSizeFormat));
-
     /// <summary>Stands in for a value that is not known.</summary>
     public static string UnknownValue => Get(nameof(UnknownValue));
 
@@ -224,39 +218,12 @@ public static class Strings
     /// <summary>The destination could not be written.</summary>
     public static string SaveFailedFormat => Get(nameof(SaveFailedFormat));
 
-    // ===== Notifications =====
+    // ===== Unhandled errors =====
 
-    /// <summary>The info bar's title for an information.</summary>
-    public static string NotificationInformationTitle => Get(nameof(NotificationInformationTitle));
-
-    /// <summary>The info bar's title for a success.</summary>
-    public static string NotificationSuccessTitle => Get(nameof(NotificationSuccessTitle));
-
-    /// <summary>The info bar's title for a warning.</summary>
-    public static string NotificationWarningTitle => Get(nameof(NotificationWarningTitle));
-
-    /// <summary>The info bar's title for a failure.</summary>
-    public static string NotificationErrorTitle => Get(nameof(NotificationErrorTitle));
+    /// <summary>What the safety net says about an exception nothing else handled.</summary>
+    public static string UnhandledError => Get(nameof(UnhandledError));
 
     // ===== Confirmations =====
-
-    /// <summary>The title of the dialog guarding an unverified save.</summary>
-    public static string ConfirmUnverifiedSaveTitle => Get(nameof(ConfirmUnverifiedSaveTitle));
-
-    /// <summary>The prose explaining what an unverified save writes.</summary>
-    public static string ConfirmUnverifiedSaveBody => Get(nameof(ConfirmUnverifiedSaveBody));
-
-    /// <summary>The caption of the recorded hash in that dialog.</summary>
-    public static string ConfirmUnverifiedSaveExpectedLabel => Get(nameof(ConfirmUnverifiedSaveExpectedLabel));
-
-    /// <summary>The caption of the rebuilt bytes' hash in that dialog.</summary>
-    public static string ConfirmUnverifiedSaveActualLabel => Get(nameof(ConfirmUnverifiedSaveActualLabel));
-
-    /// <summary>The button that writes the unverified bytes.</summary>
-    public static string ConfirmUnverifiedSaveConfirm => Get(nameof(ConfirmUnverifiedSaveConfirm));
-
-    /// <summary>The button that does not.</summary>
-    public static string ConfirmUnverifiedSaveCancel => Get(nameof(ConfirmUnverifiedSaveCancel));
 
     /// <summary>The title of the dialog guarding the discarding of a session.</summary>
     public static string ConfirmNewSessionTitle => Get(nameof(ConfirmNewSessionTitle));

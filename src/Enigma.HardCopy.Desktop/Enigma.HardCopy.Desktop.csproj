@@ -46,8 +46,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Enigma.HardCopy.Core/Enigma.HardCopy.Core.csproj" />
+    <ProjectReference Include="../Enigma.HardCopy.UI/Enigma.HardCopy.UI.csproj" />
   </ItemGroup>
-  <!-- The safety net's process-wide hooks keep static state; the tests reset it through an internal seam. -->
+  <!-- The adapters over the platform and the control library are internal; the tests reach them directly. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Enigma.HardCopy.Desktop.UnitTests" />
   </ItemGroup>

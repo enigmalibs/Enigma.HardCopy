@@ -21,10 +21,14 @@ public interface IPickedFile
     /// <summary>Gets the file's name — a leaf name, with no directory part.</summary>
     string Name { get; }
 
-    /// <summary>Reads the whole file.</summary>
+    /// <summary>Reads the whole file, unless it is larger than the caller accepts.</summary>
+    /// <param name="maxSizeInBytes">The largest file to accept.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The file's bytes.</returns>
+    /// <exception cref="Core.InputTooLargeException">
+    /// The file is larger than <paramref name="maxSizeInBytes"/>.
+    /// </exception>
     /// <exception cref="System.IO.IOException">The file could not be read.</exception>
     /// <exception cref="System.OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-    Task<byte[]> ReadAllBytesAsync(CancellationToken cancellationToken = default);
+    Task<byte[]> ReadAllBytesAsync(int maxSizeInBytes, CancellationToken cancellationToken = default);
 }

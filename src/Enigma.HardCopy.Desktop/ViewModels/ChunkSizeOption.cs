@@ -16,7 +16,13 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 /// </remarks>
 public sealed class ChunkSizeOption
 {
-    private ChunkSizeOption(ChunkSizePreset preset, string label)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ChunkSizeOption"/> class. The page offers <see cref="All"/>; only a test
+    /// makes others.
+    /// </summary>
+    /// <param name="preset">The chunk size.</param>
+    /// <param name="label">What the user reads.</param>
+    internal ChunkSizeOption(ChunkSizePreset preset, string label)
     {
         Preset = preset;
         Label = label;

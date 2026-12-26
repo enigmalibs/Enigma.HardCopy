@@ -7,13 +7,12 @@ using Enigma.HardCopy.Desktop.Hosting;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using AppTheming = Enigma.HardCopy.Desktop.Services.IThemeService;
 using ErrorDialog = Enigma.HardCopy.Desktop.Services.ErrorDialog;
-using ExceptionHooks = Enigma.HardCopy.Desktop.Services.UnhandledExceptionHooks;
-using IUnhandledErrorReporter = Enigma.HardCopy.Desktop.Services.IUnhandledErrorReporter;
 
 namespace Enigma.HardCopy.Desktop;
 
@@ -24,8 +23,6 @@ namespace Enigma.HardCopy.Desktop;
 /// </summary>
 public partial class App : Application
 {
-    private IHost? _host;
-
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -35,24 +32,14 @@ public partial class App : Application
         // The dispatcher's hook first, now that the platform is set up and before anything else runs on the UI
         // thread: a command, an async void handler or a posted callback that throws is caught from here on.
         // Program.Main has already hooked the process-wide events.
-        ExceptionHooks.InstallDispatcher();
+        UnhandledExceptionHooks.InstallDispatcher();
 
-        HostApplicationBuilder builder = Host.CreateApplicationBuilder();
-
-        // Console + Debug sinks only — this app writes no log files (validated decision).
-        builder.Logging.ClearProviders();
-        builder.Logging.AddConsole();
-        builder.Logging.AddDebug();
-
-        builder.Services.AddEnigmaAvaloniaDesktop();
-        builder.Services.AddEnigmaHardCopyDesktop();
-
-        _host = builder.Build();
-        _host.Start();
+        IHost host = DesktopHost.CreateBuilder().Build();
+        host.Start();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            IServiceProvider services = _host.Services;
+            IServiceProvider services = host.Services;
 
             // The window is resolved rather than constructed: the library's services need this very window's
             // hosts and its storage provider, so the container has to be the one place that knows which
@@ -77,27 +64,21 @@ public partial class App : Application
             // handed over now, and the error dialog shows on the same host as every other question.
             services.GetRequiredService<ErrorDialog>().RegisterHost(window.HostDialog);
             IUnhandledErrorReporter errors = services.GetRequiredService<IUnhandledErrorReporter>();
-            ExceptionHooks.Attach(errors);
+            UnhandledExceptionHooks.Attach(errors);
             desktop.ShutdownRequested += (_, _) => errors.ShutdownStarted();
 
             ApplyStoredTheme(services);
             StartNavigation(services);
 
             desktop.MainWindow = window;
-            desktop.Exit += (_, _) =>
-            {
-                // Detached before the host stops, so a late report does not log through a disposed logger.
-                errors.ShutdownStarted();
-                ExceptionHooks.Detach();
-                _host.StopAsync().GetAwaiter().GetResult();
-            };
+            desktop.Exit += (_, _) => DesktopHost.Shutdown(host, errors);
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
     /// <summary>
-    /// Paints the application in the variant the user last chose.
+    /// Paints the application in the variant the user last chose, and records that it started.
     /// </summary>
     /// <param name="services">The container the shell was built from.</param>
     /// <remarks>
@@ -112,6 +93,7 @@ public partial class App : Application
         AppSettings settings = services.GetRequiredService<IAppSettingsStore>().Load();
 
         services.GetRequiredService<AppTheming>().Apply(settings.Theme);
+        DesktopHost.LogStarted(services.GetRequiredService<ILogger<App>>(), settings.Theme);
     }
 
     /// <summary>
