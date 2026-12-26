@@ -1,13 +1,18 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
+using System.ComponentModel;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
+using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Recovery;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.HardCopy.Recover.ViewModels;
@@ -18,10 +23,10 @@ namespace Enigma.HardCopy.Recover.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Core does the recovering.</b> Every code goes into one <see cref="RecoverySession"/>, which adopts the backup
-/// ID and the code count from the first code it verifies and refuses anything from another backup from then on —
-/// which is the whole of "do not mix codes from different files". This ViewModel turns what the session reports
-/// into progress, feedback and the save flow.
+/// <b>Core does the recovering.</b> Every code goes into one recovery (<see cref="Progress"/>), which adopts the backup
+/// ID from the first code it verifies and refuses anything from another backup from then on — which is the whole of
+/// "do not mix codes from different files". This ViewModel runs the camera and turns what the recovery reports into
+/// feedback.
 /// </para>
 /// <para>
 /// <b>Each distinct text is handled once.</b> The camera reports a code again on every frame it is in view, many
@@ -44,66 +49,66 @@ namespace Enigma.HardCopy.Recover.ViewModels;
 /// </remarks>
 public sealed class ScanSessionViewModel : ObservableObject
 {
-    /// <summary>How many runs of missing indexes are listed before the rest is summarised as a count.</summary>
-    public const int MaxListedMissingRanges = 8;
-
     private readonly ICameraScanner _scanner;
     private readonly IHapticFeedback _haptics;
-    private readonly IRecoveredFileSaver _saver;
-    private readonly INotificationService _notifications;
-    private readonly IConfirmationService _confirmations;
+    private readonly RecoveredFileWriter _writer;
+    private readonly IUserInteraction _interaction;
     private readonly ILogger<ScanSessionViewModel> _logger;
 
-    /// <summary>Every code text handled in this session, so that a code held in view is handled once.</summary>
+    /// <summary>
+    /// The codes handled in this session, so that a code held in view is handled once. Digests, not texts: the texts are the
+    /// secret, and long.
+    /// </summary>
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
 
-    private RecoverySession _session = new();
-    private RecoveryStatus _status;
-    private AssemblyResult? _unverified;
+    /// <summary>Those of <see cref="_seen"/> that were refused. They are forgotten when the camera stops.</summary>
+    private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="ScanSessionViewModel"/> class.</summary>
     /// <param name="scanner">The camera.</param>
     /// <param name="haptics">The tick in the user's hand for each code.</param>
-    /// <param name="saver">Asks where the recovered file goes.</param>
-    /// <param name="notifications">Carries what the user must not miss to the info bar.</param>
-    /// <param name="confirmations">Asks before the two things a session cannot take back.</param>
+    /// <param name="writer">Saves the recovered file, and asks first when it did not verify.</param>
+    /// <param name="interaction">
+    /// Carries what the user must not miss to the info bar, and asks before the codes read so far are thrown away.
+    /// </param>
     /// <param name="logger">Records failures for diagnosis; never a code's text.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     public ScanSessionViewModel(
         ICameraScanner scanner,
         IHapticFeedback haptics,
-        IRecoveredFileSaver saver,
-        INotificationService notifications,
-        IConfirmationService confirmations,
+        RecoveredFileWriter writer,
+        IUserInteraction interaction,
         ILogger<ScanSessionViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(scanner);
         ArgumentNullException.ThrowIfNull(haptics);
-        ArgumentNullException.ThrowIfNull(saver);
-        ArgumentNullException.ThrowIfNull(notifications);
-        ArgumentNullException.ThrowIfNull(confirmations);
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(interaction);
         ArgumentNullException.ThrowIfNull(logger);
 
         _scanner = scanner;
         _haptics = haptics;
-        _saver = saver;
-        _notifications = notifications;
-        _confirmations = confirmations;
+        _writer = writer;
+        _interaction = interaction;
         _logger = logger;
-        _status = _session.Status;
+        Progress = new RecoveryProgress(RecoveryTexts.Wording, logger);
 
         StartScanningCommand = new AsyncRelayCommand(OnStartScanningAsync, () => State is ScanState.Ready && !IsBusy);
         StartCheckCommand = new AsyncRelayCommand(OnStartCheckAsync, () => CanStartCheck && !IsBusy);
         StopScanningCommand = new RelayCommand(OnStopScanning, () => State is ScanState.Scanning);
         SaveCommand = new AsyncRelayCommand(OnSaveAsync, () => CanSave && !IsBusy);
-        SaveAnywayCommand = new AsyncRelayCommand(OnSaveAnywayAsync, () => _unverified is not null && !IsBusy);
+        SaveAnywayCommand = new AsyncRelayCommand(OnSaveAnywayAsync, () => Progress.HasUnverified && !IsBusy);
         VerifyCommand = new AsyncRelayCommand(OnVerifyAsync, () => State is ScanState.Complete && IsChecking && !IsBusy);
         NewSessionCommand = new AsyncRelayCommand(OnNewSessionAsync, () => State is not ScanState.Starting && !IsBusy);
 
         // The ViewModel is a singleton that lives as long as the process, exactly like the scanner, so the
         // subscription never needs undoing.
         _scanner.CodesScanned += OnCodesScanned;
+        Progress.PropertyChanged += OnProgressChanged;
     }
+
+    /// <summary>Gets the recovery itself: what is in, what is missing, and a rebuilt file that did not verify.</summary>
+    public RecoveryProgress Progress { get; }
 
     /// <summary>Gets where the session stands, from the camera's point of view.</summary>
     public ScanState State
@@ -157,7 +162,7 @@ public sealed class ScanSessionViewModel : ObservableObject
     /// Gets a value indicating whether a check can be started: the camera is off and the session is still empty, so
     /// what it is for has not been settled by a code yet.
     /// </summary>
-    public bool CanStartCheck => State is ScanState.Ready && !HasAnyCode;
+    public bool CanStartCheck => State is ScanState.Ready && !Progress.HasAnyCode;
 
     /// <summary>Gets a value indicating whether every code is in and the file can be saved — never for a check.</summary>
     public bool CanSave => State is ScanState.Complete && Purpose is SessionPurpose.Recover;
@@ -191,7 +196,7 @@ public sealed class ScanSessionViewModel : ObservableObject
     public bool IsComplete => State is ScanState.Complete;
 
     /// <summary>Gets a value indicating whether the introduction is worth showing: nothing has happened yet.</summary>
-    public bool ShowIntroduction => !HasAnyCode && State is ScanState.Ready;
+    public bool ShowIntroduction => !Progress.HasAnyCode && State is ScanState.Ready;
 
     /// <summary>Gets a value indicating whether a save is under way.</summary>
     public bool IsBusy
@@ -238,55 +243,11 @@ public sealed class ScanSessionViewModel : ObservableObject
     /// <summary>Gets a value indicating whether a code has been read in this session.</summary>
     public bool HasLastScan => LastScan is not null;
 
-    /// <summary>Gets a value indicating whether any code has been accepted yet.</summary>
-    public bool HasAnyCode => _status.BackupId is not null;
-
     /// <summary>Gets the label of the button that turns the camera on.</summary>
-    public string StartLabel => HasAnyCode ? Strings.ResumeScanning : Strings.StartScanning;
-
-    /// <summary>Gets the backup the session is recovering, or <see langword="null"/> while it is unknown.</summary>
-    public string? BackupId => _status.BackupId;
-
-    /// <summary>Gets the name recorded in the backup, or <see langword="null"/> until the metadata code is in.</summary>
-    public string? FileName => _status.Metadata?.FileName;
-
-    /// <summary>Gets the recorded size, written out, or <see langword="null"/> until the metadata code is in.</summary>
-    public string? FileSizeText => _status.Metadata is { } metadata
-        ? Format(Strings.FileSizeFormat, metadata.OriginalSizeInBytes)
-        : null;
-
-    /// <summary>Gets the hash recorded in the backup, or <see langword="null"/> until the metadata code is in.</summary>
-    public string? ExpectedSha256 => _status.Metadata?.Sha256Hex;
-
-    /// <summary>Gets a value indicating whether the metadata code has been read.</summary>
-    public bool HasMetadata => _status.HasMetadata;
-
-    /// <summary>Gets how many data codes are in, against how many the backup is made of.</summary>
-    public string CodesText => _status.TotalChunks is int total
-        ? Format(Strings.CodesProgressFormat, _status.ReceivedChunks, total)
-        : Strings.CodesProgressUnknown;
+    public string StartLabel => Progress.HasAnyCode ? Strings.ResumeScanning : Strings.StartScanning;
 
     /// <summary>Gets whether the metadata code — the one that names the file — is in.</summary>
-    public string MetadataText => _status.HasMetadata ? Strings.MetadataReceived : Strings.MetadataMissing;
-
-    /// <summary>
-    /// Gets how far the recovery has got, from 0 to 100, counting the metadata code as one more code: the file
-    /// cannot be rebuilt without it, so a bar at 100 % without it would be a lie.
-    /// </summary>
-    public double ProgressPercent => _status.TotalChunks is int total
-        ? (_status.ReceivedChunks + (_status.HasMetadata ? 1 : 0)) * 100d / (total + 1)
-        : 0d;
-
-    /// <summary>Gets a value indicating whether some data codes are known to be missing.</summary>
-    public bool HasMissing => _status.MissingIndexes.Count > 0;
-
-    /// <summary>Gets the data codes still missing, as ranges, the longest lists summarised.</summary>
-    public string MissingText => IndexRanges.Format(_status.MissingIndexes, MaxListedMissingRanges);
-
-    /// <summary>
-    /// Gets a value indicating whether a rebuilt-but-unverified file is waiting for the user to decide about it.
-    /// </summary>
-    public bool CanSaveAnyway => _unverified is not null;
+    public string MetadataText => Progress.HasMetadata ? Strings.MetadataReceived : Strings.MetadataMissing;
 
     /// <summary>
     /// Gets the command that turns the camera on — for a recovery when the session is empty, or to carry on with
@@ -316,31 +277,49 @@ public sealed class ScanSessionViewModel : ObservableObject
     /// <summary>Gets the command that discards the session and starts scanning a new one.</summary>
     public AsyncRelayCommand NewSessionCommand { get; }
 
-    private Task OnStartScanningAsync()
+    private Task OnStartScanningAsync(CancellationToken cancellationToken)
     {
         // An empty session has not committed to anything, so this button makes it a recovery. A session that holds
         // codes carries on as whatever it was started as — Resume scanning resumes a check too.
-        if (!HasAnyCode)
+        if (!Progress.HasAnyCode)
         {
             Purpose = SessionPurpose.Recover;
         }
 
-        return StartCameraAsync();
+        return StartCameraAsync(cancellationToken);
     }
 
-    private Task OnStartCheckAsync()
+    private Task OnStartCheckAsync(CancellationToken cancellationToken)
     {
         Purpose = SessionPurpose.Check;
 
-        return StartCameraAsync();
+        return StartCameraAsync(cancellationToken);
     }
 
-    private async Task StartCameraAsync()
+    private async Task StartCameraAsync(CancellationToken cancellationToken)
     {
         CameraProblem = null;
         State = ScanState.Starting;
 
-        CameraStartResult result = await _scanner.StartAsync();
+        CameraStartResult result;
+        try
+        {
+            result = await _scanner.StartAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // Called off rather than failed: there is nothing to explain, and the button is back.
+            State = ScanState.Ready;
+            return;
+        }
+        catch (Exception ex)
+        {
+            // Every type, on purpose: this is the last frame that can still offer a way on. What a device's camera
+            // stack throws is open-ended, no button works while the camera is starting, and the codes read so far
+            // exist nowhere but in this process.
+            _logger.LogError(ex, "Starting the camera failed.");
+            result = CameraStartResult.Unavailable;
+        }
 
         switch (result)
         {
@@ -360,8 +339,18 @@ public sealed class ScanSessionViewModel : ObservableObject
 
     private void OnStopScanning()
     {
-        _scanner.Stop();
+        StopCamera();
         State = ScanState.Ready;
+    }
+
+    private void StopCamera()
+    {
+        _scanner.Stop();
+
+        // After a pause, a code that was refused is worth saying so again: the user may be holding up what they think is
+        // another page. An accepted one stays known.
+        _seen.ExceptWith(_refused);
+        _refused.Clear();
     }
 
     private void OnCodesScanned(object? sender, CodesScannedEventArgs e)
@@ -375,13 +364,20 @@ public sealed class ScanSessionViewModel : ObservableObject
         bool anyNew = false;
         foreach (string code in e.Codes)
         {
-            if (!_seen.Add(code))
+            string digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
+            if (!_seen.Add(digest))
             {
                 continue;
             }
 
             anyNew = true;
-            Report(_session.AddCode(code));
+            AddCodeResult result = Progress.AddCode(code);
+            if (result.Outcome is not (AddCodeOutcome.Accepted or AddCodeOutcome.Duplicate))
+            {
+                _refused.Add(digest);
+            }
+
+            Report(result);
         }
 
         if (!anyNew)
@@ -389,11 +385,11 @@ public sealed class ScanSessionViewModel : ObservableObject
             return;
         }
 
-        RefreshStatus();
+        Progress.Refresh();
 
-        if (_status.IsComplete)
+        if (Progress.IsComplete)
         {
-            _scanner.Stop();
+            StopCamera();
             State = ScanState.Complete;
 
             if (IsChecking)
@@ -403,7 +399,7 @@ public sealed class ScanSessionViewModel : ObservableObject
             }
             else
             {
-                _notifications.Publish(StatusMessage.Success(Strings.SessionComplete));
+                _interaction.Publish(StatusMessage.Success(Strings.SessionComplete));
             }
         }
     }
@@ -413,9 +409,14 @@ public sealed class ScanSessionViewModel : ObservableObject
     /// </summary>
     private void Report(AddCodeResult result)
     {
-        // Only a refusal needs the session's backup ID, and it is read only then: the snapshot walks the session.
-        string? sessionBackupId = result.Outcome is AddCodeOutcome.WrongBackup ? _session.Status.BackupId : null;
-        StatusMessage message = OutcomeMessages.Describe(result, sessionBackupId);
+        if (result.Outcome is AddCodeOutcome.WrongBackup)
+        {
+            // The message names the backup this session is about, and the code that settled that can be of this very
+            // frame. Only then: a snapshot walks the session.
+            Progress.Refresh();
+        }
+
+        StatusMessage message = OutcomeMessages.Describe(result, Progress.BackupId);
         LastScan = message;
 
         switch (result.Outcome)
@@ -428,7 +429,7 @@ public sealed class ScanSessionViewModel : ObservableObject
                 break;
             default:
                 _haptics.Rejected();
-                _notifications.Publish(message);
+                _interaction.Publish(message);
                 break;
         }
     }
@@ -439,26 +440,25 @@ public sealed class ScanSessionViewModel : ObservableObject
         AssemblyResult result;
         try
         {
-            // Decompression and hashing are CPU-bound; a large backup would otherwise freeze the screen.
-            result = await Task.Run(_session.TryAssemble);
+            result = await Progress.AssembleAsync();
         }
         finally
         {
             IsBusy = false;
         }
 
-        if (result is { Outcome: AssemblyOutcome.Verified, Content: byte[] content })
+        if (result.HashVerified)
         {
-            await SaveAsync(content, result.Metadata?.FileName, verified: true);
+            await SaveAsync(result);
             return;
         }
 
         if (result.Outcome is AssemblyOutcome.HashMismatch)
         {
-            SetUnverified(result);
+            Progress.HoldUnverified(result);
         }
 
-        _notifications.Publish(OutcomeMessages.Describe(result));
+        _interaction.Publish(OutcomeMessages.Describe(result));
     }
 
     private async Task OnVerifyAsync()
@@ -467,8 +467,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         AssemblyResult result;
         try
         {
-            // The same rebuild a save does, off the UI thread for the same reason.
-            result = await Task.Run(_session.TryAssemble);
+            result = await Progress.AssembleAsync();
         }
         finally
         {
@@ -479,56 +478,35 @@ public sealed class ScanSessionViewModel : ObservableObject
         // for a later save, which is what keeps it from ever producing the file.
         StatusMessage verdict = OutcomeMessages.DescribeCheck(result);
         CheckVerdict = verdict;
-        _notifications.Publish(verdict);
+        _interaction.Publish(verdict);
     }
 
     private async Task OnSaveAnywayAsync()
     {
-        if (_unverified is not { Content: byte[] content } result)
-        {
-            return;
-        }
-
-        // Asked before the picker, so declining costs nothing and leaves the offer standing. Only an explicit
-        // agreement gets past here — a dismissed dialog is a refusal.
-        bool agreed = await _confirmations.ConfirmUnverifiedSaveAsync(
-            result.Metadata?.Sha256Hex ?? string.Empty,
-            result.Sha256Hex ?? string.Empty);
-
-        if (agreed && await SaveAsync(content, result.Metadata?.FileName, verified: false))
+        if (Progress.Unverified is { } unverified && await SaveAsync(unverified))
         {
             // Decided and acted on; leaving the button would only invite a second copy of the same bytes.
-            SetUnverified(null);
+            Progress.DiscardUnverified();
         }
     }
 
-    private async Task<bool> SaveAsync(byte[] content, string? suggestedFileName, bool verified)
+    private async Task<bool> SaveAsync(AssemblyResult result)
     {
-        ISaveTarget? target = await _saver.ChooseDestinationAsync(
-            string.IsNullOrWhiteSpace(suggestedFileName) ? Strings.DefaultFileName : suggestedFileName);
-
-        if (target is null)
+        RecoveredFileSave save = await _writer.SaveAsync(result, RunBusyAsync);
+        if (save.Message is not null)
         {
-            return false;
+            _interaction.Publish(save.Message);
         }
 
+        return save.IsSaved;
+    }
+
+    private async Task RunBusyAsync(Func<Task> work)
+    {
         IsBusy = true;
         try
         {
-            await target.WriteAllBytesAsync(content);
-
-            _notifications.Publish(verified
-                ? StatusMessage.Success(Format(Strings.SavedFormat, target.Name))
-                : StatusMessage.Warning(Format(Strings.SavedUnverifiedFormat, target.Name)));
-
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            _logger.LogError(ex, "Writing the recovered file failed.");
-            _notifications.Publish(StatusMessage.Error(Format(Strings.SaveFailedFormat, ex.Message)));
-
-            return false;
+            await work();
         }
         finally
         {
@@ -536,56 +514,44 @@ public sealed class ScanSessionViewModel : ObservableObject
         }
     }
 
-    private async Task OnNewSessionAsync()
+    private async Task OnNewSessionAsync(CancellationToken cancellationToken)
     {
         // Only a session that holds something is worth guarding: confirming the loss of nothing is noise.
-        if (HasAnyCode && !await _confirmations.ConfirmNewSessionAsync())
+        if (Progress.HasAnyCode && !await _interaction.ConfirmDiscardAsync(cancellationToken))
         {
             return;
         }
 
-        _scanner.Stop();
-        _session = new RecoverySession();
+        StopCamera();
         _seen.Clear();
-        SetUnverified(null);
         CheckVerdict = null;
         LastScan = null;
         CameraProblem = null;
         State = ScanState.Ready;
-        RefreshStatus();
+        Progress.Reset();
 
         // A new session is for scanning, and for the same purpose as the last — checking a stack of printouts one
         // after the other is the natural follow-up to a check. The camera comes straight back on.
-        await StartCameraAsync();
+        await StartCameraAsync(cancellationToken);
     }
 
-    private void SetUnverified(AssemblyResult? result)
+    private void OnProgressChanged(object? sender, PropertyChangedEventArgs e)
     {
-        _unverified = result;
-
-        OnPropertyChanged(nameof(CanSaveAnyway));
-        SaveAnywayCommand.NotifyCanExecuteChanged();
-    }
-
-    private void RefreshStatus()
-    {
-        _status = _session.Status;
-
-        OnPropertyChanged(nameof(HasAnyCode));
-        OnPropertyChanged(nameof(ShowIntroduction));
-        OnPropertyChanged(nameof(CanStartCheck));
-        StartCheckCommand.NotifyCanExecuteChanged();
-        OnPropertyChanged(nameof(StartLabel));
-        OnPropertyChanged(nameof(BackupId));
-        OnPropertyChanged(nameof(FileName));
-        OnPropertyChanged(nameof(FileSizeText));
-        OnPropertyChanged(nameof(ExpectedSha256));
-        OnPropertyChanged(nameof(HasMetadata));
-        OnPropertyChanged(nameof(CodesText));
-        OnPropertyChanged(nameof(MetadataText));
-        OnPropertyChanged(nameof(ProgressPercent));
-        OnPropertyChanged(nameof(HasMissing));
-        OnPropertyChanged(nameof(MissingText));
+        switch (e.PropertyName)
+        {
+            case nameof(RecoveryProgress.HasAnyCode):
+                OnPropertyChanged(nameof(ShowIntroduction));
+                OnPropertyChanged(nameof(CanStartCheck));
+                OnPropertyChanged(nameof(StartLabel));
+                StartCheckCommand.NotifyCanExecuteChanged();
+                break;
+            case nameof(RecoveryProgress.HasMetadata):
+                OnPropertyChanged(nameof(MetadataText));
+                break;
+            case nameof(RecoveryProgress.HasUnverified):
+                SaveAnywayCommand.NotifyCanExecuteChanged();
+                break;
+        }
     }
 
     private void NotifyCommands()
@@ -598,7 +564,4 @@ public sealed class ScanSessionViewModel : ObservableObject
         VerifyCommand.NotifyCanExecuteChanged();
         NewSessionCommand.NotifyCanExecuteChanged();
     }
-
-    private static string Format(string format, params object?[] arguments)
-        => string.Format(CultureInfo.CurrentCulture, format, arguments);
 }

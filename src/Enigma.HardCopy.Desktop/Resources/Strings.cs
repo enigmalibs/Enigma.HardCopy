@@ -98,8 +98,11 @@ public static class Strings
     /// <summary>Formats the warning shown for an input that needs many pages.</summary>
     public static string BackupLargeInputWarningFormat => Get(nameof(BackupLargeInputWarningFormat));
 
-    /// <summary>Formats the message shown when the layout cannot be computed at all.</summary>
-    public static string BackupEstimateFailedFormat => Get(nameof(BackupEstimateFailedFormat));
+    /// <summary>The message shown when the layout cannot be computed at all.</summary>
+    public static string BackupEstimateFailed => Get(nameof(BackupEstimateFailed));
+
+    /// <summary>Formats the warning shown when the file may need more codes than one backup holds.</summary>
+    public static string BackupEstimateTooLargeFormat => Get(nameof(BackupEstimateTooLargeFormat));
 
     /// <summary>The heading of the destination step.</summary>
     public static string BackupOutputHeader => Get(nameof(BackupOutputHeader));
@@ -140,11 +143,20 @@ public static class Strings
     /// <summary>Shown after generation was cancelled.</summary>
     public static string BackupCancelled => Get(nameof(BackupCancelled));
 
+    /// <summary>Reading the file to back up was cancelled.</summary>
+    public static string BackupReadCancelled => Get(nameof(BackupReadCancelled));
+
     /// <summary>Formats the message shown when the chosen file cannot be read.</summary>
     public static string BackupReadFailedFormat => Get(nameof(BackupReadFailedFormat));
 
+    /// <summary>The chosen file is larger than a backup takes.</summary>
+    public static string BackupFileTooLargeFormat => Get(nameof(BackupFileTooLargeFormat));
+
     /// <summary>Formats the message shown when encoding or composition fails.</summary>
     public static string BackupGenerateFailedFormat => Get(nameof(BackupGenerateFailedFormat));
+
+    /// <summary>Formats the message shown when the file needs more codes than one backup holds.</summary>
+    public static string BackupTooLargeFormat => Get(nameof(BackupTooLargeFormat));
 
     /// <summary>Formats the message shown when the PDF cannot be written.</summary>
     public static string BackupWriteFailedFormat => Get(nameof(BackupWriteFailedFormat));
@@ -217,11 +229,26 @@ public static class Strings
     /// <summary>Shown as the missing-code list once every code is in.</summary>
     public static string RecoverMissingNone => Get(nameof(RecoverMissingNone));
 
-    /// <summary>Formats a missing-code list too long to print in full.</summary>
-    public static string RecoverMissingOverflowFormat => Get(nameof(RecoverMissingOverflowFormat));
-
     /// <summary>Shown once every code needed to rebuild the file is present.</summary>
     public static string RecoverCompleteHint => Get(nameof(RecoverCompleteHint));
+
+    /// <summary>What the page asks when two different codes claim one number.</summary>
+    public static string RecoverConflictFormat => Get(nameof(RecoverConflictFormat));
+
+    /// <summary>The button that replaces the code held with the one that came last.</summary>
+    public static string RecoverConflictUseNew => Get(nameof(RecoverConflictUseNew));
+
+    /// <summary>The button that keeps the code held.</summary>
+    public static string RecoverConflictKeepFirst => Get(nameof(RecoverConflictKeepFirst));
+
+    /// <summary>The log entry after the newer code was chosen.</summary>
+    public static string RecoverConflictReplacedFormat => Get(nameof(RecoverConflictReplacedFormat));
+
+    /// <summary>The log entry after the first code was kept.</summary>
+    public static string RecoverConflictKeptFormat => Get(nameof(RecoverConflictKeptFormat));
+
+    /// <summary>The log entry when most codes turn out to claim another total.</summary>
+    public static string RecoverTotalChangedFormat => Get(nameof(RecoverTotalChangedFormat));
 
     /// <summary>The label of the button that rebuilds the file.</summary>
     public static string RecoverAssemble => Get(nameof(RecoverAssemble));
@@ -261,6 +288,12 @@ public static class Strings
 
     /// <summary>Formats the log line of an image that could not be opened.</summary>
     public static string RecoverImageFailedFormat => Get(nameof(RecoverImageFailedFormat));
+
+    /// <summary>An imported image is larger than what is read.</summary>
+    public static string RecoverImageTooLargeFormat => Get(nameof(RecoverImageTooLargeFormat));
+
+    /// <summary>An import was cancelled part-way.</summary>
+    public static string RecoverImportCancelledFormat => Get(nameof(RecoverImportCancelledFormat));
 
     /// <summary>Shown when the manual-entry box is empty.</summary>
     public static string RecoverManualEmpty => Get(nameof(RecoverManualEmpty));
@@ -438,39 +471,7 @@ public static class Strings
     /// <summary>The overlay title while a recovered file is being written.</summary>
     public static string OverlaySaveTitle => Get(nameof(OverlaySaveTitle));
 
-    // ===== Notifications =====
-
-    /// <summary>The info bar's title for a plain informational outcome.</summary>
-    public static string NotificationInformationTitle => Get(nameof(NotificationInformationTitle));
-
-    /// <summary>The info bar's title for an outcome that worked.</summary>
-    public static string NotificationSuccessTitle => Get(nameof(NotificationSuccessTitle));
-
-    /// <summary>The info bar's title for an outcome the user has to look at.</summary>
-    public static string NotificationWarningTitle => Get(nameof(NotificationWarningTitle));
-
-    /// <summary>The info bar's title for a failure.</summary>
-    public static string NotificationErrorTitle => Get(nameof(NotificationErrorTitle));
-
     // ===== Confirmations =====
-
-    /// <summary>The title of the dialog guarding a save of unverified bytes.</summary>
-    public static string ConfirmUnverifiedSaveTitle => Get(nameof(ConfirmUnverifiedSaveTitle));
-
-    /// <summary>The prose explaining what unverified bytes are.</summary>
-    public static string ConfirmUnverifiedSaveBody => Get(nameof(ConfirmUnverifiedSaveBody));
-
-    /// <summary>The label of the hash the backup recorded.</summary>
-    public static string ConfirmUnverifiedSaveExpectedLabel => Get(nameof(ConfirmUnverifiedSaveExpectedLabel));
-
-    /// <summary>The label of the hash the rebuilt bytes actually have.</summary>
-    public static string ConfirmUnverifiedSaveActualLabel => Get(nameof(ConfirmUnverifiedSaveActualLabel));
-
-    /// <summary>The label of the button that goes ahead with an unverified save.</summary>
-    public static string ConfirmUnverifiedSaveConfirm => Get(nameof(ConfirmUnverifiedSaveConfirm));
-
-    /// <summary>The label of the button that abandons an unverified save.</summary>
-    public static string ConfirmUnverifiedSaveCancel => Get(nameof(ConfirmUnverifiedSaveCancel));
 
     /// <summary>The title of the dialog guarding the discarding of a recovery.</summary>
     public static string ConfirmStartOverTitle => Get(nameof(ConfirmStartOverTitle));

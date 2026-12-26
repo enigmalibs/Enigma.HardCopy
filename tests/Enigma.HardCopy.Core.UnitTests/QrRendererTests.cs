@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using SkiaSharp;
 using Xunit;
 using ZXing;
@@ -89,7 +90,8 @@ public sealed class QrRendererTests
 
         Assert.All(
             Representative(backup),
-            code => Assert.Equal(QrRenderer.GetVersionForLength(code.Length), QrRenderer.GetVersion(code)));
+            code => Assert.Equal(QrRenderer.GetVersionForLength(code.Length), QrRenderer.GetVersion(code)),
+            throwIfEmpty: true);
     }
 
     [Theory]

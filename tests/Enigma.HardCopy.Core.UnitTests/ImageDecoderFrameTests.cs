@@ -50,7 +50,7 @@ public sealed class ImageDecoderFrameTests
             RecoveryFixtures.RenderPage(backup.Codes.Take(4).ToList(), columns: 2)));
 
         Assert.Equal(4, codes.Count);
-        Assert.All(backup.Codes.Take(4), code => Assert.Contains(code, codes));
+        Assert.All(backup.Codes.Take(4), code => Assert.Contains(code, codes), throwIfEmpty: true);
     }
 
     // The default density is what a phone is pointed at most of the time, and its symbols are dense — well

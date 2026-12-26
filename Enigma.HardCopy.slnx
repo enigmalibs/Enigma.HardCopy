@@ -4,10 +4,13 @@
     <Project Path="src/Enigma.HardCopy.Desktop/Enigma.HardCopy.Desktop.csproj" />
     <Project Path="src/Enigma.HardCopy.Recover/Enigma.HardCopy.Recover.csproj" />
     <Project Path="src/Enigma.HardCopy.Recover.Android/Enigma.HardCopy.Recover.Android.csproj" />
+    <Project Path="src/Enigma.HardCopy.UI/Enigma.HardCopy.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Enigma.HardCopy.Core.UnitTests/Enigma.HardCopy.Core.UnitTests.csproj" />
     <Project Path="tests/Enigma.HardCopy.Desktop.UnitTests/Enigma.HardCopy.Desktop.UnitTests.csproj" />
     <Project Path="tests/Enigma.HardCopy.Recover.UnitTests/Enigma.HardCopy.Recover.UnitTests.csproj" />
+    <Project Path="tests/Enigma.HardCopy.TestSupport/Enigma.HardCopy.TestSupport.csproj" />
+    <Project Path="tests/Enigma.HardCopy.UI.UnitTests/Enigma.HardCopy.UI.UnitTests.csproj" />
   </Folder>
 </Solution>

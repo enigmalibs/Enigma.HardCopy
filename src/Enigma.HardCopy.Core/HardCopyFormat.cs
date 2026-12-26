@@ -45,6 +45,22 @@ public static class HardCopyFormat
     public const int CrcHexLength = 8;
 
     /// <summary>
+    /// The most data chunks one backup may be made of, and so the largest total a code may claim.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The CRC-32 of a code covers its payload and not its header, so a total is a claim nobody has checked: a
+    /// damaged or crafted code can say two billion as easily as twelve. Everything that sizes or loops over
+    /// something by the total relies on this bound.
+    /// </para>
+    /// <para>
+    /// Five digits is thousands of printed pages at any density — far beyond what anyone prints, scans or types
+    /// back in — while a list of that many indexes is still only a few hundred kilobytes.
+    /// </para>
+    /// </remarks>
+    public const int MaxChunkCount = 99_999;
+
+    /// <summary>
     /// The 45-character QR alphanumeric-mode charset. Every character of a generated code is drawn
     /// from this set, which is what keeps the encoding overhead near 10% instead of forcing byte mode.
     /// </summary>

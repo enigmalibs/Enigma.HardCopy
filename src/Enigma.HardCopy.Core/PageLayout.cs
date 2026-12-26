@@ -217,6 +217,9 @@ public sealed class PageLayout
     /// <exception cref="ArgumentException">
     /// A symbol large enough for a full chunk does not fit an A4 page under <paramref name="pdfOptions"/>.
     /// </exception>
+    /// <exception cref="BackupTooLargeException">
+    /// Uncompressed, the file would need more than <see cref="HardCopyFormat.MaxChunkCount"/> chunks.
+    /// </exception>
     public static PageLayout Estimate(
         long fileSizeInBytes,
         EncodeOptions? encodeOptions = null,
@@ -228,6 +231,7 @@ public sealed class PageLayout
         pdfOptions ??= PdfOptions.Default;
 
         int chunkCount = Chunker.CountChunks(fileSizeInBytes, encodeOptions.ChunkSizeInBytes);
+        BackupTooLargeException.ThrowIfTooMany(chunkCount);
         int longestCodeLength = GetChunkCodeLength(Math.Max(chunkCount, 1), encodeOptions.ChunkSizeInBytes);
 
         return Create(

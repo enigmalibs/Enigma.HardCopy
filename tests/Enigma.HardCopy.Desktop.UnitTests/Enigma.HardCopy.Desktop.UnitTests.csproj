@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Enigma.HardCopy.Desktop/Enigma.HardCopy.Desktop.csproj" />
+    <ProjectReference Include="../Enigma.HardCopy.TestSupport/Enigma.HardCopy.TestSupport.csproj" />
   </ItemGroup>
 </Project>

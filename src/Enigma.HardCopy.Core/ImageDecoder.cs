@@ -56,11 +56,23 @@ public static class ImageDecoder
     /// </param>
     /// <returns><see langword="true"/> if <paramref name="image"/> was decodable as an image.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="image"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InputTooLargeException">
+    /// The picture has more than <see cref="InputLimits.MaxImagePixelCount"/> pixels.
+    /// </exception>
     public static bool TryReadCodes(Stream image, [NotNullWhen(true)] out IReadOnlyList<string>? codes)
     {
         ArgumentNullException.ThrowIfNull(image);
 
-        using SKBitmap? bitmap = SKBitmap.Decode(image);
+        // The codec reads the header only. The picture's size is checked there, because decoding starts by allocating it.
+        using SKCodec? codec = SKCodec.Create(image);
+        if (codec is not null && InputLimits.IsImageTooLarge(codec.Info.Width, codec.Info.Height))
+        {
+            throw new InputTooLargeException(
+                $"The image is {codec.Info.Width}×{codec.Info.Height}; at most {InputLimits.MaxImagePixelCount} pixels "
+                + "are decoded.");
+        }
+
+        using SKBitmap? bitmap = codec is null ? null : SKBitmap.Decode(codec);
         if (bitmap is null)
         {
             codes = null;

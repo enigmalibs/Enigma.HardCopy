@@ -25,6 +25,10 @@ namespace Enigma.HardCopy.Core;
 /// breaking this decoder. Every key version 1 defines must be present, and any duplicated key is rejected —
 /// within one version, a missing or repeated field means damage, not evolution.
 /// </para>
+/// <para>
+/// <b>The file name</b> is the one field that is not returned as printed. Whoever printed the page chose it, so parsing
+/// keeps the last part of a path only, and drops what would make the name read as another.
+/// </para>
 /// </remarks>
 public static class BackupMetadataCodec
 {
@@ -88,6 +92,7 @@ public static class BackupMetadataCodec
         if (!TryGetInt32(pairs, VersionKey, out int version)
             || !TryGetString(pairs, FileNameKey, out string? fileName)
             || !TryGetInt64(pairs, SizeKey, out long size)
+            || size > InputLimits.MaxFileSizeInBytes // The size is what decompression is allowed to produce.
             || !TryGetHash(pairs, out string? hash)
             || !TryGetBoolean(pairs, CompressedKey, out bool isCompressed)
             || !TryGetBoolean(pairs, EncryptedKey, out bool isEncrypted)
@@ -101,7 +106,7 @@ public static class BackupMetadataCodec
         metadata = new BackupMetadata
         {
             FormatVersion = version,
-            FileName = fileName,
+            FileName = RecoveredFileName.Normalize(fileName),
             OriginalSizeInBytes = size,
             Sha256Hex = hash,
             IsCompressed = isCompressed,

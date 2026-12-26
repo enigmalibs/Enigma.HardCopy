@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Desktop.Resources;
-using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.UI.Services;
 using Xunit;
 
 namespace Enigma.HardCopy.Desktop.UnitTests;

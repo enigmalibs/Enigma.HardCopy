@@ -2,6 +2,7 @@ using System;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.UI;
 using Xunit;
 
 namespace Enigma.HardCopy.Desktop.UnitTests;

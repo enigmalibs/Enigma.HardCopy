@@ -1,22 +1,26 @@
 using System;
-using System.Linq;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Hosting;
+using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using AppAbout = Enigma.HardCopy.Desktop.Services.IAboutDialogService;
-using AppConfirmations = Enigma.HardCopy.Desktop.Services.IConfirmationService;
+using AppConfirmations = Enigma.HardCopy.UI.Services.IConfirmationService;
 using AppErrorDialog = Enigma.HardCopy.Desktop.Services.ErrorDialog;
-using AppErrorReporter = Enigma.HardCopy.Desktop.Services.IUnhandledErrorReporter;
-using AppErrorSeam = Enigma.HardCopy.Desktop.Services.IErrorDialog;
+using AppErrorReporter = Enigma.HardCopy.UI.Services.IUnhandledErrorReporter;
+using AppErrorSeam = Enigma.HardCopy.UI.Services.IErrorDialog;
 using AppFileDialogs = Enigma.HardCopy.Desktop.Services.IFileDialogService;
-using AppNotifications = Enigma.HardCopy.Desktop.Services.INotificationService;
+using AppNotifications = Enigma.HardCopy.UI.Services.INotificationService;
+using AppPageInteraction = Enigma.HardCopy.Desktop.Services.IPageInteraction;
+using AppPdfBuilder = Enigma.HardCopy.Desktop.Services.IBackupPdfBuilder;
 using AppProgressOverlay = Enigma.HardCopy.Desktop.Services.IProgressOverlay;
 using AppTheming = Enigma.HardCopy.Desktop.Services.IThemeService;
+using DiscardQuestion = Enigma.HardCopy.UI.Services.DiscardQuestion;
+using IRecoveredFileSaver = Enigma.HardCopy.UI.Services.IRecoveredFileSaver;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.Hosting;
 
@@ -102,6 +106,8 @@ public sealed class ServiceCollectionExtensionsTests
     [InlineData(typeof(IBackupIdGenerator), ServiceLifetime.Singleton)]
     [InlineData(typeof(IBackupEncoder), ServiceLifetime.Singleton)]
     [InlineData(typeof(IPdfComposer), ServiceLifetime.Singleton)]
+    [InlineData(typeof(AppPdfBuilder), ServiceLifetime.Singleton)]
+    [InlineData(typeof(AppPageInteraction), ServiceLifetime.Singleton)]
     [InlineData(typeof(AppFileDialogs), ServiceLifetime.Singleton)]
     [InlineData(typeof(AppProgressOverlay), ServiceLifetime.Singleton)]
     [InlineData(typeof(AppNotifications), ServiceLifetime.Singleton)]
@@ -154,6 +160,7 @@ public sealed class ServiceCollectionExtensionsTests
 
         AppFileDialogs dialogs = provider.GetRequiredService<AppFileDialogs>();
         Assert.NotSame(provider.GetRequiredService<IFileDialogService>(), dialogs);
+        Assert.Same(dialogs, provider.GetRequiredService<IRecoveredFileSaver>());
     }
 
     [Fact]
@@ -212,6 +219,22 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetRequiredService<AppNotifications>());
         Assert.NotNull(provider.GetRequiredService<AppConfirmations>());
         Assert.NotNull(provider.GetRequiredService<AppAbout>());
+    }
+
+    /// <summary>The confirmation service is shared; what it asks before discarding a recovery is this app's.</summary>
+    [Fact]
+    public void AddEnigmaHardCopyDesktop_WordsTheDiscardQuestion_AsStartingOver()
+    {
+        ServiceCollection services = [];
+        services.AddEnigmaHardCopyDesktop();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        DiscardQuestion question = provider.GetRequiredService<DiscardQuestion>();
+
+        Assert.Equal(Strings.ConfirmStartOverTitle, question.Title);
+        Assert.Equal(Strings.ConfirmStartOverBody, question.Body);
+        Assert.Equal(Strings.ConfirmStartOverConfirm, question.ConfirmText);
+        Assert.Equal(Strings.ConfirmStartOverCancel, question.CancelText);
     }
 
     /// <summary>

@@ -1,11 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.TestSupport;
+using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -23,7 +28,7 @@ namespace Enigma.HardCopy.Desktop.UnitTests;
 public sealed class RecoverViewModelShellTests
 {
     [Fact]
-    public async Task ImportImages_RaisesTheImportCardOnce_WithNoWayOut()
+    public async Task ImportImages_RaisesTheImportCardOnce_WithAWayOut()
     {
         byte[] content = BackupFixtures.IncompressibleBytes(600);
         EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
@@ -39,8 +44,37 @@ public sealed class RecoverViewModelShellTests
         Assert.Equal(Strings.OverlayImportTitle, Assert.Single(shell.Overlay.Titles));
         Assert.Contains(Strings.RecoverStageImporting, shell.Overlay.Stages);
 
-        // Importing takes no cancellation token, so the card must not pretend otherwise.
-        Assert.False(shell.Overlay.LastCardOfferedCancel);
+        Assert.Same(shell.ViewModel.CancelCommand, shell.Overlay.LastCancelCommand);
+        Assert.False(shell.ViewModel.CancelCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ImportImages_Cancelled_KeepsWhatWasRead_AndSkipsTheRest()
+    {
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(1_400));
+        Shell shell = Create();
+        FakePickedFile first = new("page-1.png", BackupFixtures.RenderPng(backup.Codes[0]));
+        FakePickedFile second = new("page-2.png", BackupFixtures.RenderPng(backup.Codes[1]))
+        {
+            Reading = () => shell.ViewModel.CancelCommand.Execute(null),
+        };
+        FakePickedFile third = new("page-3.png", BackupFixtures.RenderPng(backup.Codes[2]));
+        shell.Dialogs.Images = [first, second, third];
+
+        await shell.ViewModel.ImportImagesCommand.ExecuteAsync(null);
+
+        Assert.True(shell.ViewModel.Progress.HasMetadata);
+        Assert.Equal(0, third.ReadCount);
+        Assert.Equal(
+            StatusMessage.Information(string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.RecoverImportCancelledFormat,
+                1,
+                3)),
+            Assert.Single(shell.Notifications.Published));
+        Assert.False(shell.Overlay.IsShowing);
+        Assert.False(shell.ViewModel.IsBusy);
+        Assert.True(shell.ViewModel.ImportImagesCommand.CanExecute(null));
     }
 
     [Fact]
@@ -138,13 +172,13 @@ public sealed class RecoverViewModelShellTests
         int picksAfterAssembly = mismatch.Shell.Dialogs.RecoveredDestinationCalls;
         await mismatch.Shell.ViewModel.SaveAnywayCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, mismatch.Shell.Confirmations.UnverifiedSaveCalls);
+        Assert.Single(mismatch.Shell.Confirmations.UnverifiedSaveAsks);
         Assert.Null(target.Written);
 
         // Refusing must not even open the destination picker: the decision is made before the file system is.
         Assert.Equal(picksAfterAssembly, mismatch.Shell.Dialogs.RecoveredDestinationCalls);
 
-        Assert.True(mismatch.Shell.ViewModel.CanSaveAnyway);
+        Assert.True(mismatch.Shell.ViewModel.Progress.HasUnverified);
         Assert.True(mismatch.Shell.ViewModel.SaveAnywayCommand.CanExecute(null));
     }
 
@@ -158,9 +192,9 @@ public sealed class RecoverViewModelShellTests
         await mismatch.Shell.ViewModel.AssembleCommand.ExecuteAsync(null);
         await mismatch.Shell.ViewModel.SaveAnywayCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, mismatch.Shell.Confirmations.UnverifiedSaveCalls);
+        Assert.Single(mismatch.Shell.Confirmations.UnverifiedSaveAsks);
         Assert.Equal(mismatch.Content, target.Written);
-        Assert.False(mismatch.Shell.ViewModel.CanSaveAnyway);
+        Assert.False(mismatch.Shell.ViewModel.Progress.HasUnverified);
         Assert.Equal(MessageSeverity.Warning, mismatch.Shell.Notifications.Published[^1].Severity);
     }
 
@@ -171,8 +205,8 @@ public sealed class RecoverViewModelShellTests
 
         shell.ViewModel.StartOverCommand.Execute(null);
 
-        Assert.Equal(0, shell.Confirmations.StartOverCalls);
-        Assert.False(shell.ViewModel.HasAnyCode);
+        Assert.Equal(0, shell.Confirmations.DiscardAsks);
+        Assert.False(shell.ViewModel.Progress.HasAnyCode);
     }
 
     [Fact]
@@ -181,15 +215,15 @@ public sealed class RecoverViewModelShellTests
         byte[] content = BackupFixtures.IncompressibleBytes(600);
         EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
         Shell shell = Create();
-        shell.Confirmations.AgreeToStartOver = false;
+        shell.Confirmations.AgreeToDiscard = false;
 
         AddCodes(shell.ViewModel, backup.Codes);
         int entries = shell.ViewModel.Activity.Count;
         await shell.ViewModel.StartOverCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, shell.Confirmations.StartOverCalls);
-        Assert.True(shell.ViewModel.HasAnyCode);
-        Assert.True(shell.ViewModel.IsComplete);
+        Assert.Equal(1, shell.Confirmations.DiscardAsks);
+        Assert.True(shell.ViewModel.Progress.HasAnyCode);
+        Assert.True(shell.ViewModel.Progress.IsComplete);
         Assert.Equal(entries, shell.ViewModel.Activity.Count);
     }
 
@@ -203,8 +237,8 @@ public sealed class RecoverViewModelShellTests
         AddCodes(shell.ViewModel, backup.Codes);
         await shell.ViewModel.StartOverCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, shell.Confirmations.StartOverCalls);
-        Assert.False(shell.ViewModel.HasAnyCode);
+        Assert.Equal(1, shell.Confirmations.DiscardAsks);
+        Assert.False(shell.ViewModel.Progress.HasAnyCode);
         Assert.Empty(shell.ViewModel.Activity);
     }
 
@@ -217,9 +251,8 @@ public sealed class RecoverViewModelShellTests
         RecoverViewModel viewModel = new(
             dialogs,
             NullLogger<RecoverViewModel>.Instance,
-            overlay,
-            notifications,
-            confirmations);
+            RecoverViewModelFixtures.Writer(dialogs, confirmations),
+            new PageInteraction(overlay, notifications, confirmations));
 
         return new Shell(viewModel, dialogs, overlay, notifications, confirmations);
     }
@@ -237,7 +270,7 @@ public sealed class RecoverViewModelShellTests
 
         AddCodes(shell.ViewModel, [.. backup.Codes.Skip(1)]);
         AddCodes(shell.ViewModel, [BackupFixtures.MetadataCodeWith(backup, tampered)]);
-        Assert.True(shell.ViewModel.IsComplete);
+        Assert.True(shell.ViewModel.Progress.IsComplete);
 
         return new Mismatch(shell, tampered, backup.Metadata.Sha256Hex, content);
     }

@@ -18,7 +18,10 @@ public sealed record BackupMetadata
     /// <summary>Gets the payload format version — the <c>v</c> field. Defaults to the current version.</summary>
     public int FormatVersion { get; init; } = HardCopyFormat.Version;
 
-    /// <summary>Gets the original file's name — the <c>n</c> field. A leaf name, with no directory part.</summary>
+    /// <summary>
+    /// Gets the original file's name — the <c>n</c> field. A leaf name, with no directory part. Empty when a backup that
+    /// was read records none that can be used.
+    /// </summary>
     public required string FileName { get; init; }
 
     /// <summary>

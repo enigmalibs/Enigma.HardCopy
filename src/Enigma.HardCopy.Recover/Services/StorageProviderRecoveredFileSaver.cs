@@ -1,8 +1,10 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Recover.Resources;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Recover.Services;
 
@@ -36,8 +38,12 @@ internal sealed class StorageProviderRecoveredFileSaver : IRecoveredFileSaver
     }
 
     /// <inheritdoc/>
-    public async Task<ISaveTarget?> ChooseDestinationAsync(string suggestedFileName)
+    public async Task<ISaveTarget?> ChooseDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IStorageFile? file = await _dialogs.ShowSaveFileDialogAsync(new FilePickerSaveOptions
         {
             Title = Strings.SavePickerTitle,

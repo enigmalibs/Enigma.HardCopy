@@ -9,10 +9,9 @@ namespace Enigma.HardCopy.Desktop.Resources;
 /// </summary>
 /// <remarks>
 /// <para>
-/// XAML reaches the same artwork more briefly through <c>{ei:IconGeometry …}</c>, and that is the route to
-/// prefer for a fixed icon written straight into markup. This class is for the geometries that have to be
-/// chosen in code — a navigation item's icon is a <c>Geometry</c> property, not markup — and it is where a
-/// view picks one up by <c>x:Static</c>.
+/// Markup has shorter ways to the same artwork: <c>&lt;ei:Icon Kind="…"/&gt;</c>, and <c>{ei:IconGeometry …}</c> where a
+/// control of the library asks for a geometry. This class is for the geometries that have to be chosen in code, such as
+/// a navigation item's icon.
 /// </para>
 /// <para>
 /// Each outline is resolved once and kept: <c>ToGeometry()</c> re-parses the path data on every call and
@@ -26,15 +25,6 @@ public static class AppIcons
     /// <summary>The backup page, on the navigation rail: what a printed backup looks like.</summary>
     public static Geometry Backup { get; } = Resolve(PhosphorIcon.QrCode);
 
-    /// <summary>Abandoning a run that is already under way.</summary>
-    public static Geometry Cancel { get; } = Resolve(PhosphorIcon.XCircle);
-
-    /// <summary>The dialog that asks before a half-fed recovery is thrown away.</summary>
-    public static Geometry ConfirmStartOver { get; } = Resolve(PhosphorIcon.WarningCircle);
-
-    /// <summary>The dialog that asks before bytes which failed their hash check are written.</summary>
-    public static Geometry ConfirmUnverifiedSave { get; } = Resolve(PhosphorIcon.ShieldWarning);
-
     /// <summary>The recovery page, on the navigation rail: the backup being turned back into the file.</summary>
     public static Geometry Recover { get; } = Resolve(PhosphorIcon.ArrowsCounterClockwise);
 
@@ -46,7 +36,7 @@ public static class AppIcons
 
     /// <summary>Resolves one Phosphor glyph, at the regular weight, into its outline.</summary>
     /// <param name="icon">The icon to resolve.</param>
-    /// <returns>The glyph's outline, ready for a <c>PathIcon.Data</c> or any other geometry slot.</returns>
+    /// <returns>The glyph's outline, ready for any geometry slot.</returns>
     private static Geometry Resolve(PhosphorIcon icon) =>
         PhosphorIconSet.Instance.GetGlyph(icon, PhosphorWeight.Regular).ToGeometry();
 }

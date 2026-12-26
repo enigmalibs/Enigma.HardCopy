@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using Xunit;
 
 namespace Enigma.HardCopy.Core.UnitTests;
@@ -23,6 +24,31 @@ public sealed class BackupEncoderTests
 
         int expectedChunks = Chunker.CountChunks(100_000, (int)ChunkSizePreset.Medium);
         Assert.Equal(expectedChunks + 1, backup.Codes.Count);
+    }
+
+    // Every recovery refuses a total above the cap, so the backup is refused before a single code exists.
+    [Fact]
+    public async Task EncodeAsync_AFileThatNeedsTooManyChunks_IsRefusedWithTheCount()
+    {
+        const int chunkSize = EncodeOptions.MinChunkSizeInBytes;
+        byte[] content = Incompressible((HardCopyFormat.MaxChunkCount * chunkSize) + 1);
+
+        BackupTooLargeException refusal = await Assert.ThrowsAsync<BackupTooLargeException>(
+            () => EncodeAsync(content, options: new EncodeOptions { ChunkSizeInBytes = chunkSize }));
+
+        Assert.Equal(HardCopyFormat.MaxChunkCount + 1, refusal.ChunkCount);
+    }
+
+    [Fact]
+    public async Task EncodeAsync_AFileAboveTheLimit_IsRefusedBeforeItIsRead()
+    {
+        await using ClaimedLengthStream file = new(InputLimits.MaxFileSizeInBytes + 1L);
+        BackupEncoder encoder = new(new RandomBackupIdGenerator(), TimeProvider.System);
+
+        await Assert.ThrowsAsync<InputTooLargeException>(
+            () => encoder.EncodeAsync(file, "disc.iso", cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, file.ReadCount);
     }
 
     [Fact]
@@ -57,7 +83,7 @@ public sealed class BackupEncoderTests
         EncodedBackup backup = await EncodeAsync(Incompressible(10_000));
 
         Assert.Equal(FixedBackupIdGenerator.DefaultBackupId, backup.BackupId);
-        Assert.All(backup.Codes, code => Assert.Equal(backup.BackupId, ParseHeader(code).BackupId));
+        Assert.All(backup.Codes, code => Assert.Equal(backup.BackupId, ParseHeader(code).BackupId), throwIfEmpty: true);
     }
 
     // The invariant the whole payload encoding exists to protect: if a single character fell outside the QR
@@ -78,7 +104,8 @@ public sealed class BackupEncoderTests
         {
             Assert.All(code, character => Assert.True(
                 HardCopyFormat.AlphanumericCharset.Contains(character, StringComparison.Ordinal),
-                $"'{character}' is outside the QR alphanumeric charset."));
+                $"'{character}' is outside the QR alphanumeric charset."),
+                throwIfEmpty: true);
         }
     }
 
@@ -91,7 +118,7 @@ public sealed class BackupEncoderTests
         {
             Assert.True(HeaderCodec.TryParseCode(code, out CodeHeader header, out string? payload));
             Assert.Equal(header.Crc, Crc32.Compute(Base32.Decode(payload!)));
-        });
+        }, throwIfEmpty: true);
     }
 
     [Fact]
@@ -356,4 +383,19 @@ public sealed class BackupEncoderTests
     /// <summary>Highly repetitive text: gzip shrinks it by orders of magnitude.</summary>
     private static byte[] Compressible()
         => Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("The quick brown fox jumps over the lazy dog. ", 2_000)));
+
+    /// <summary>A stream that says how long it is and counts whether anyone reads it.</summary>
+    private sealed class ClaimedLengthStream(long length) : MemoryStream
+    {
+        public override long Length => length;
+
+        internal int ReadCount { get; private set; }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            ReadCount++;
+
+            return ValueTask.FromResult(0);
+        }
+    }
 }

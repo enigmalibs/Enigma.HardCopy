@@ -3,26 +3,18 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Enigma.HardCopy.Core.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using Xunit;
+using static Enigma.HardCopy.Core.UnitTests.RecoverySessionFixtures;
 
 namespace Enigma.HardCopy.Core.UnitTests;
 
 /// <summary>
-/// The recovery state machine: what a session does with each code it is offered, what it reports while codes
-/// are still missing, and what it will and will not rebuild.
+/// The recovery state machine: what a session does with each code or image it is offered, and what it reports while codes
+/// are still missing.
 /// </summary>
 public sealed class RecoverySessionTests
 {
-    /// <summary>
-    /// The fixture size. At the default chunk size this is six data chunks plus the metadata block — enough
-    /// for out-of-order, partial and conflicting cases to be distinguishable, small enough to stay quick.
-    /// </summary>
-    private const int FixtureSizeInBytes = 6_000;
-
-    // ---------------------------------------------------------------------------------------------------
-    // Status: what the user is told between scans.
-    // ---------------------------------------------------------------------------------------------------
     [Fact]
     public void Status_BeforeAnyCode_KnowsNothingAndClaimsNothingIsMissing()
     {
@@ -92,7 +84,37 @@ public sealed class RecoverySessionTests
         RecoveryStatus status = session.Status;
         Assert.Equal(2, status.ReceivedChunks);
         Assert.Equal(Enumerable.Range(2, total - 1).Where(index => index != 4), status.MissingIndexes);
+        Assert.Equal(total - 2, status.MissingCount);
         Assert.False(status.IsComplete);
+    }
+
+    // One code decides what the session believes the total is, so a snapshot must not cost what that code claims.
+    [Fact]
+    public void Status_WithTheLargestTotalACodeMayClaim_CountsEverythingAndListsOnlyTheFirst()
+    {
+        RecoverySession session = new();
+
+        AddCodeResult result = session.AddCode(
+            RecoveryFixtures.Code(RecoveryFixtures.ForeignBackupId, 2, HardCopyFormat.MaxChunkCount, [1, 2, 3]));
+
+        Assert.True(result.IsAccepted);
+        RecoveryStatus status = session.Status;
+        Assert.Equal(HardCopyFormat.MaxChunkCount - 1, status.MissingCount);
+        Assert.Equal(RecoveryStatus.MaxListedMissingIndexes, status.MissingIndexes.Count);
+        Assert.Equal([1, 3, 4], status.MissingIndexes.Take(3));
+    }
+
+    [Fact]
+    public void AddCode_WithAnAbsurdTotal_IsMalformedAndLeavesTheSessionOpen()
+    {
+        RecoverySession session = new();
+        string code = RecoveryFixtures.Code(RecoveryFixtures.ForeignBackupId, 1, 1, [1, 2, 3])
+            .Replace(":1/1:", ":1/2000000000:", StringComparison.Ordinal);
+
+        Assert.Equal(AddCodeResult.Malformed(), session.AddCode(code));
+
+        Assert.Null(session.Status.BackupId);
+        Assert.Equal(0, session.Status.MissingCount);
     }
 
     [Fact]
@@ -105,108 +127,16 @@ public sealed class RecoverySessionTests
             session,
             RecoveryFixtures.Shuffled(backup.Codes));
 
-        Assert.All(results, result => Assert.True(result.IsAccepted, $"code {result.Index} was {result.Outcome}"));
+        Assert.All(
+            results,
+            result => Assert.True(result.IsAccepted, $"code {result.Index} was {result.Outcome}"),
+            throwIfEmpty: true);
         RecoveryStatus status = session.Status;
         Assert.True(status.IsComplete);
         Assert.Empty(status.MissingIndexes);
         Assert.Equal(backup.Codes.Count - 1, status.ReceivedChunks);
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // Codes the session already holds.
-    // ---------------------------------------------------------------------------------------------------
-    [Fact]
-    public async Task AddCode_TheSameChunkTwice_IsADuplicateAndChangesNothing()
-    {
-        EncodedBackup backup = await BackupAsync();
-        RecoverySession session = new();
-        session.AddCode(backup.Codes[2]);
-
-        AddCodeResult result = session.AddCode(backup.Codes[2]);
-
-        Assert.Equal(AddCodeResult.Duplicate(2), result);
-        Assert.True(result.IsHeld);
-        Assert.False(result.IsAccepted);
-        Assert.Equal(1, session.Status.ReceivedChunks);
-    }
-
-    [Fact]
-    public async Task AddCode_TheMetadataBlockTwice_IsADuplicate()
-    {
-        EncodedBackup backup = await BackupAsync();
-        RecoverySession session = new();
-        session.AddCode(backup.Codes[0]);
-
-        AddCodeResult result = session.AddCode(backup.Codes[0]);
-
-        Assert.Equal(AddCodeResult.Duplicate(HardCopyFormat.MetadataIndex), result);
-        Assert.Equal(backup.Metadata, session.Status.Metadata);
-    }
-
-    // A conflict is the one case where two codes agree on which index they are and disagree on what it
-    // holds. The code already in the session wins: it has been through the same checks the new one just
-    // failed to contradict, and overwriting it would lose a chunk that may well be the good one.
-    [Fact]
-    public async Task AddCode_TheSameIndexWithDifferentBytes_IsAConflictAndTheHeldChunkSurvives()
-    {
-        EncodedBackup backup = await BackupAsync();
-        int total = backup.Codes.Count - 1;
-        RecoverySession session = new();
-        session.AddCode(backup.Codes[1]);
-
-        AddCodeResult result = session.AddCode(
-            RecoveryFixtures.Code(backup.BackupId, 1, total, [9, 9, 9]));
-
-        Assert.Equal(AddCodeResult.Conflict(1), result);
-        Assert.Equal(1, session.Status.ReceivedChunks);
-
-        // The proof that the impostor was not stored: the rest of the backup still assembles and verifies.
-        RecoveryFixtures.AddAll(session, backup.Codes);
-        Assert.True(session.TryAssemble().HashVerified);
-    }
-
-    [Fact]
-    public async Task AddCode_ASecondDifferentMetadataBlock_IsAConflict()
-    {
-        EncodedBackup backup = await BackupAsync();
-        int total = backup.Codes.Count - 1;
-        RecoverySession session = new();
-        session.AddCode(backup.Codes[0]);
-
-        string rival = RecoveryFixtures.Code(
-            backup.BackupId,
-            HardCopyFormat.MetadataIndex,
-            total,
-            Encoding.UTF8.GetBytes(
-                BackupMetadataCodec.Format(backup.Metadata with { FileName = "something-else.bin" })));
-        AddCodeResult result = session.AddCode(rival);
-
-        Assert.Equal(AddCodeResult.Conflict(HardCopyFormat.MetadataIndex), result);
-        Assert.Equal(RecoveryFixtures.FileName, session.Status.Metadata?.FileName);
-    }
-
-    // The CRC-32 covers a code's payload, not its header, so a mistyped total is damage no checksum catches.
-    // Accepting it would leave the session waiting for chunks that do not exist, or believing it is complete
-    // when it is not.
-    [Fact]
-    public async Task AddCode_ADifferentChunkTotal_IsAConflict()
-    {
-        EncodedBackup backup = await BackupAsync();
-        int total = backup.Codes.Count - 1;
-        RecoverySession session = new();
-        session.AddCode(backup.Codes[1]);
-
-        AddCodeResult result = session.AddCode(
-            RecoveryFixtures.Code(backup.BackupId, 2, total + 1, [1, 2, 3]));
-
-        Assert.Equal(AddCodeResult.Conflict(2), result);
-        Assert.Equal(total, session.Status.TotalChunks);
-        Assert.Equal(1, session.Status.ReceivedChunks);
-    }
-
-    // ---------------------------------------------------------------------------------------------------
-    // Codes from somewhere else.
-    // ---------------------------------------------------------------------------------------------------
     [Fact]
     public async Task AddCode_AForeignBackupId_IsRejectedAndTheForeignIdIsReported()
     {
@@ -239,9 +169,6 @@ public sealed class RecoverySessionTests
         Assert.Equal(RecoveryFixtures.ForeignBackupId, session.Status.BackupId);
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // Text that is not a code of this format.
-    // ---------------------------------------------------------------------------------------------------
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -275,10 +202,6 @@ public sealed class RecoverySessionTests
             new RecoverySession().AddCode(RecoveryFixtures.Truncate(backup.Codes[1], 10)).Outcome);
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // Codes that are damaged rather than foreign. All of these report the index, because "re-scan code 4"
-    // is the only useful thing to tell the user.
-    // ---------------------------------------------------------------------------------------------------
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -348,14 +271,10 @@ public sealed class RecoverySessionTests
             session,
             backup.Codes.Select(AsTypedByHand));
 
-        Assert.All(results, result => Assert.True(result.IsAccepted));
+        Assert.All(results, result => Assert.True(result.IsAccepted), throwIfEmpty: true);
         Assert.True(session.TryAssemble().HashVerified);
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // A metadata block whose bytes are intact but are not a metadata block. The checksum vouches for the
-    // bytes, so there is nothing to re-scan — the code was produced by something else.
-    // ---------------------------------------------------------------------------------------------------
     [Fact]
     public void AddCode_IntactBytesThatAreNotAMetadataBlock_IsMalformed()
     {
@@ -387,217 +306,6 @@ public sealed class RecoverySessionTests
         Assert.Equal(AddCodeResult.Malformed(HardCopyFormat.MetadataIndex), result);
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // Assembly.
-    // ---------------------------------------------------------------------------------------------------
-    [Fact]
-    public void TryAssemble_WithNoCodesAtAll_IsIncomplete()
-    {
-        AssemblyResult result = new RecoverySession().TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.Incomplete, result.Outcome);
-        Assert.False(result.HashVerified);
-        Assert.Null(result.Content);
-        Assert.Null(result.Metadata);
-        Assert.Null(result.Sha256Hex);
-    }
-
-    [Fact]
-    public async Task TryAssemble_WithOneChunkMissing_IsIncompleteButKnowsTheFile()
-    {
-        EncodedBackup backup = await BackupAsync();
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, backup.Codes.Where((_, index) => index != 3));
-
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.Incomplete, result.Outcome);
-        Assert.Null(result.Content);
-        Assert.Equal(backup.Metadata, result.Metadata);
-        Assert.Equal(new[] { 3 }, session.Status.MissingIndexes);
-    }
-
-    // Every chunk present and still not recoverable: without the metadata block there is no name to save
-    // under, no way to know whether the bytes need decompressing, and nothing to verify them against.
-    [Fact]
-    public async Task TryAssemble_WithEveryChunkButNoMetadataBlock_IsIncomplete()
-    {
-        EncodedBackup backup = await BackupAsync();
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, backup.Codes.Skip(1));
-
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.Incomplete, result.Outcome);
-        Assert.Null(result.Metadata);
-        Assert.Empty(session.Status.MissingIndexes);
-        Assert.False(session.Status.IsComplete);
-    }
-
-    [Fact]
-    public async Task TryAssemble_Complete_ReturnsTheFileAndVerifiesItsHash()
-    {
-        byte[] content = RecoveryFixtures.Incompressible(FixtureSizeInBytes);
-        EncodedBackup backup = await RecoveryFixtures.EncodeAsync(content);
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, backup.Codes);
-
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.Verified, result.Outcome);
-        Assert.True(result.HashVerified);
-        Assert.Equal(content, result.Content);
-        Assert.Equal(RecoveryFixtures.Sha256Hex(content), result.Sha256Hex);
-        Assert.Equal(backup.Metadata, result.Metadata);
-    }
-
-    [Fact]
-    public async Task TryAssemble_ACompressedBackup_IsDecompressedFirst()
-    {
-        byte[] content = RecoveryFixtures.Compressible();
-        EncodedBackup backup = await RecoveryFixtures.EncodeAsync(content);
-        Assert.True(backup.Metadata.IsCompressed, "the fixture must take the compressed path");
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, backup.Codes);
-
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.Verified, result.Outcome);
-        Assert.Equal(content, result.Content);
-    }
-
-    [Fact]
-    public async Task TryAssemble_ABackupOfAnEmptyFile_IsCompleteFromTheMetadataBlockAlone()
-    {
-        EncodedBackup backup = await RecoveryFixtures.EncodeAsync([]);
-        RecoverySession session = new();
-
-        Assert.True(session.AddCode(backup.Codes[0]).IsAccepted);
-
-        RecoveryStatus status = session.Status;
-        Assert.Equal(0, status.TotalChunks);
-        Assert.True(status.IsComplete);
-        Assert.Empty(status.MissingIndexes);
-        AssemblyResult result = session.TryAssemble();
-        Assert.Equal(AssemblyOutcome.Verified, result.Outcome);
-        Assert.Empty(result.Content!);
-    }
-
-    [Fact]
-    public async Task TryAssemble_Twice_GivesTheSameAnswer()
-    {
-        EncodedBackup backup = await BackupAsync();
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, backup.Codes);
-
-        AssemblyResult first = session.TryAssemble();
-        AssemblyResult second = session.TryAssemble();
-
-        Assert.Equal(first.Outcome, second.Outcome);
-        Assert.Equal(first.Content, second.Content);
-        Assert.Equal(first.Sha256Hex, second.Sha256Hex);
-    }
-
-    // The end-to-end check, and the only one that can catch a chunk that passed its own CRC yet is not the
-    // chunk that belongs at that index. The bytes are still returned: PHASE05's "save anyway" needs them.
-    [Fact]
-    public void TryAssemble_WithAWrongRecordedHash_IsAMismatchAndStillHandsBackTheBytes()
-    {
-        byte[] content = RecoveryFixtures.Incompressible(3_000);
-        IReadOnlyList<string> codes = RecoveryFixtures.Fabricate(
-            RecoveryFixtures.Metadata(content, sha256Hex: new string('0', 64)),
-            content);
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, codes);
-
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.HashMismatch, result.Outcome);
-        Assert.False(result.HashVerified);
-        Assert.Equal(content, result.Content);
-        Assert.Equal(RecoveryFixtures.Sha256Hex(content), result.Sha256Hex);
-    }
-
-    [Fact]
-    public void TryAssemble_WhenTheCompressedFlagLies_IsADecompressionFailure()
-    {
-        byte[] content = RecoveryFixtures.Incompressible(3_000);
-        IReadOnlyList<string> codes = RecoveryFixtures.Fabricate(
-            RecoveryFixtures.Metadata(content, isCompressed: true),
-            content);
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, codes);
-
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.DecompressionFailed, result.Outcome);
-        Assert.Null(result.Content);
-        Assert.NotNull(result.Metadata);
-    }
-
-    // A gzip stream that expands past the size the metadata block records is refused before it is
-    // materialized, so a damaged or deliberately crafted backup cannot be decompressed into memory without
-    // limit.
-    [Fact]
-    public void TryAssemble_WhenTheStreamExpandsPastTheRecordedSize_IsADecompressionFailure()
-    {
-        byte[] content = RecoveryFixtures.Incompressible(4_000);
-        IReadOnlyList<string> codes = RecoveryFixtures.Fabricate(
-            RecoveryFixtures.Metadata(content, isCompressed: true, originalSizeInBytes: 100),
-            RecoveryFixtures.Gzip(content));
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, codes);
-
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.DecompressionFailed, result.Outcome);
-        Assert.Null(result.Content);
-    }
-
-    // The opposite direction is deliberately not a decompression failure: a stream shorter than the recorded
-    // size is materialized — it costs nothing — and reported as the hash mismatch it is, which is the more
-    // precise thing to say about it.
-    [Fact]
-    public void TryAssemble_WhenTheStreamIsShorterThanRecorded_IsAHashMismatch()
-    {
-        byte[] content = RecoveryFixtures.Incompressible(3_000);
-        IReadOnlyList<string> codes = RecoveryFixtures.Fabricate(
-            RecoveryFixtures.Metadata(content, isCompressed: true),
-            RecoveryFixtures.Gzip([1, 2, 3]));
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, codes);
-
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.HashMismatch, result.Outcome);
-        Assert.Equal(new byte[] { 1, 2, 3 }, result.Content);
-    }
-
-    // Format version 1 never sets the encryption flag, so a backup that has it set was written by something
-    // that can do more than this build can undo. Handing back what is presumably ciphertext as a recovered
-    // file would be worse than refusing.
-    [Fact]
-    public void TryAssemble_WhenTheEncryptionFlagIsSet_RefusesToRecover()
-    {
-        byte[] content = RecoveryFixtures.Incompressible(2_000);
-        IReadOnlyList<string> codes = RecoveryFixtures.Fabricate(
-            RecoveryFixtures.Metadata(content, isEncrypted: true),
-            content);
-        RecoverySession session = new();
-        RecoveryFixtures.AddAll(session, codes);
-
-        Assert.True(session.Status.IsComplete, "every code is present — the refusal is about the flag, not the codes");
-        AssemblyResult result = session.TryAssemble();
-
-        Assert.Equal(AssemblyOutcome.EncryptionUnsupported, result.Outcome);
-        Assert.False(result.HashVerified);
-        Assert.Null(result.Content);
-        Assert.True(result.Metadata?.IsEncrypted);
-    }
-
-    // ---------------------------------------------------------------------------------------------------
-    // Images and threads.
-    // ---------------------------------------------------------------------------------------------------
     [Fact]
     public void AddImage_NullStream_Throws()
         => Assert.Throws<ArgumentNullException>(() => new RecoverySession().AddImage(null!));
@@ -627,16 +335,16 @@ public sealed class RecoverySessionTests
         AddCodeResult[] results = new AddCodeResult[offered.Length];
         Parallel.For(0, offered.Length, index => results[index] = session.AddCode(offered[index]));
 
-        Assert.All(results, result => Assert.True(result.IsHeld, $"code {result.Index} was {result.Outcome}"));
+        Assert.All(
+            results,
+            result => Assert.True(result.IsHeld, $"code {result.Index} was {result.Outcome}"),
+            throwIfEmpty: true);
         Assert.Equal(backup.Codes.Count, results.Count(result => result.IsAccepted));
         RecoveryStatus status = session.Status;
         Assert.True(status.IsComplete);
         Assert.Equal(backup.Codes.Count - 1, status.ReceivedChunks);
         Assert.True(session.TryAssemble().HashVerified);
     }
-
-    private static Task<EncodedBackup> BackupAsync()
-        => RecoveryFixtures.EncodeAsync(RecoveryFixtures.Incompressible(FixtureSizeInBytes));
 
     /// <summary>
     /// The same code as someone would type it off the page: lower case, broken across lines, with stray

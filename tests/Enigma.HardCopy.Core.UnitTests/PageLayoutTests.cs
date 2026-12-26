@@ -1,10 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
 using Xunit;
 
 namespace Enigma.HardCopy.Core.UnitTests;
@@ -257,6 +257,15 @@ public sealed class PageLayoutTests
 
         Assert.True(larger.PageCount >= smaller.PageCount);
         Assert.True(larger.CodeCount > smaller.CodeCount);
+    }
+
+    [Fact]
+    public void Estimate_AtTheMostChunksABackupHolds_StillAnswers()
+    {
+        long largest = (long)HardCopyFormat.MaxChunkCount * (int)ChunkSizePreset.Medium;
+
+        Assert.Equal(HardCopyFormat.MaxChunkCount + 1, PageLayout.Estimate(largest).CodeCount);
+        Assert.Throws<BackupTooLargeException>(() => PageLayout.Estimate(largest + 1));
     }
 
     [Fact]

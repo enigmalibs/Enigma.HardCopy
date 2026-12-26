@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Enigma.Avalonia.Desktop.Services;
@@ -44,8 +45,13 @@ internal sealed class ProgressOverlay : IProgressOverlay
     }
 
     /// <inheritdoc/>
-    public async Task ShowAsync(string title, ICommand? cancelCommand = null)
+    public async Task ShowAsync(
+        string title,
+        ICommand? cancelCommand = null,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         ProgressOverlayCard card = new()
         {
             Title = title,
@@ -81,11 +87,11 @@ internal sealed class ProgressOverlay : IProgressOverlay
     }
 
     /// <inheritdoc/>
-    public async Task HideAsync()
+    public async Task HideAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            await _overlay.HideAsync();
+            await _overlay.HideAsync().WaitAsync(cancellationToken);
         }
         catch (InvalidOperationException ex)
         {

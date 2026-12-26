@@ -45,7 +45,10 @@ public sealed class RecoveryRoundTripTests
             session,
             RecoveryFixtures.Shuffled(backup.Codes));
 
-        Assert.All(results, result => Assert.True(result.IsAccepted, $"code {result.Index} was {result.Outcome}"));
+        Assert.All(
+            results,
+            result => Assert.True(result.IsAccepted, $"code {result.Index} was {result.Outcome}"),
+            throwIfEmpty: true);
         AssemblyResult assembled = session.TryAssemble();
         Assert.Equal(AssemblyOutcome.Verified, assembled.Outcome);
         Assert.Equal(content, assembled.Content);
@@ -156,7 +159,7 @@ public sealed class RecoveryRoundTripTests
         Assert.Equal(backup.Codes.Count, first.AcceptedCount);
         Assert.Equal(backup.Codes.Count, second.CodesFound);
         Assert.Equal(0, second.AcceptedCount);
-        Assert.All(second.Results, result => Assert.Equal(AddCodeOutcome.Duplicate, result.Outcome));
+        Assert.All(second.Results, result => Assert.Equal(AddCodeOutcome.Duplicate, result.Outcome), throwIfEmpty: true);
         Assert.Equal(backup.Codes.Count - 1, session.Status.ReceivedChunks);
         Assert.True(session.TryAssemble().HashVerified);
     }
@@ -187,7 +190,8 @@ public sealed class RecoveryRoundTripTests
             {
                 Assert.Equal(AddCodeOutcome.WrongBackup, result.Outcome);
                 Assert.Equal(RecoveryFixtures.ForeignBackupId, result.BackupId);
-            });
+            },
+            throwIfEmpty: true);
 
         AssemblyResult assembled = session.TryAssemble();
         Assert.Equal(AssemblyOutcome.Verified, assembled.Outcome);

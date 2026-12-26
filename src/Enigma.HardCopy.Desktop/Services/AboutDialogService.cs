@@ -1,10 +1,12 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop.Services;
 
@@ -31,7 +33,7 @@ internal sealed class AboutDialogService : IAboutDialogService
     }
 
     /// <inheritdoc />
-    public async Task ShowAsync()
+    public async Task ShowAsync(CancellationToken cancellationToken = default)
     {
         AboutView view = new()
         {
@@ -50,6 +52,6 @@ internal sealed class AboutDialogService : IAboutDialogService
             // One button, and it only dismisses: the dialog asks nothing.
             dialog.CloseButtonText = Strings.AboutClose;
             dialog.DefaultButton = DefaultButton.Close;
-        });
+        }, cancellationToken);
     }
 }

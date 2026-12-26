@@ -5,6 +5,8 @@ using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
+using Enigma.HardCopy.UI.Recovery;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using LibraryFileDialogs = Enigma.Avalonia.Desktop.Services.IFileDialogService;
@@ -38,26 +40,41 @@ public static class ServiceCollectionExtensions
         /// </remarks>
         public void AddEnigmaHardCopyDesktop()
         {
-            // Core.
+            // Core, and the pair the backup page uses as one.
             services.AddSingleton(TimeProvider.System);
             services.AddSingleton<IBackupIdGenerator, RandomBackupIdGenerator>();
             services.AddSingleton<IBackupEncoder, BackupEncoder>();
             services.AddSingleton<IPdfComposer, PdfComposer>();
+            services.AddSingleton<IBackupPdfBuilder, BackupPdfBuilder>();
 
             // Shell and platform services. The dialog service is built by hand because its constructor is
             // internal, and the container's activator only considers public ones. It adapts the library's
             // picker service into the IPickedFile / ISaveTarget shapes the ViewModels are tested against.
             services.AddSingleton<MainWindow>();
-            services.AddSingleton<IFileDialogService>(provider =>
+            services.AddSingleton(provider =>
                 new StorageProviderFileDialogService(provider.GetRequiredService<LibraryFileDialogs>()));
+            services.AddSingleton<IFileDialogService>(
+                provider => provider.GetRequiredService<StorageProviderFileDialogService>());
+            services.AddSingleton<IRecoveredFileSaver>(
+                provider => provider.GetRequiredService<StorageProviderFileDialogService>());
+            services.AddSingleton(_ => RecoveryTexts.Wording);
+            services.AddSingleton<RecoveredFileWriter>();
 
-            // The three shell seams the pages report through, and the About dialog. Each wraps one of the
+            // The three shell seams the pages report through, the one interface they see of them, and the About dialog. Each wraps one of the
             // library's host-backed services and is registered by implementation type rather than by factory,
             // which is what keeps the library's own service names — IOverlayService, IInfoBarService,
             // IContentDialogService — out of this file and its IFileDialogService unambiguous.
             services.AddSingleton<IProgressOverlay, ProgressOverlay>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IConfirmationService, ConfirmationService>();
+            services.AddSingleton<IPageInteraction, PageInteraction>();
+            services.AddSingleton(_ => new DiscardQuestion
+            {
+                Title = Strings.ConfirmStartOverTitle,
+                Body = Strings.ConfirmStartOverBody,
+                ConfirmText = Strings.ConfirmStartOverConfirm,
+                CancelText = Strings.ConfirmStartOverCancel,
+            });
             services.AddSingleton<IAboutDialogService, AboutDialogService>();
 
             // The safety net (FEATURE-555A). The dialog is one instance under two names: App hands it the window's

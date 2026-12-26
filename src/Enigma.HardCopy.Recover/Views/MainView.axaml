@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:Enigma.HardCopy.Recover.Controls"
              xmlns:contentDialog="using:Enigma.Avalonia.Desktop.Controls.ContentDialog"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              xmlns:infoBar="using:Enigma.Avalonia.Desktop.Controls.InfoBar"
              xmlns:res="using:Enigma.HardCopy.Recover.Resources"
              xmlns:vm="using:Enigma.HardCopy.Recover.ViewModels"
@@ -29,12 +30,14 @@
     <ScrollViewer>
       <StackPanel Classes="page">
 
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-          <PathIcon Grid.Column="0"
-                    Data="{x:Static res:AppIcons.App}"
-                    Width="32" Height="32"
-                    VerticalAlignment="Center"
-                    Foreground="{DynamicResource EnigmaAccentBrush}" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource SectionSpacing}">
+          <!-- The margin takes back the air this glyph has on both sides, so that it lines up with the cards. -->
+          <ei:Icon Grid.Column="0"
+                   Kind="QrCode"
+                   Size="48"
+                   Margin="-9,0"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource EnigmaAccentBrush}" />
           <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock Classes="h1" Text="{x:Static res:Strings.AppTitle}" />
             <TextBlock Classes="hint" Text="{x:Static res:Strings.AppSubtitle}" />
@@ -42,7 +45,7 @@
         </Grid>
 
         <Border Classes="card" IsVisible="{Binding ShowIntroduction}">
-          <StackPanel Spacing="12">
+          <StackPanel Spacing="{StaticResource SectionSpacing}">
             <TextBlock Classes="body" Text="{x:Static res:Strings.IntroText}" />
             <TextBlock Classes="body" Text="{x:Static res:Strings.CheckIntro}" />
             <TextBlock Classes="hint" Text="{x:Static res:Strings.PrivacyNote}" />
@@ -76,58 +79,58 @@
         <!-- A check's verdict. It stays on the page once the banner has gone, for whoever picks the phone up
              after putting the paper down. -->
         <Border Classes="card" IsVisible="{Binding HasCheckVerdict}">
-          <StackPanel Spacing="8">
+          <StackPanel Spacing="{StaticResource RowSpacing}">
             <TextBlock Classes="h2" Text="{x:Static res:Strings.CheckResultHeader}" />
             <TextBlock TextWrapping="Wrap"
-                       Text="{Binding CheckVerdict.Text, FallbackValue={x:Null}}"
-                       Classes.success="{Binding CheckVerdict.IsSuccess, FallbackValue=False}"
-                       Classes.error="{Binding CheckVerdict.IsError, FallbackValue=False}" />
+                       Text="{Binding CheckVerdict?.Text}"
+                       Classes.success="{Binding CheckVerdict?.IsSuccess, TargetNullValue=False}"
+                       Classes.error="{Binding CheckVerdict?.IsError, TargetNullValue=False}" />
           </StackPanel>
         </Border>
 
         <StackPanel Spacing="2" IsVisible="{Binding HasLastScan}">
           <TextBlock Classes="hint" Text="{x:Static res:Strings.LastScanLabel}" />
           <TextBlock TextWrapping="Wrap"
-                     Text="{Binding LastScan.Text, FallbackValue={x:Null}}"
-                     Classes.success="{Binding LastScan.IsSuccess, FallbackValue=False}"
-                     Classes.warning="{Binding LastScan.IsWarning, FallbackValue=False}"
-                     Classes.error="{Binding LastScan.IsError, FallbackValue=False}" />
+                     Text="{Binding LastScan?.Text}"
+                     Classes.success="{Binding LastScan?.IsSuccess, TargetNullValue=False}"
+                     Classes.warning="{Binding LastScan?.IsWarning, TargetNullValue=False}"
+                     Classes.error="{Binding LastScan?.IsError, TargetNullValue=False}" />
         </StackPanel>
 
-        <Border Classes="card" IsVisible="{Binding HasAnyCode}">
-          <StackPanel Spacing="8">
+        <Border Classes="card" IsVisible="{Binding Progress.HasAnyCode}">
+          <StackPanel Spacing="{StaticResource RowSpacing}">
             <TextBlock Classes="h2" Text="{Binding ProgressTitle}" />
 
             <ProgressBar Minimum="0" Maximum="100" Height="8"
-                         Value="{Binding ProgressPercent}"
+                         Value="{Binding Progress.ProgressPercent}"
                          AutomationProperties.Name="{Binding ProgressTitle}" />
-            <TextBlock Classes="value" Text="{Binding CodesText}" />
+            <TextBlock Classes="value" Text="{Binding Progress.CodesText}" />
             <TextBlock Classes="value"
                        Text="{Binding MetadataText}"
-                       Classes.success="{Binding HasMetadata}" />
+                       Classes.success="{Binding Progress.HasMetadata}" />
 
-            <StackPanel Spacing="2" IsVisible="{Binding HasMissing}">
+            <StackPanel Spacing="2" IsVisible="{Binding Progress.HasMissing}">
               <TextBlock Classes="field" Text="{x:Static res:Strings.MissingLabel}" />
-              <TextBlock Classes="value" Text="{Binding MissingText}" />
+              <TextBlock Classes="value" Text="{Binding Progress.MissingText}" />
             </StackPanel>
 
             <StackPanel Spacing="2">
               <TextBlock Classes="field" Text="{x:Static res:Strings.BackupIdLabel}" />
-              <SelectableTextBlock Classes="value mono" Text="{Binding BackupId}" />
+              <SelectableTextBlock Classes="value mono" Text="{Binding Progress.BackupId}" />
             </StackPanel>
 
-            <StackPanel Spacing="2" IsVisible="{Binding HasMetadata}">
+            <StackPanel Spacing="2" IsVisible="{Binding Progress.HasMetadata}">
               <TextBlock Classes="field" Text="{x:Static res:Strings.FileNameLabel}" />
-              <SelectableTextBlock Classes="value" TextWrapping="Wrap" Text="{Binding FileName}" />
+              <SelectableTextBlock Classes="value" TextWrapping="Wrap" Text="{Binding Progress.FileName}" />
               <TextBlock Classes="field" Text="{x:Static res:Strings.FileSizeLabel}" />
-              <TextBlock Classes="value" Text="{Binding FileSizeText}" />
+              <TextBlock Classes="value" Text="{Binding Progress.FileSizeText}" />
               <TextBlock Classes="field" Text="{x:Static res:Strings.ExpectedSha256Label}" />
-              <SelectableTextBlock Classes="value mono" TextWrapping="Wrap" FontSize="12" Text="{Binding ExpectedSha256}" />
+              <SelectableTextBlock Classes="value mono" Text="{Binding Progress.ExpectedSha256}" />
             </StackPanel>
           </StackPanel>
         </Border>
 
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="{StaticResource RowSpacing}">
           <Button Classes="accent"
                   HorizontalAlignment="Stretch"
                   IsVisible="{Binding CanSave}"
@@ -149,11 +152,11 @@
                   Command="{Binding StopScanningCommand}"
                   Content="{x:Static res:Strings.StopScanning}" />
           <Button HorizontalAlignment="Stretch"
-                  IsVisible="{Binding CanSaveAnyway}"
+                  IsVisible="{Binding Progress.HasUnverified}"
                   Command="{Binding SaveAnywayCommand}"
                   Content="{x:Static res:Strings.SaveAnyway}" />
           <Button HorizontalAlignment="Stretch"
-                  IsVisible="{Binding HasAnyCode}"
+                  IsVisible="{Binding Progress.HasAnyCode}"
                   Command="{Binding NewSessionCommand}"
                   Content="{x:Static res:Strings.NewSession}" />
         </StackPanel>

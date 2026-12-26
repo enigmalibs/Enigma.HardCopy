@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 
@@ -8,7 +10,7 @@ namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 /// Stands in for the platform's file dialogs. Each answer is set before the act, and a
 /// <see langword="null"/> or empty one models the user dismissing the dialog.
 /// </summary>
-internal sealed class FakeFileDialogService : IFileDialogService
+internal sealed class FakeFileDialogService : IFileDialogService, IRecoveredFileSaver
 {
     /// <summary>Gets or sets what the "choose the file to back up" dialog returns.</summary>
     internal IPickedFile? FileToBackUp { get; set; }
@@ -32,13 +34,17 @@ internal sealed class FakeFileDialogService : IFileDialogService
     internal int RecoveredDestinationCalls { get; private set; }
 
     /// <inheritdoc/>
-    public Task<IPickedFile?> ChooseFileToBackUpAsync() => Task.FromResult(FileToBackUp);
+    public Task<IPickedFile?> ChooseFileToBackUpAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(FileToBackUp);
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<IPickedFile>> ChooseImagesAsync() => Task.FromResult(Images);
+    public Task<IReadOnlyList<IPickedFile>> ChooseImagesAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(Images);
 
     /// <inheritdoc/>
-    public Task<ISaveTarget?> ChoosePdfDestinationAsync(string suggestedFileName)
+    public Task<ISaveTarget?> ChoosePdfDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
         SuggestedPdfName = suggestedFileName;
 
@@ -46,7 +52,9 @@ internal sealed class FakeFileDialogService : IFileDialogService
     }
 
     /// <inheritdoc/>
-    public Task<ISaveTarget?> ChooseRecoveredFileDestinationAsync(string suggestedFileName)
+    public Task<ISaveTarget?> ChooseDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
         SuggestedRecoveredName = suggestedFileName;
         RecoveredDestinationCalls++;

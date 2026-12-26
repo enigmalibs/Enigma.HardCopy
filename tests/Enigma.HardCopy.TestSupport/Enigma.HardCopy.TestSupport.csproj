@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Fixtures and test doubles more than one test project uses. A plain library, not a test project: xunit.v3
+         test projects are executables, which cannot sensibly reference one another. -->
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Enigma.Avalonia.Desktop" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <!-- SkiaSharp's Linux native assets, for every test project that draws a view or reads an image. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="xunit.v3.assert" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Enigma.HardCopy.Core/Enigma.HardCopy.Core.csproj" />
+    <ProjectReference Include="../../src/Enigma.HardCopy.UI/Enigma.HardCopy.UI.csproj" />
+  </ItemGroup>
+</Project>

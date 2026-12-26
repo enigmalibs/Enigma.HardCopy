@@ -1,10 +1,12 @@
 using System;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Recover.Hosting;
+using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 using Enigma.HardCopy.Recover.ViewModels;
 using Enigma.HardCopy.Recover.Views;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -74,6 +76,39 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.Equal(ServiceLifetime.Transient, DescriptorFor(services, typeof(MainView)).Lifetime);
     }
 
+    /// <summary>The confirmation service is shared; what it asks before discarding a session is this app's.</summary>
+    [Fact]
+    public void AddEnigmaHardCopyRecover_WordsTheDiscardQuestion_AsANewSession()
+    {
+        ServiceCollection services = [];
+        services.AddEnigmaHardCopyRecover();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        DiscardQuestion question = provider.GetRequiredService<DiscardQuestion>();
+
+        Assert.Equal(Strings.ConfirmNewSessionTitle, question.Title);
+        Assert.Equal(Strings.ConfirmNewSessionBody, question.Body);
+        Assert.Equal(Strings.ConfirmNewSessionConfirm, question.ConfirmText);
+        Assert.Equal(Strings.ConfirmNewSessionCancel, question.CancelText);
+    }
+
+    /// <summary>
+    /// The safety net: the reporter is resolvable, and the banner App tells about a view is the very one the reporter
+    /// shows on — two instances would leave the reporter waiting for a view that never comes.
+    /// </summary>
+    [Fact]
+    public void AddEnigmaHardCopyRecover_ResolvesTheSafetyNet_OverOneBanner()
+    {
+        ServiceCollection services = [];
+        services.AddLogging();
+        services.AddEnigmaAvaloniaDesktop();
+        services.AddEnigmaHardCopyRecover();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.IsType<UnhandledErrorReporter>(provider.GetRequiredService<IUnhandledErrorReporter>());
+        Assert.Same(provider.GetRequiredService<ErrorBanner>(), provider.GetRequiredService<IErrorDialog>());
+    }
+
     // The session must survive the Android lifetime building a new view for a recreated activity.
     [Theory]
     [InlineData(typeof(ScanSessionViewModel))]
@@ -82,6 +117,7 @@ public sealed class ServiceCollectionExtensionsTests
     [InlineData(typeof(IRecoveredFileSaver))]
     [InlineData(typeof(INotificationService))]
     [InlineData(typeof(IConfirmationService))]
+    [InlineData(typeof(IUserInteraction))]
     public void AddEnigmaHardCopyRecover_RegistersTheSessionAndItsServices_AsSingletons(Type service)
     {
         ServiceCollection services = [];

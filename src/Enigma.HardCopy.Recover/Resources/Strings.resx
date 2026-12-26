@@ -156,14 +156,6 @@
   <data name="MetadataMissing" xml:space="preserve">
     <value>Metadata code (index 0): not yet read — it names the file and holds its hash</value>
   </data>
-  <data name="MissingOverflowFormat" xml:space="preserve">
-    <value>{0} and {1} more</value>
-    <comment>{0} = the ranges listed, {1} = how many indexes are not listed.</comment>
-  </data>
-  <data name="FileSizeFormat" xml:space="preserve">
-    <value>{0:N0} bytes</value>
-    <comment>{0} = the file's size in bytes.</comment>
-  </data>
   <data name="UnknownValue" xml:space="preserve">
     <value>unknown</value>
   </data>
@@ -274,42 +266,17 @@
   </data>
   <data name="SaveFailedFormat" xml:space="preserve">
     <value>The file could not be written: {0}</value>
-    <comment>{0} = the system's error message.</comment>
+    <comment>{0} = the reason, one of the Failure… texts of UiStrings.</comment>
   </data>
 
-  <!-- ===== Notifications ===== -->
-  <data name="NotificationInformationTitle" xml:space="preserve">
-    <value>Information</value>
-  </data>
-  <data name="NotificationSuccessTitle" xml:space="preserve">
-    <value>Done</value>
-  </data>
-  <data name="NotificationWarningTitle" xml:space="preserve">
-    <value>Worth reading</value>
-  </data>
-  <data name="NotificationErrorTitle" xml:space="preserve">
-    <value>Failed</value>
+  <!-- ===== Unhandled errors ===== -->
+  <!-- What the safety net says about an exception nothing else handled. A failure the app knows about is reported
+       where it happens instead, in that place's own words. -->
+  <data name="UnhandledError" xml:space="preserve">
+    <value>Something went wrong, but the app is still running and every code read so far is kept. You can carry on.</value>
   </data>
 
   <!-- ===== Confirmations ===== -->
-  <data name="ConfirmUnverifiedSaveTitle" xml:space="preserve">
-    <value>Save bytes that failed their check?</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveBody" xml:space="preserve">
-    <value>The rebuilt file's SHA-256 does not match the hash the backup recorded, so these bytes are not provably the file that was backed up. Save them only if you understand what you are looking at.</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveExpectedLabel" xml:space="preserve">
-    <value>Recorded in the backup</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveActualLabel" xml:space="preserve">
-    <value>The rebuilt bytes</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveConfirm" xml:space="preserve">
-    <value>Save unverified</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveCancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="ConfirmNewSessionTitle" xml:space="preserve">
     <value>Discard this session?</value>
   </data>

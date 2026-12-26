@@ -1,6 +1,6 @@
 using System;
 using Avalonia;
-using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop;
 

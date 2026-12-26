@@ -39,7 +39,10 @@ public sealed class Base32Tests
     {
         string encoded = Base32.Encode(RandomBytes(seed: 7, length: 1024));
 
-        Assert.All(encoded, character => Assert.True(Base32.Alphabet.Contains(character, StringComparison.Ordinal)));
+        Assert.All(
+            encoded,
+            character => Assert.True(Base32.Alphabet.Contains(character, StringComparison.Ordinal)),
+            throwIfEmpty: true);
     }
 
     // Property-style: every buffer length in the region where the 5-byte/8-symbol groups do not line up,

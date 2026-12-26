@@ -21,7 +21,7 @@ public static class ProductInformation
     /// From <b>this</b> assembly rather than the entry assembly: under a test host the entry assembly is the
     /// runner. Core and the desktop app carry one version between them (<c>Directory.Build.props</c>).
     /// </remarks>
-    private static readonly ProductVersion Product = ProductVersion.From(
+    private static readonly ProductVersion _product = ProductVersion.From(
         typeof(ProductInformation).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
         FallbackVersion());
 
@@ -29,13 +29,13 @@ public static class ProductInformation
     public static string DisplayName => Strings.AboutProductName;
 
     /// <summary>Gets the displayable version of the running build.</summary>
-    public static string Version => Product.Version;
+    public static string Version => _product.Version;
 
     /// <summary>
     /// Gets the short commit this build was cut from, or <see langword="null"/> when it recorded none — a build
     /// from a source drop rather than from the repository.
     /// </summary>
-    public static string? BuildSha => Product.BuildSha;
+    public static string? BuildSha => _product.BuildSha;
 
     /// <summary>
     /// Gets the copyright notice <c>Directory.Build.props</c> stamps on the assembly, or an empty string when it

@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              x:Class="Enigma.HardCopy.Desktop.App"
              RequestedThemeVariant="Default">
 
@@ -28,6 +29,18 @@
              rather than be silently ignored. -->
         <ResourceInclude Source="avares://Enigma.HardCopy.Desktop/Views/ProgressOverlayCard.axaml" />
       </ResourceDictionary.MergedDictionaries>
+
+      <!-- The gaps, by what they separate: the parts of one row, or a heading and its text; the rows of a card; blocks
+           and buttons that stand on their own. -->
+      <x:Double x:Key="RowSpacing">8</x:Double>
+      <x:Double x:Key="CardSpacing">10</x:Double>
+      <x:Double x:Key="SectionSpacing">12</x:Double>
+
+      <!-- What is read character by character — a hash, a code, a stack trace. The first two come with Windows,
+           Menlo with macOS, and the rest with one Linux distribution or another. No generic "monospace" at the end:
+           in a list, Avalonia takes a font only if its own name contains the name asked for, and that one is an
+           alias. -->
+      <FontFamily x:Key="MonospaceFontFamily">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, Adwaita Mono, Ubuntu Mono</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
 
@@ -83,17 +96,33 @@
       <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
 
-    <!-- A hash or a code is read character by character, so it is set in a fixed pitch with a fallback chain
-         rather than a single family that only exists on one of the two target platforms. -->
     <Style Selector=":is(TextBlock).mono">
-      <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,DejaVu Sans Mono,Liberation Mono,Menlo,monospace" />
+      <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
     </Style>
 
     <!-- :is(TextBox), not TextBox: the recovery page's code box is the library's MultiLineTextEditor, which
          derives from TextBox, and an exact-type selector would not reach it. -->
     <Style Selector=":is(TextBox).mono">
-      <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,DejaVu Sans Mono,Liberation Mono,Menlo,monospace" />
+      <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
       <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!-- An icon and its label side by side: the content of most buttons and the head of most cards. The icon
+         follows the foreground of whatever holds the row. It is an ei:Icon rather than a PathIcon: that one
+         stretches each glyph to fill its slot, so a wide glyph and a tall one come out at different scales. The
+         glyphs have air around them inside the 20 pixels: what is drawn is about 16 high. -->
+    <Style Selector="StackPanel.iconLabel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="{StaticResource RowSpacing}" />
+    </Style>
+
+    <Style Selector="StackPanel.iconLabel > ei|Icon">
+      <Setter Property="Size" Value="20" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="StackPanel.iconLabel > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style Selector="Border.card">

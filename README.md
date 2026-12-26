@@ -118,6 +118,10 @@ printed sheet is enough. Photographs work if the codes are in focus and reasonab
 Every code is plain text, so a symbol that will not scan can always be typed in by hand. Paste or type
 one or more codes into the text box and press **Add codes**. Line breaks and lower case are both fine.
 
+The number of a code is not covered by its checksum, so a slip there goes unnoticed until another code claims
+the same number. The page then asks which of the two to keep. A slip in the total needs nothing: the total most
+codes agree on is the one that counts.
+
 ### Finishing
 
 The **Progress** panel shows the backup ID, the recorded file name and expected hash, how many data
@@ -304,11 +308,12 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\buildmsi.ps1
 | Path | What it is |
 |---|---|
 | `src/Enigma.HardCopy.Core/` | The format, the encoder, QR rendering, PDF composition and the recovery pipeline. No UI. |
+| `src/Enigma.HardCopy.UI/` | What both apps' user interfaces share: messages, notifications, confirmations, a recovery's progress and save, and the net for unhandled errors. No view. |
 | `src/Enigma.HardCopy.Desktop/` | The Avalonia application. |
 | `src/Enigma.HardCopy.Recover/` | The Android recovery app's platform-neutral half: its UI, ViewModels and seams. |
 | `src/Enigma.HardCopy.Recover.Android/` | The Android recovery app's head: the activity, the manifest and the platform services. |
 | `packaging/` | The icon's SVG masters; the one-command publish scripts (`windows/publish.ps1`, `windows/publish.bat`, `linux/publish.sh`); the Windows installer build (`windows/buildmsi.ps1`, `windows/buildmsi.bat`) and its vendored Enigma.Msi worker; the Linux installer: `install.sh`, `uninstall.sh`, the launcher entry and its icons. |
-| `tests/` | The xUnit suites for Core, the desktop app and the recovery app. |
+| `tests/` | The xUnit suites for Core, the shared UI library, the desktop app and the recovery app, and the fixtures they share. |
 | `docs/` | Roadmap, plans and per-phase completion records. The format specification lives in `docs/plan/FEATURE-79FF.md`; the Android build guide in `docs/android.md`. |
 
 ## Limitations

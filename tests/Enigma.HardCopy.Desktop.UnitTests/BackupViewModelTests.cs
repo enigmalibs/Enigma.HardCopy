@@ -6,8 +6,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.TestSupport;
+using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Resources;
+using Enigma.HardCopy.UI.Services;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -74,8 +80,31 @@ public sealed class BackupViewModelTests
         Assert.False(viewModel.GenerateCommand.CanExecute(null));
         Assert.NotNull(viewModel.Message);
         Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-        Assert.Contains("device is busy", viewModel.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Strings.BackupReadFailedFormat, UiStrings.FailureUnknown),
+            viewModel.Message.Text);
         Assert.False(viewModel.IsBusy);
+    }
+
+    [Fact]
+    public async Task ChooseFile_WhenItIsTooLarge_NamesTheLimitAndStaysUsable()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        FakePickedFile huge = FakePickedFile.Failing("disc.iso", new InputTooLargeException("too long"));
+        dialogs.FileToBackUp = huge;
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(InputLimits.MaxFileSizeInBytes, huge.AcceptedSize);
+        Assert.False(viewModel.HasFile);
+        Assert.Equal(
+            StatusMessage.Error(string.Format(CultureInfo.CurrentCulture, Strings.BackupFileTooLargeFormat, 256)),
+            viewModel.Message);
+
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.HasFile);
     }
 
     [Fact]
@@ -179,7 +208,7 @@ public sealed class BackupViewModelTests
     {
         (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
         dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
-        dialogs.PdfDestination = FakeSaveTarget.Failing("out.pdf", new UnauthorizedAccessException("read-only volume"));
+        dialogs.PdfDestination = new FakeSaveTarget("out.pdf", new UnauthorizedAccessException("read-only volume"));
 
         await viewModel.ChooseFileCommand.ExecuteAsync(null);
         await viewModel.ChooseOutputCommand.ExecuteAsync(null);
@@ -187,7 +216,9 @@ public sealed class BackupViewModelTests
 
         Assert.NotNull(viewModel.Message);
         Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-        Assert.Contains("read-only volume", viewModel.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Strings.BackupWriteFailedFormat, UiStrings.FailureAccessDenied),
+            viewModel.Message.Text);
     }
 
     [Fact]
@@ -209,8 +240,84 @@ public sealed class BackupViewModelTests
         Assert.Null(target.Written);
         Assert.NotNull(viewModel.Message);
         Assert.Equal(MessageSeverity.Error, viewModel.Message.Severity);
-        Assert.Contains("the layout does not fit", viewModel.Message.Text, StringComparison.Ordinal);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Strings.BackupGenerateFailedFormat, UiStrings.FailureUnknown),
+            viewModel.Message.Text);
         Assert.False(viewModel.IsBusy);
+    }
+
+    [Fact]
+    public async Task AFileThatMayNeedMoreCodesThanABackupHolds_IsWarnedAbout_NotRefused()
+    {
+        int length = (HardCopyFormat.MaxChunkCount * (int)ChunkSizePreset.Small) + 1;
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        dialogs.FileToBackUp = new FakePickedFile("big.bin", new byte[length]);
+        dialogs.PdfDestination = new FakeSaveTarget("out.pdf");
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        viewModel.SelectedChunkSize = ChunkSizeOption.For(ChunkSizePreset.Small);
+
+        Assert.Null(viewModel.EstimateText);
+        Assert.Equal(
+            string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.BackupEstimateTooLargeFormat,
+                HardCopyFormat.MaxChunkCount + 1,
+                HardCopyFormat.MaxChunkCount),
+            viewModel.LargeInputWarning);
+        Assert.True(viewModel.GenerateCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Generate_WhenTheFileNeedsTooManyCodes_SaysHowManyABackupHolds()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(
+            encoder: new RefusingEncoder(new BackupTooLargeException(123_456)));
+        FakeSaveTarget target = new("out.pdf");
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = target;
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        Assert.Null(target.Written);
+        Assert.Equal(
+            StatusMessage.Error(string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.BackupTooLargeFormat,
+                123_456,
+                HardCopyFormat.MaxChunkCount)),
+            viewModel.Message);
+        Assert.False(viewModel.IsBusy);
+    }
+
+    // From here on a cancel could only destroy the file being replaced, so none is offered and none gets through.
+    [Fact]
+    public async Task Generate_OnceItIsWriting_CanNoLongerBeCancelled()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        bool? couldCancel = null;
+        bool? tokenCouldCancel = null;
+        FakeSaveTarget target = new("out.pdf")
+        {
+            Writing = token =>
+            {
+                couldCancel = viewModel.CancelCommand.CanExecute(null);
+                tokenCouldCancel = token.CanBeCanceled;
+            },
+        };
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = target;
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        Assert.False(couldCancel);
+        Assert.False(tokenCouldCancel);
+        Assert.NotNull(target.Written);
     }
 
     [Fact]
@@ -247,37 +354,87 @@ public sealed class BackupViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    // The log is what a user sends along with a question. It must not tell what they back up, or where to.
+    [Fact]
+    public async Task AWrittenBackup_IsLoggedOnce_WithCountsOnly()
+    {
+        RecordingLogger<BackupViewModel> logger = new();
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(logger: logger);
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = new FakeSaveTarget("out.pdf");
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        (LogLevel level, string message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Information, level);
+        Assert.Matches(@"^A backup was written: \d+ codes on \d+ pages\.$", message);
+    }
+
+    // No density on offer fails the layout, so the test brings its own.
+    [Fact]
+    public async Task ADensityThatCannotBeLaidOut_IsAWarning_AndTheUserPicksAnother()
+    {
+        RecordingLogger<BackupViewModel> logger = new();
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(logger: logger);
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        viewModel.SelectedChunkSize = new ChunkSizeOption((ChunkSizePreset)1, "not on offer");
+
+        Assert.Equal(LogLevel.Warning, Assert.Single(logger.Entries).Level);
+        Assert.Null(viewModel.EstimateText);
+        Assert.Equal(Strings.BackupEstimateFailed, viewModel.LargeInputWarning);
+
+        viewModel.SelectedChunkSize = ChunkSizeOption.Default;
+        Assert.NotNull(viewModel.EstimateText);
+        Assert.Null(viewModel.LargeInputWarning);
+    }
+
     [Fact]
     public void Constructor_RejectsMissingDependencies()
     {
-        BackupEncoder encoder = new(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System);
-        FakePdfComposer composer = new();
+        BackupPdfBuilder builder = new(new BackupEncoder(new RandomBackupIdGenerator(), TimeProvider.System), new FakePdfComposer());
         FakeFileDialogService dialogs = new();
         NullLogger<BackupViewModel> logger = NullLogger<BackupViewModel>.Instance;
-        FakeProgressOverlay overlay = new();
-        FakeNotificationService notifications = new();
+        PageInteraction interaction = Interaction();
 
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(null!, composer, dialogs, logger, overlay, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, null!, dialogs, logger, overlay, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, composer, null!, logger, overlay, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, composer, dialogs, null!, overlay, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, composer, dialogs, logger, null!, notifications));
-        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(encoder, composer, dialogs, logger, overlay, null!));
+        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(null!, dialogs, logger, interaction));
+        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(builder, null!, logger, interaction));
+        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(builder, dialogs, null!, interaction));
+        Assert.Throws<ArgumentNullException>(() => new BackupViewModel(builder, dialogs, logger, null!));
     }
 
     private static (BackupViewModel ViewModel, FakeFileDialogService Dialogs, IPdfComposer Composer) Create(
-        IPdfComposer? composer = null)
+        IPdfComposer? composer = null,
+        IBackupEncoder? encoder = null,
+        ILogger<BackupViewModel>? logger = null)
     {
         FakeFileDialogService dialogs = new();
         IPdfComposer pdf = composer ?? new FakePdfComposer();
         BackupViewModel viewModel = new(
-            new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
-            pdf,
+            new BackupPdfBuilder(
+                encoder ?? new BackupEncoder(new FixedBackupIdGenerator(BackupFixtures.BackupId), TimeProvider.System),
+                pdf),
             dialogs,
-            NullLogger<BackupViewModel>.Instance,
-            new FakeProgressOverlay(),
-            new FakeNotificationService());
+            logger ?? NullLogger<BackupViewModel>.Instance,
+            Interaction());
 
         return (viewModel, dialogs, pdf);
+    }
+
+    private static PageInteraction Interaction()
+        => new(new FakeProgressOverlay(), new FakeNotificationService(), new FakeConfirmationService());
+
+    /// <summary>An encoder that refuses every file, for a refusal too costly to provoke with a real one.</summary>
+    private sealed class RefusingEncoder(Exception refusal) : IBackupEncoder
+    {
+        public Task<EncodedBackup> EncodeAsync(
+            Stream file,
+            string fileName,
+            EncodeOptions? options = null,
+            CancellationToken cancellationToken = default)
+            => Task.FromException<EncodedBackup>(refusal);
     }
 }

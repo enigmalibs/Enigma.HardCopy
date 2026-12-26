@@ -57,11 +57,17 @@ public sealed class BackupEncoder : IBackupEncoder
 
         options ??= EncodeOptions.Default;
 
-        byte[] original = await ReadToEndAsync(file, cancellationToken).ConfigureAwait(false);
+        byte[] original = await file
+            .ReadToEndAsync(InputLimits.MaxFileSizeInBytes, cancellationToken)
+            .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
         string sha256Hex = Convert.ToHexStringLower(SHA256.HashData(original));
         (byte[] payload, bool isCompressed) = Pack(original);
+
+        // Counted before anything is formatted: a recovery refuses a larger total, so a backup that claimed one
+        // would be paper nobody can read back.
+        BackupTooLargeException.ThrowIfTooMany(Chunker.CountChunks(payload.Length, options.ChunkSizeInBytes));
         IReadOnlyList<ReadOnlyMemory<byte>> chunks = Chunker.Split(payload, options.ChunkSizeInBytes);
         string backupId = _backupIdGenerator.NewBackupId();
 
@@ -115,14 +121,6 @@ public sealed class BackupEncoder : IBackupEncoder
         {
             gzip.Write(original);
         }
-
-        return buffer.ToArray();
-    }
-
-    private static async Task<byte[]> ReadToEndAsync(Stream file, CancellationToken cancellationToken)
-    {
-        using MemoryStream buffer = new();
-        await file.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
 
         return buffer.ToArray();
     }
