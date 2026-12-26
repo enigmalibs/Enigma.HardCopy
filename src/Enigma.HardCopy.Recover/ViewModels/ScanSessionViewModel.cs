@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -53,8 +55,14 @@ public sealed class ScanSessionViewModel : ObservableObject
     private readonly IUserInteraction _interaction;
     private readonly ILogger<ScanSessionViewModel> _logger;
 
-    /// <summary>Every code text handled in this session, so that a code held in view is handled once.</summary>
+    /// <summary>
+    /// The codes handled in this session, so that a code held in view is handled once. Digests, not texts: the texts are the
+    /// secret, and long.
+    /// </summary>
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
+
+    /// <summary>Those of <see cref="_seen"/> that were refused. They are forgotten when the camera stops.</summary>
+    private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="ScanSessionViewModel"/> class.</summary>
     /// <param name="scanner">The camera.</param>
@@ -331,8 +339,18 @@ public sealed class ScanSessionViewModel : ObservableObject
 
     private void OnStopScanning()
     {
-        _scanner.Stop();
+        StopCamera();
         State = ScanState.Ready;
+    }
+
+    private void StopCamera()
+    {
+        _scanner.Stop();
+
+        // After a pause, a code that was refused is worth saying so again: the user may be holding up what they think is
+        // another page. An accepted one stays known.
+        _seen.ExceptWith(_refused);
+        _refused.Clear();
     }
 
     private void OnCodesScanned(object? sender, CodesScannedEventArgs e)
@@ -346,13 +364,20 @@ public sealed class ScanSessionViewModel : ObservableObject
         bool anyNew = false;
         foreach (string code in e.Codes)
         {
-            if (!_seen.Add(code))
+            string digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
+            if (!_seen.Add(digest))
             {
                 continue;
             }
 
             anyNew = true;
-            Report(Progress.AddCode(code));
+            AddCodeResult result = Progress.AddCode(code);
+            if (result.Outcome is not (AddCodeOutcome.Accepted or AddCodeOutcome.Duplicate))
+            {
+                _refused.Add(digest);
+            }
+
+            Report(result);
         }
 
         if (!anyNew)
@@ -364,7 +389,7 @@ public sealed class ScanSessionViewModel : ObservableObject
 
         if (Progress.IsComplete)
         {
-            _scanner.Stop();
+            StopCamera();
             State = ScanState.Complete;
 
             if (IsChecking)
@@ -497,7 +522,7 @@ public sealed class ScanSessionViewModel : ObservableObject
             return;
         }
 
-        _scanner.Stop();
+        StopCamera();
         _seen.Clear();
         CheckVerdict = null;
         LastScan = null;

@@ -279,6 +279,28 @@ public sealed class ScanSessionViewModelTests
         Assert.False(session.Progress.HasAnyCode);
     }
 
+    // Within one run of the camera a code is held in view for many frames. After a pause it was held up on purpose.
+    [Fact]
+    public async Task AfterAPause_ARefusedCodeIsReportedAgain_AnAcceptedOneIsNot()
+    {
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(600));
+        ScanSessionViewModel session = await ScanningSessionAsync();
+        _scanner.Show(backup.Codes[1], "https://example.invalid/menu");
+
+        session.StopScanningCommand.Execute(null);
+        await session.StartScanningCommand.ExecuteAsync(null);
+        StatusMessage? beforeThePause = session.LastScan;
+        _scanner.Show(backup.Codes[1]);
+        Assert.Same(beforeThePause, session.LastScan);
+        _scanner.Show(backup.Codes[1], "https://example.invalid/menu");
+        _scanner.Show(backup.Codes[1], "https://example.invalid/menu");
+
+        Assert.Equal(2, _haptics.RejectedCount);
+        Assert.Equal(2, _notifications.Published.Count);
+        Assert.Equal(1, _haptics.AcceptedCount);
+        Assert.Equal(StatusMessage.Error(Strings.CodeMalformed), session.LastScan);
+    }
+
     [Fact]
     public async Task CodesArrivingWhileTheCameraIsOff_AreIgnored()
     {

@@ -70,6 +70,11 @@ public sealed class UnhandledErrorPolicy
     public UnhandledErrorBatch? Showing { get; private set; }
 
     /// <summary>
+    /// Gets how many errors are remembered as seen: those closed within <see cref="RepeatWindow"/> of the last one.
+    /// </summary>
+    internal int RememberedCount => _closedAt.Count;
+
+    /// <summary>
     /// Answers whether an exception is a cancellation that is no error: one while the application closes,
     /// or one whose own token was cancelled — a stop someone asked for. A cancellation nobody asked for,
     /// such as a timeout, is an error.
@@ -156,6 +161,15 @@ public sealed class UnhandledErrorPolicy
         Showing = null;
 
         long now = _time.GetTimestamp();
+
+        // What may be shown again need not be remembered.
+        foreach ((string signature, long closed) in _closedAt)
+        {
+            if (_time.GetElapsedTime(closed, now) >= RepeatWindow)
+            {
+                _closedAt.Remove(signature);
+            }
+        }
 
         foreach (Exception error in batch.Errors)
         {

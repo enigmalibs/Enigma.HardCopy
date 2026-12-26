@@ -116,6 +116,28 @@ public sealed class UnhandledErrorPolicyTests
     }
 
     [Fact]
+    public void AnErrorThatMayBeShownAgain_IsNoLongerRemembered()
+    {
+        UnhandledErrorPolicy policy = Policy();
+        Close(new ArgumentException("first"));
+        _clock.Advance(UnhandledErrorPolicy.RepeatWindow / 2);
+        Close(new ArgumentException("second"));
+        Assert.Equal(2, policy.RememberedCount);
+
+        _clock.Advance(UnhandledErrorPolicy.RepeatWindow / 2);
+        Close(new ArgumentException("third"));
+
+        Assert.Equal(2, policy.RememberedCount);
+
+        void Close(Exception error)
+        {
+            Assert.Equal(UnhandledErrorDecision.Queue, policy.Offer(Thrown(error)));
+            policy.BeginShow();
+            policy.EndShow();
+        }
+    }
+
+    [Fact]
     public void AnErrorCountedIntoAClosedDialog_IsNotShownAgainEither()
     {
         UnhandledErrorPolicy policy = Policy();

@@ -1,6 +1,6 @@
 # CODE-REVIEW-CD3E — [Low] Bound the two growing caches
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-cd3e-bound-caches`
 **Run:** review/2026-12-26-solution-review-fixes
