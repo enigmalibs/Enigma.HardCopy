@@ -104,6 +104,19 @@ public sealed class StorageProviderSaveTargetTests
             await Assert.ThrowsAsync<IOException>(() => WriteAsync(file, TestContext.Current.CancellationToken)));
     }
 
+    // A path where the file has one; a phone's document provider hands out an address nobody can read.
+    [Theory]
+    [InlineData("file:///home/user/keys.kdbx", "/home/user/keys.kdbx")]
+    [InlineData("content://documents/1", "keys.kdbx")]
+    public void Location_IsThePath_OrElseTheName(string address, string expected)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The addresses are a Unix machine's.");
+        StorageProviderSaveTarget target = new(new FakeStorageFile("keys.kdbx") { Path = new Uri(address) }.File);
+
+        Assert.Equal("keys.kdbx", target.Name);
+        Assert.Equal(expected, target.Location);
+    }
+
     private static Task WriteAsync(FakeStorageFile file, CancellationToken cancellationToken)
         => new StorageProviderSaveTarget(file.File).WriteAllBytesAsync(_content, cancellationToken);
 }

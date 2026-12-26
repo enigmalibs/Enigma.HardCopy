@@ -6,6 +6,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Enigma.Avalonia.Desktop" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <!-- SkiaSharp's Linux native assets, for every test project that draws a view or reads an image. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
   </ItemGroup>
 </Project>
