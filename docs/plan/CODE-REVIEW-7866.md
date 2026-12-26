@@ -1,6 +1,6 @@
 # CODE-REVIEW-7866 — [Low] Normalise the recovered file name
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-7866-normalise-file-name`
 **Run:** review/2026-12-26-solution-review-fixes

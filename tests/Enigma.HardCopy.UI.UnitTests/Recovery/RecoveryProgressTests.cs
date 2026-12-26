@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
+using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Resources;
 using Xunit;
@@ -17,6 +18,17 @@ namespace Enigma.HardCopy.UI.UnitTests.Recovery;
 public sealed class RecoveryProgressTests
 {
     private readonly RecoveryProgress _progress = new(RecoveryFixtures.Wording);
+
+    // A name with nothing usable in it: the page shows what the save will suggest, not an empty line.
+    [Fact]
+    public async Task ABackupWithoutAUsableName_ShowsTheDefaultOne()
+    {
+        EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
+
+        Add(BackupFixtures.MetadataCodeWith(backup, backup.Metadata with { FileName = ".." }));
+
+        Assert.Equal(RecoveryFixtures.Wording.DefaultFileName, _progress.FileName);
+    }
 
     [Fact]
     public void BeforeAnyCode_NothingIsKnown()

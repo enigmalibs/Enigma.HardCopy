@@ -74,9 +74,8 @@ public sealed class RecoveredFileWriter
 
         try
         {
-            string? recorded = result.Metadata?.FileName;
             ISaveTarget? target = await _saver.ChooseDestinationAsync(
-                string.IsNullOrWhiteSpace(recorded) ? _wording.DefaultFileName : recorded);
+                RecoveryProgress.SuggestedName(result.Metadata, _wording));
 
             if (target is null)
             {

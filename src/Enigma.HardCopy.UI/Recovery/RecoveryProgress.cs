@@ -55,8 +55,10 @@ public sealed class RecoveryProgress : ObservableObject
     /// <summary>Gets a value indicating whether the metadata code has been read.</summary>
     public bool HasMetadata => _status.HasMetadata;
 
-    /// <summary>Gets the name recorded in the backup, or <see langword="null"/> until the metadata code is in.</summary>
-    public string? FileName => _status.Metadata?.FileName;
+    /// <summary>
+    /// Gets the name the file will be suggested under, or <see langword="null"/> until the metadata code is in.
+    /// </summary>
+    public string? FileName => _status.Metadata is { } metadata ? SuggestedName(metadata, _wording) : null;
 
     /// <summary>Gets the recorded size, written out, or <see langword="null"/> until the metadata code is in.</summary>
     public string? FileSizeText => _status.Metadata is { } metadata
@@ -250,6 +252,13 @@ public sealed class RecoveryProgress : ObservableObject
         OnPropertyChanged(nameof(IsComplete));
         OnPropertyChanged(nameof(ConflictingIndex));
     }
+
+    /// <summary>The recorded name, or the application's default when a backup records none that can be used.</summary>
+    /// <param name="metadata">What the backup says about the file.</param>
+    /// <param name="wording">The application's own words.</param>
+    /// <returns>The name.</returns>
+    internal static string SuggestedName(BackupMetadata? metadata, RecoveryWording wording)
+        => string.IsNullOrWhiteSpace(metadata?.FileName) ? wording.DefaultFileName : metadata.FileName;
 
     private static string Format(string format, params object?[] arguments)
         => string.Format(CultureInfo.CurrentCulture, format, arguments);

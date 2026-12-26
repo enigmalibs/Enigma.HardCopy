@@ -147,6 +147,48 @@ public sealed class BackupMetadataCodecTests
     public void TryParse_MalformedEscape_ReturnsFalse(string fileName)
         => Assert.False(BackupMetadataCodec.TryParse(With("n", fileName), out _));
 
+    // Whoever printed the page chose the name.
+    [Theory]
+    [InlineData(@"..\..\evil.exe", "evil.exe")]
+    [InlineData("../../etc/passwd", "passwd")]
+    [InlineData(@"C:\Users\me/keys.kdbx", "keys.kdbx")]
+    [InlineData("report\u202Efdp.exe", "reportfdp.exe")]
+    [InlineData("\u2066a\u2069\u200Fb\u061C.txt", "ab.txt")]
+    [InlineData("a\r\nb\0c\u0085d\u2028e.txt", "abcde.txt")]
+    [InlineData("keys.kdbx \t", "keys.kdbx")]
+    [InlineData("a folder/", "")]
+    [InlineData("..", "")]
+    [InlineData(".", "")]
+    [InlineData("\u202E", "")]
+    [InlineData(" ", "")]
+    public void TryParse_FileName_IsAPlainName(string recorded, string expected)
+        => Assert.Equal(expected, Parse(With("n", recorded)).FileName);
+
+    // Nothing here is a trick: a hidden file, two dots, an emoji held together by a joiner, a Persian name.
+    [Theory]
+    [InlineData(".gitignore")]
+    [InlineData("a..b")]
+    [InlineData("archive.tar.gz")]
+    [InlineData("\U0001F468\u200D\U0001F469.png")]
+    [InlineData("\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645.txt")]
+    public void TryParse_AnOrdinaryFileName_IsUnchanged(string recorded)
+        => Assert.Equal(recorded, Parse(With("n", recorded)).FileName);
+
+    [Fact]
+    public void TryParse_ALongFileName_IsCut_WithItsExtensionKept()
+    {
+        Assert.Equal(new string('a', 250) + ".kdbx", Parse(With("n", new string('a', 300) + ".kdbx")).FileName);
+        Assert.Equal(new string('a', 250) + ".kdbx", Parse(With("n", new string('a', 250) + ".kdbx")).FileName);
+
+        // No extension, and something after a dot that is none.
+        Assert.Equal(new string('a', 255), Parse(With("n", new string('a', 300))).FileName);
+        Assert.Equal("a." + new string('b', 253), Parse(With("n", "a." + new string('b', 300))).FileName);
+
+        // The cut never leaves half a character.
+        string emoji = string.Concat(Enumerable.Repeat("\U0001F511", 200));
+        Assert.Equal(string.Concat(Enumerable.Repeat("\U0001F511", 125)) + ".key", Parse(With("n", emoji + ".key")).FileName);
+    }
+
     [Fact]
     public void TryParse_UpperCaseHash_IsNormalizedToLowerCase()
         => Assert.Equal(Hash, Parse(With("h", Hash.ToUpperInvariant())).Sha256Hex);
