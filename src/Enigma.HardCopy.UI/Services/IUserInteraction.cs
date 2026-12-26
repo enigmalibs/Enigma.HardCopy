@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Enigma.HardCopy.UI.Services;
@@ -16,6 +17,7 @@ public interface IUserInteraction
     void Publish(StatusMessage message);
 
     /// <summary>Asks before the codes read so far are thrown away.</summary>
+    /// <param name="cancellationToken">A token that keeps the question from being asked, or takes it down again.</param>
     /// <returns>Whether the user agreed. A dismissed question is a refusal.</returns>
-    Task<bool> ConfirmDiscardAsync();
+    Task<bool> ConfirmDiscardAsync(CancellationToken cancellationToken = default);
 }

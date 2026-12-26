@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.HardCopy.Desktop.Resources;
@@ -24,7 +25,7 @@ public sealed class StorageProviderFileDialogServiceTests
     {
         _library.FilesToOpen = [new FakeStorageFile("secret.key")];
 
-        IPickedFile? file = await Create().ChooseFileToBackUpAsync();
+        IPickedFile? file = await Create().ChooseFileToBackUpAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("secret.key", file?.Name);
         Assert.Equal(Strings.DialogChooseFileTitle, _library.OpenOptions?.Title);
@@ -37,7 +38,7 @@ public sealed class StorageProviderFileDialogServiceTests
     {
         _library.FilesToOpen = [new FakeStorageFile("page1.png"), new FakeStorageFile("page2.png")];
 
-        IReadOnlyList<IPickedFile> images = await Create().ChooseImagesAsync();
+        IReadOnlyList<IPickedFile> images = await Create().ChooseImagesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(["page1.png", "page2.png"], images.Select(image => image.Name));
         Assert.True(_library.OpenOptions?.AllowMultiple);
@@ -52,7 +53,7 @@ public sealed class StorageProviderFileDialogServiceTests
     {
         _library.FileToSave = new FakeStorageFile("backup.pdf");
 
-        ISaveTarget? target = await Create().ChoosePdfDestinationAsync("secret");
+        ISaveTarget? target = await Create().ChoosePdfDestinationAsync("secret", TestContext.Current.CancellationToken);
 
         Assert.Equal("backup.pdf", target?.Name);
         Assert.Equal("secret", _library.SaveOptions?.SuggestedFileName);
@@ -66,7 +67,7 @@ public sealed class StorageProviderFileDialogServiceTests
     {
         _library.FileToSave = new FakeStorageFile("secret.key");
 
-        ISaveTarget? target = await Create().ChooseDestinationAsync("secret.key");
+        ISaveTarget? target = await Create().ChooseDestinationAsync("secret.key", TestContext.Current.CancellationToken);
 
         Assert.Equal("secret.key", target?.Name);
         Assert.Equal("secret.key", _library.SaveOptions?.SuggestedFileName);
@@ -80,10 +81,27 @@ public sealed class StorageProviderFileDialogServiceTests
     {
         StorageProviderFileDialogService service = Create();
 
-        Assert.Null(await service.ChooseFileToBackUpAsync());
-        Assert.Empty(await service.ChooseImagesAsync());
-        Assert.Null(await service.ChoosePdfDestinationAsync("secret"));
-        Assert.Null(await service.ChooseDestinationAsync("secret.key"));
+        Assert.Null(await service.ChooseFileToBackUpAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await service.ChooseImagesAsync(TestContext.Current.CancellationToken));
+        Assert.Null(await service.ChoosePdfDestinationAsync("secret", TestContext.Current.CancellationToken));
+        Assert.Null(await service.ChooseDestinationAsync("secret.key", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ACancelledToken_ShowsNoDialog()
+    {
+        StorageProviderFileDialogService service = Create();
+        CancellationToken cancelled = new(canceled: true);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ChooseFileToBackUpAsync(cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ChooseImagesAsync(cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => service.ChoosePdfDestinationAsync("secret", cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => service.ChooseDestinationAsync("secret.key", cancelled));
+
+        Assert.Null(_library.OpenOptions);
+        Assert.Null(_library.SaveOptions);
     }
 
     // What a drop on the recovery page carries.

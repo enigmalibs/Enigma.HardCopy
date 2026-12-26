@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.HardCopy.Recover.Resources;
@@ -19,7 +21,9 @@ public sealed class StorageProviderRecoveredFileSaverTests
     {
         _library.FileToSave = new FakeStorageFile("secret.key");
 
-        ISaveTarget? target = await new StorageProviderRecoveredFileSaver(_library).ChooseDestinationAsync("secret.key");
+        ISaveTarget? target = await new StorageProviderRecoveredFileSaver(_library).ChooseDestinationAsync(
+            "secret.key",
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("secret.key", target?.Name);
         Assert.Equal(Strings.SavePickerTitle, _library.SaveOptions?.Title);
@@ -32,5 +36,18 @@ public sealed class StorageProviderRecoveredFileSaverTests
 
     [Fact]
     public async Task ADismissedPicker_IsNoDestination()
-        => Assert.Null(await new StorageProviderRecoveredFileSaver(_library).ChooseDestinationAsync("secret.key"));
+        => Assert.Null(await new StorageProviderRecoveredFileSaver(_library).ChooseDestinationAsync(
+            "secret.key",
+            TestContext.Current.CancellationToken));
+
+    [Fact]
+    public async Task ACancelledToken_ShowsNoPicker()
+    {
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new StorageProviderRecoveredFileSaver(_library).ChooseDestinationAsync(
+                "secret.key",
+                new CancellationToken(canceled: true)));
+
+        Assert.Null(_library.SaveOptions);
+    }
 }

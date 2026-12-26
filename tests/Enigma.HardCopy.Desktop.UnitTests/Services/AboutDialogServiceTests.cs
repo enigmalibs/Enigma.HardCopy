@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.HardCopy.Desktop.Resources;
@@ -18,7 +20,7 @@ public sealed class AboutDialogServiceTests(HeadlessAvaloniaFixture<TestApp> ui)
         {
             FakeContentDialogService dialogs = new();
 
-            await new AboutDialogService(dialogs).ShowAsync();
+            await new AboutDialogService(dialogs).ShowAsync(TestContext.Current.CancellationToken);
 
             ContentDialog dialog = Assert.IsType<ContentDialog>(dialogs.Shown);
             Assert.IsType<AboutViewModel>(Assert.IsType<AboutView>(dialog.Content).DataContext);
@@ -26,5 +28,17 @@ public sealed class AboutDialogServiceTests(HeadlessAvaloniaFixture<TestApp> ui)
             Assert.True(string.IsNullOrEmpty(dialog.PrimaryButtonText));
             Assert.True(string.IsNullOrEmpty(dialog.SecondaryButtonText));
             Assert.Equal(DefaultButton.Close, dialog.DefaultButton);
+        });
+
+    [Fact]
+    public async Task ACancelledShow_ShowsNothing()
+        => await ui.RunAsync(async () =>
+        {
+            FakeContentDialogService dialogs = new();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => new AboutDialogService(dialogs).ShowAsync(new CancellationToken(canceled: true)));
+
+            Assert.Null(dialogs.Shown);
         });
 }

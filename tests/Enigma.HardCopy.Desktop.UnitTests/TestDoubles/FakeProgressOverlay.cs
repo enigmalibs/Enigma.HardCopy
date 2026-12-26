@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Enigma.HardCopy.Desktop.Services;
@@ -36,8 +37,13 @@ internal sealed class FakeProgressOverlay : IProgressOverlay
     internal bool LastCardOfferedCancel { get; private set; }
 
     /// <inheritdoc/>
-    public Task ShowAsync(string title, ICommand? cancelCommand = null)
+    public Task ShowAsync(
+        string title,
+        ICommand? cancelCommand = null,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         Shows++;
         IsShowing = true;
         LastCancelCommand = cancelCommand;
@@ -58,7 +64,7 @@ internal sealed class FakeProgressOverlay : IProgressOverlay
     }
 
     /// <inheritdoc/>
-    public Task HideAsync()
+    public Task HideAsync(CancellationToken cancellationToken = default)
     {
         Hides++;
         IsShowing = false;

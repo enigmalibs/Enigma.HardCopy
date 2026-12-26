@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Enigma.HardCopy.UI.Services;
@@ -28,5 +29,6 @@ public class UserInteraction : IUserInteraction
     public void Publish(StatusMessage message) => _notifications.Publish(message);
 
     /// <inheritdoc/>
-    public Task<bool> ConfirmDiscardAsync() => _confirmations.ConfirmDiscardAsync();
+    public Task<bool> ConfirmDiscardAsync(CancellationToken cancellationToken = default)
+        => _confirmations.ConfirmDiscardAsync(cancellationToken);
 }

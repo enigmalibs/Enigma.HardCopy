@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.UI.Services;
 
@@ -25,7 +26,10 @@ public sealed class FakeConfirmationService : IConfirmationService
     public int DiscardAsks { get; private set; }
 
     /// <inheritdoc/>
-    public Task<bool> ConfirmUnverifiedSaveAsync(string expectedSha256, string actualSha256)
+    public Task<bool> ConfirmUnverifiedSaveAsync(
+        string expectedSha256,
+        string actualSha256,
+        CancellationToken cancellationToken = default)
     {
         _unverifiedSaveAsks.Add((expectedSha256, actualSha256));
 
@@ -33,7 +37,7 @@ public sealed class FakeConfirmationService : IConfirmationService
     }
 
     /// <inheritdoc/>
-    public Task<bool> ConfirmDiscardAsync()
+    public Task<bool> ConfirmDiscardAsync(CancellationToken cancellationToken = default)
     {
         DiscardAsks++;
 

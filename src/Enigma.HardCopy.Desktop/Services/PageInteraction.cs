@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Enigma.HardCopy.UI.Services;
@@ -29,18 +30,23 @@ internal sealed class PageInteraction : UserInteraction, IPageInteraction
     }
 
     /// <inheritdoc/>
-    public async Task RunBehindCardAsync(string title, Func<Task> work, ICommand? cancelCommand = null)
+    public async Task RunBehindCardAsync(
+        string title,
+        Func<Task> work,
+        ICommand? cancelCommand = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(work);
 
-        await _overlay.ShowAsync(title, cancelCommand);
+        await _overlay.ShowAsync(title, cancelCommand, cancellationToken);
         try
         {
             await work();
         }
         finally
         {
-            await _overlay.HideAsync();
+            // Without the token: whatever happened, the card has to go.
+            await _overlay.HideAsync(CancellationToken.None);
         }
     }
 

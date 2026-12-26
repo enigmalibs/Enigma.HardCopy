@@ -1,6 +1,6 @@
 # CODE-REVIEW-977E — [Low] Tokens on UI-service interfaces
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-977e-ui-service-tokens`
 **Run:** review/2026-12-26-solution-review-fixes

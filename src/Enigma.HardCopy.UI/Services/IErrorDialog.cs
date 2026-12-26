@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Enigma.HardCopy.UI.Services;
@@ -28,6 +29,7 @@ public interface IErrorDialog
 
     /// <summary>Shows a batch of errors and waits for the dialog to be closed.</summary>
     /// <param name="batch">The errors; the dialog follows errors counted into it while it is open.</param>
+    /// <param name="cancellationToken">A token that keeps the dialog from being shown, or closes it.</param>
     /// <returns>A task that completes when the dialog is closed.</returns>
-    Task ShowAsync(UnhandledErrorBatch batch);
+    Task ShowAsync(UnhandledErrorBatch batch, CancellationToken cancellationToken = default);
 }

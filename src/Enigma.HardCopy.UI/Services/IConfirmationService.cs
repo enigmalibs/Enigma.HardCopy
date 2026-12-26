@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Enigma.HardCopy.UI.Services;
@@ -18,13 +19,18 @@ public interface IConfirmationService
     /// </summary>
     /// <param name="expectedSha256">The hash recorded in the backup, lower-case hexadecimal.</param>
     /// <param name="actualSha256">The hash the rebuilt bytes actually have, lower-case hexadecimal.</param>
+    /// <param name="cancellationToken">A token that keeps the question from being asked, or takes it down again.</param>
     /// <returns><see langword="true"/> only if the user explicitly agreed.</returns>
-    Task<bool> ConfirmUnverifiedSaveAsync(string expectedSha256, string actualSha256);
+    Task<bool> ConfirmUnverifiedSaveAsync(
+        string expectedSha256,
+        string actualSha256,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Asks whether to throw away the codes read so far, in the words of the application asking
     /// (<see cref="DiscardQuestion"/>).
     /// </summary>
+    /// <param name="cancellationToken">A token that keeps the question from being asked, or takes it down again.</param>
     /// <returns><see langword="true"/> only if the user explicitly agreed.</returns>
-    Task<bool> ConfirmDiscardAsync();
+    Task<bool> ConfirmDiscardAsync(CancellationToken cancellationToken = default);
 }

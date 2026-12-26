@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.HardCopy.Desktop.Resources;
@@ -37,8 +38,10 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService, IRe
     }
 
     /// <inheritdoc/>
-    public async Task<IPickedFile?> ChooseFileToBackUpAsync()
+    public async Task<IPickedFile?> ChooseFileToBackUpAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IReadOnlyList<IStorageFile> files = await _dialogs.ShowOpenFileDialogAsync(new FilePickerOpenOptions
         {
             Title = Strings.DialogChooseFileTitle,
@@ -49,8 +52,10 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService, IRe
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<IPickedFile>> ChooseImagesAsync()
+    public async Task<IReadOnlyList<IPickedFile>> ChooseImagesAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IReadOnlyList<IStorageFile> files = await _dialogs.ShowOpenFileDialogAsync(new FilePickerOpenOptions
         {
             Title = Strings.DialogChooseImagesTitle,
@@ -62,8 +67,12 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService, IRe
     }
 
     /// <inheritdoc/>
-    public async Task<ISaveTarget?> ChoosePdfDestinationAsync(string suggestedFileName)
+    public async Task<ISaveTarget?> ChoosePdfDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IStorageFile? file = await _dialogs.ShowSaveFileDialogAsync(new FilePickerSaveOptions
         {
             Title = Strings.DialogSavePdfTitle,
@@ -77,8 +86,12 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService, IRe
     }
 
     /// <inheritdoc/>
-    public async Task<ISaveTarget?> ChooseDestinationAsync(string suggestedFileName)
+    public async Task<ISaveTarget?> ChooseDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IStorageFile? file = await _dialogs.ShowSaveFileDialogAsync(new FilePickerSaveOptions
         {
             Title = Strings.DialogSaveRecoveredTitle,

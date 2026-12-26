@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Services;
@@ -21,7 +22,9 @@ internal sealed class FakeRecoveredFileSaver : IRecoveredFileSaver
     internal List<string> SuggestedNames { get; } = [];
 
     /// <inheritdoc/>
-    public Task<ISaveTarget?> ChooseDestinationAsync(string suggestedFileName)
+    public Task<ISaveTarget?> ChooseDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
         SuggestedNames.Add(suggestedFileName);
 

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.TestSupport;
@@ -106,7 +107,22 @@ public sealed class RecoveredFileWriterTests
     public async Task AResultWithoutAFile_IsRefused()
         => await Assert.ThrowsAsync<ArgumentException>(() => SaveAsync(AssemblyResult.Incomplete()));
 
-    private Task<RecoveredFileSave> SaveAsync(AssemblyResult result)
+    // Not a failed save: nothing is logged, and the page has nothing to say.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACancelledSave_AsksNothing(bool wrongHash)
+    {
+        AssemblyResult result = await RecoverAsync(wrongHash);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SaveAsync(result, new CancellationToken(canceled: true)));
+
+        Assert.Equal(0, _question.Asked);
+        Assert.Null(_picker.SuggestedName);
+        Assert.Empty(_logger.Entries);
+    }
+
+    private Task<RecoveredFileSave> SaveAsync(AssemblyResult result, CancellationToken? cancellationToken = null)
     {
         RecoveredFileWriter writer = new(_picker, _question, RecoveryFixtures.Wording, _logger);
 
@@ -116,7 +132,8 @@ public sealed class RecoveredFileWriterTests
             {
                 _writes++;
                 await write();
-            });
+            },
+            cancellationToken ?? TestContext.Current.CancellationToken);
     }
 
     private static async Task<AssemblyResult> RecoverAsync(bool wrongHash = false, string? name = null)
@@ -145,8 +162,11 @@ public sealed class RecoveredFileWriterTests
 
         internal string? SuggestedName { get; private set; }
 
-        public Task<ISaveTarget?> ChooseDestinationAsync(string suggestedFileName)
+        public Task<ISaveTarget?> ChooseDestinationAsync(
+            string suggestedFileName,
+            CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             SuggestedName = suggestedFileName;
 
             return Failure is null
@@ -163,14 +183,19 @@ public sealed class RecoveredFileWriterTests
 
         internal (string? Expected, string? Actual) Hashes { get; private set; }
 
-        public Task<bool> ConfirmUnverifiedSaveAsync(string expectedSha256, string actualSha256)
+        public Task<bool> ConfirmUnverifiedSaveAsync(
+            string expectedSha256,
+            string actualSha256,
+            CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Asked++;
             Hashes = (expectedSha256, actualSha256);
 
             return Task.FromResult(Answer);
         }
 
-        public Task<bool> ConfirmDiscardAsync() => throw new InvalidOperationException("The writer discards nothing.");
+        public Task<bool> ConfirmDiscardAsync(CancellationToken cancellationToken = default)
+            => throw new InvalidOperationException("The writer discards nothing.");
     }
 }

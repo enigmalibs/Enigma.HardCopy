@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -42,7 +43,10 @@ public sealed class ConfirmationService : IConfirmationService
     }
 
     /// <inheritdoc/>
-    public async Task<bool> ConfirmUnverifiedSaveAsync(string expectedSha256, string actualSha256)
+    public async Task<bool> ConfirmUnverifiedSaveAsync(
+        string expectedSha256,
+        string actualSha256,
+        CancellationToken cancellationToken = default)
     {
         Control content = BuildUnverifiedSaveContent(expectedSha256, actualSha256);
 
@@ -58,13 +62,13 @@ public sealed class ConfirmationService : IConfirmationService
             // Declares intent only — the control has no Enter handling — but it is the right intent: the
             // safe answer is the one a hurried user should land on.
             dialog.DefaultButton = DefaultButton.Close;
-        });
+        }, cancellationToken);
 
         return result == DialogResult.Primary;
     }
 
     /// <inheritdoc/>
-    public async Task<bool> ConfirmDiscardAsync()
+    public async Task<bool> ConfirmDiscardAsync(CancellationToken cancellationToken = default)
     {
         DialogResult result = await _dialogs.ShowAsync(dialog =>
         {
@@ -79,7 +83,7 @@ public sealed class ConfirmationService : IConfirmationService
             dialog.PrimaryButtonText = _discard.ConfirmText;
             dialog.CloseButtonText = _discard.CancelText;
             dialog.DefaultButton = DefaultButton.Close;
-        });
+        }, cancellationToken);
 
         return result == DialogResult.Primary;
     }

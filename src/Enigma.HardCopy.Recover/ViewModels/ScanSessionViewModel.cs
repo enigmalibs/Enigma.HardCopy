@@ -492,7 +492,7 @@ public sealed class ScanSessionViewModel : ObservableObject
     private async Task OnNewSessionAsync(CancellationToken cancellationToken)
     {
         // Only a session that holds something is worth guarding: confirming the loss of nothing is noise.
-        if (Progress.HasAnyCode && !await _interaction.ConfirmDiscardAsync())
+        if (Progress.HasAnyCode && !await _interaction.ConfirmDiscardAsync(cancellationToken))
         {
             return;
         }

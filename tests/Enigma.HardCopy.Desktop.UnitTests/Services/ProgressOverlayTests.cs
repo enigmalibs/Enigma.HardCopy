@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.HardCopy.Desktop.Services;
@@ -26,7 +28,7 @@ public sealed class ProgressOverlayTests(HeadlessAvaloniaFixture<TestApp> ui)
             ProgressOverlay overlay = new(_service, _logger);
             RelayCommand cancel = new(static () => { });
 
-            await overlay.ShowAsync("title", cancel);
+            await overlay.ShowAsync("title", cancel, TestContext.Current.CancellationToken);
             ProgressOverlayCard card = Assert.IsType<ProgressOverlayCard>(_service.Shown);
             Assert.Equal("title", card.Title);
             Assert.Same(cancel, card.CancelCommand);
@@ -37,7 +39,7 @@ public sealed class ProgressOverlayTests(HeadlessAvaloniaFixture<TestApp> ui)
             Assert.False(card.IsIndeterminate);
             Assert.Equal(40d, card.Progress);
 
-            await overlay.HideAsync();
+            await overlay.HideAsync(TestContext.Current.CancellationToken);
             Assert.Null(_service.Shown);
 
             overlay.Update("too late");
@@ -52,10 +54,27 @@ public sealed class ProgressOverlayTests(HeadlessAvaloniaFixture<TestApp> ui)
             _service.HasHost = false;
             ProgressOverlay overlay = new(_service, _logger);
 
-            await overlay.ShowAsync("title");
+            await overlay.ShowAsync("title", cancellationToken: TestContext.Current.CancellationToken);
             overlay.Update("stage");
-            await overlay.HideAsync();
+            await overlay.HideAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal([LogLevel.Error, LogLevel.Error], _logger.Entries.Select(entry => entry.Level));
+        });
+
+    // A scrim that stays up leaves the window unusable: the token may end the wait, never the hiding.
+    [Fact]
+    public async Task ACancelledToken_KeepsACardFromComing_NotFromGoing()
+        => await ui.RunAsync(async () =>
+        {
+            ProgressOverlay overlay = new(_service, _logger);
+            CancellationToken cancelled = new(canceled: true);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => overlay.ShowAsync("title", cancellationToken: cancelled));
+            Assert.Null(_service.Shown);
+
+            await overlay.ShowAsync("title", cancellationToken: TestContext.Current.CancellationToken);
+            await overlay.HideAsync(cancelled);
+            Assert.Null(_service.Shown);
         });
 }

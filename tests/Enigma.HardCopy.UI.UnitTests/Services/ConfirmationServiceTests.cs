@@ -1,8 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
+using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Resources;
 using Enigma.HardCopy.UI.Services;
@@ -36,15 +39,82 @@ public sealed class ConfirmationServiceTests(HeadlessAvaloniaFixture<TestApp> ui
         {
             _dialogs.Answer = answer;
 
-            Assert.Equal(agreed, await Create().ConfirmUnverifiedSaveAsync("aaa", "bbb"));
-            Assert.Equal(agreed, await Create().ConfirmDiscardAsync());
+            Assert.Equal(agreed, await Create().ConfirmUnverifiedSaveAsync("aaa", "bbb", TestContext.Current.CancellationToken));
+            Assert.Equal(agreed, await Create().ConfirmDiscardAsync(TestContext.Current.CancellationToken));
+        });
+
+    [Fact]
+    public async Task ACancelledQuestion_IsNotAsked()
+        => await ui.RunAsync(async () =>
+        {
+            CancellationToken cancelled = new(canceled: true);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => Create().ConfirmUnverifiedSaveAsync("aaa", "bbb", cancelled));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Create().ConfirmDiscardAsync(cancelled));
+
+            Assert.Null(_dialogs.Shown);
+        });
+
+    // Against the library's own dialog: what closing it from code does is the library's to say.
+    [Fact]
+    public async Task AnOpenQuestion_IsTakenDown_AndTheNextOneIsNotHarmed()
+        => await ui.RunAsync(async () =>
+        {
+            ContentDialog host = new();
+            ContentDialogService dialogs = new();
+            dialogs.RegisterHost(host);
+            Window window = await new Panel { Children = { host } }.ShowAsync();
+            ConfirmationService questions = new(dialogs, _discard);
+            using CancellationTokenSource cancellation = new();
+
+            Task<bool> first = questions.ConfirmDiscardAsync(cancellation.Token);
+            await window.SettleAsync();
+            Assert.True(host.IsOpen);
+            await cancellation.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+            Assert.False(host.IsOpen);
+
+            Task<bool> second = questions.ConfirmDiscardAsync(TestContext.Current.CancellationToken);
+            await window.SettleAsync();
+            Assert.True(host.IsOpen);
+            await dialogs.HideAsync();
+            Assert.False(await second);
+            window.Close();
+        });
+
+    [Fact]
+    public async Task ACancellationThatComesTooLate_LeavesTheNextQuestionOpen()
+        => await ui.RunAsync(async () =>
+        {
+            ContentDialog host = new();
+            ContentDialogService dialogs = new();
+            dialogs.RegisterHost(host);
+            Window window = await new Panel { Children = { host } }.ShowAsync();
+            ConfirmationService questions = new(dialogs, _discard);
+            using CancellationTokenSource cancellation = new();
+            Task<bool> first = questions.ConfirmDiscardAsync(cancellation.Token);
+            await window.SettleAsync();
+
+            // Nothing is awaited in between: closing from code is queued, and the user's own answer comes first.
+            cancellation.Cancel();
+            Task answered = dialogs.HideAsync();
+            Task<bool> second = questions.ConfirmDiscardAsync(TestContext.Current.CancellationToken);
+            await window.SettleAsync();
+
+            Assert.True(answered.IsCompleted);
+            Assert.True(first.IsCanceled);
+            Assert.True(host.IsOpen);
+            await dialogs.HideAsync();
+            Assert.False(await second);
+            window.Close();
         });
 
     [Fact]
     public async Task TheUnverifiedSave_NamesBothHashes_AndOffersTheSafeAnswerFirst()
         => await ui.RunAsync(async () =>
         {
-            await Create().ConfirmUnverifiedSaveAsync("recorded-hash", "rebuilt-hash");
+            await Create().ConfirmUnverifiedSaveAsync("recorded-hash", "rebuilt-hash", TestContext.Current.CancellationToken);
 
             ContentDialog dialog = Assert.IsType<ContentDialog>(_dialogs.Shown);
             string[] texts = [.. Texts(Assert.IsType<StackPanel>(dialog.Content))];
@@ -66,7 +136,7 @@ public sealed class ConfirmationServiceTests(HeadlessAvaloniaFixture<TestApp> ui
     public async Task TheDiscardQuestion_IsTheApplicationsOwn()
         => await ui.RunAsync(async () =>
         {
-            await Create().ConfirmDiscardAsync();
+            await Create().ConfirmDiscardAsync(TestContext.Current.CancellationToken);
 
             ContentDialog dialog = Assert.IsType<ContentDialog>(_dialogs.Shown);
             Assert.Equal("title", dialog.Title);

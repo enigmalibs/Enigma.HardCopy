@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.UI.Services;
@@ -33,13 +34,17 @@ internal sealed class FakeFileDialogService : IFileDialogService, IRecoveredFile
     internal int RecoveredDestinationCalls { get; private set; }
 
     /// <inheritdoc/>
-    public Task<IPickedFile?> ChooseFileToBackUpAsync() => Task.FromResult(FileToBackUp);
+    public Task<IPickedFile?> ChooseFileToBackUpAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(FileToBackUp);
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<IPickedFile>> ChooseImagesAsync() => Task.FromResult(Images);
+    public Task<IReadOnlyList<IPickedFile>> ChooseImagesAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(Images);
 
     /// <inheritdoc/>
-    public Task<ISaveTarget?> ChoosePdfDestinationAsync(string suggestedFileName)
+    public Task<ISaveTarget?> ChoosePdfDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
         SuggestedPdfName = suggestedFileName;
 
@@ -47,7 +52,9 @@ internal sealed class FakeFileDialogService : IFileDialogService, IRecoveredFile
     }
 
     /// <inheritdoc/>
-    public Task<ISaveTarget?> ChooseDestinationAsync(string suggestedFileName)
+    public Task<ISaveTarget?> ChooseDestinationAsync(
+        string suggestedFileName,
+        CancellationToken cancellationToken = default)
     {
         SuggestedRecoveredName = suggestedFileName;
         RecoveredDestinationCalls++;

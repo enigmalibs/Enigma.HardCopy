@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.UI.Services;
 
@@ -31,7 +32,7 @@ internal sealed class FakeErrorDialog : IErrorDialog
     public bool IsAvailable() => Ready && _open is null;
 
     /// <inheritdoc/>
-    public Task ShowAsync(UnhandledErrorBatch batch)
+    public Task ShowAsync(UnhandledErrorBatch batch, CancellationToken cancellationToken = default)
     {
         if (FailWith is { } failure)
         {

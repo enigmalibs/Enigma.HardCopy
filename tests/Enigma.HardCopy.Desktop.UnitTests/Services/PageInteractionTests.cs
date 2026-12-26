@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
@@ -30,12 +32,33 @@ public sealed class PageInteractionTests
                 interaction.ReportStage("stage");
 
                 return Task.CompletedTask;
-            });
+            },
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(_overlay.IsShowing);
         Assert.Equal(["title"], _overlay.Titles);
         Assert.Equal(["stage"], _overlay.Stages);
         Assert.False(_overlay.LastCardOfferedCancel);
+    }
+
+    [Fact]
+    public async Task CancelledWork_NeverStarts()
+    {
+        bool started = false;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => Create().RunBehindCardAsync(
+                "title",
+                () =>
+                {
+                    started = true;
+
+                    return Task.CompletedTask;
+                },
+                cancellationToken: new CancellationToken(canceled: true)));
+
+        Assert.False(started);
+        Assert.False(_overlay.IsShowing);
     }
 
     // A card that stays up leaves the whole window unusable.
@@ -47,7 +70,10 @@ public sealed class PageInteractionTests
         Assert.Same(
             failure,
             await Assert.ThrowsAsync<IOException>(
-                () => Create().RunBehindCardAsync("title", () => Task.FromException(failure))));
+                () => Create().RunBehindCardAsync(
+                    "title",
+                    () => Task.FromException(failure),
+                    cancellationToken: TestContext.Current.CancellationToken)));
         Assert.False(_overlay.IsShowing);
     }
 
@@ -60,7 +86,7 @@ public sealed class PageInteractionTests
         interaction.Publish(StatusMessage.Success("done"));
 
         Assert.Equal(StatusMessage.Success("done"), _notifications.Last);
-        Assert.False(await interaction.ConfirmDiscardAsync());
+        Assert.False(await interaction.ConfirmDiscardAsync(TestContext.Current.CancellationToken));
         Assert.Equal(1, _confirmations.DiscardAsks);
     }
 

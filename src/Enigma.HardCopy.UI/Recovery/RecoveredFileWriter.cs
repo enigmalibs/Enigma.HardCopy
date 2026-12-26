@@ -51,10 +51,17 @@ public sealed class RecoveredFileWriter
     /// <param name="whileWriting">
     /// Runs the write it is given, with whatever the page shows meanwhile around it. Not called when the user backs out.
     /// </param>
+    /// <param name="cancellationToken">
+    /// A token that ends the asking. The write itself is not cancelled: it is over in a moment, and half a file helps nobody.
+    /// </param>
     /// <returns>Whether the file was written, and what to say about it.</returns>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="result"/> holds no file.</exception>
-    public async Task<RecoveredFileSave> SaveAsync(AssemblyResult result, Func<Func<Task>, Task> whileWriting)
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public async Task<RecoveredFileSave> SaveAsync(
+        AssemblyResult result,
+        Func<Func<Task>, Task> whileWriting,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(whileWriting);
@@ -67,7 +74,8 @@ public sealed class RecoveredFileWriter
         if (!result.HashVerified
             && !await _confirmations.ConfirmUnverifiedSaveAsync(
                 result.Metadata?.Sha256Hex ?? string.Empty,
-                result.Sha256Hex ?? string.Empty))
+                result.Sha256Hex ?? string.Empty,
+                cancellationToken))
         {
             return RecoveredFileSave.Dismissed;
         }
@@ -75,14 +83,15 @@ public sealed class RecoveredFileWriter
         try
         {
             ISaveTarget? target = await _saver.ChooseDestinationAsync(
-                RecoveryProgress.SuggestedName(result.Metadata, _wording));
+                RecoveryProgress.SuggestedName(result.Metadata, _wording),
+                cancellationToken);
 
             if (target is null)
             {
                 return RecoveredFileSave.Dismissed;
             }
 
-            // No token: the file is in memory and written in a moment, and a cancel would only delete what it began.
+            // No token from here on.
             await whileWriting(() => target.WriteAllBytesAsync(content, CancellationToken.None));
 
             return new RecoveredFileSave(
@@ -91,7 +100,7 @@ public sealed class RecoveredFileWriter
                     ? StatusMessage.Success(Format(_wording.SavedFormat, target.Name))
                     : StatusMessage.Warning(Format(_wording.SavedUnverifiedFormat, target.Name)));
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             // Every type, on purpose: the picker and the file behind it belong to the platform — on a phone, to
             // whichever document provider the user chose — and what those throw is open-ended. The codes are still

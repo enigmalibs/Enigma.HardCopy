@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -90,7 +91,7 @@ internal sealed class ErrorDialog : IErrorDialog
     }
 
     /// <inheritdoc/>
-    public async Task ShowAsync(UnhandledErrorBatch batch)
+    public async Task ShowAsync(UnhandledErrorBatch batch, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
 
@@ -112,7 +113,7 @@ internal sealed class ErrorDialog : IErrorDialog
                 dialog.Content = view;
                 dialog.CloseButtonText = Strings.UnhandledErrorClose;
                 dialog.DefaultButton = DefaultButton.Close;
-            });
+            }, cancellationToken);
         }
         finally
         {

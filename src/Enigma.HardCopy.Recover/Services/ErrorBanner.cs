@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.UI;
@@ -50,9 +51,10 @@ internal sealed class ErrorBanner : IErrorDialog
 
     /// <inheritdoc/>
     /// <remarks>Completes at once: a banner is not a question, and nothing waits for it to be dismissed.</remarks>
-    public Task ShowAsync(UnhandledErrorBatch batch)
+    public Task ShowAsync(UnhandledErrorBatch batch, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
+        cancellationToken.ThrowIfCancellationRequested();
 
         _notifications.Publish(StatusMessage.Error(Strings.UnhandledError));
 
