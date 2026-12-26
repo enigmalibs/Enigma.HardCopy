@@ -498,7 +498,7 @@ public sealed class RecoverViewModel : ObservableObject
     {
         // Only a session that has actually read something is worth guarding: asking to confirm the discarding
         // of nothing is noise, and this button is the one a user reaches for between two recoveries.
-        if (HasAnyCode && !await _confirmations.ConfirmStartOverAsync())
+        if (HasAnyCode && !await _confirmations.ConfirmDiscardAsync())
         {
             return;
         }

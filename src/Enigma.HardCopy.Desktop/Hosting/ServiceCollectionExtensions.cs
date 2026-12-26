@@ -59,6 +59,13 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IProgressOverlay, ProgressOverlay>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IConfirmationService, ConfirmationService>();
+            services.AddSingleton(_ => new DiscardQuestion
+            {
+                Title = Strings.ConfirmStartOverTitle,
+                Body = Strings.ConfirmStartOverBody,
+                ConfirmText = Strings.ConfirmStartOverConfirm,
+                CancelText = Strings.ConfirmStartOverCancel,
+            });
             services.AddSingleton<IAboutDialogService, AboutDialogService>();
 
             // The safety net (FEATURE-555A). The dialog is one instance under two names: App hands it the window's

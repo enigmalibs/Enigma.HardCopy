@@ -277,39 +277,7 @@
     <comment>{0} = the system's error message.</comment>
   </data>
 
-  <!-- ===== Notifications ===== -->
-  <data name="NotificationInformationTitle" xml:space="preserve">
-    <value>Information</value>
-  </data>
-  <data name="NotificationSuccessTitle" xml:space="preserve">
-    <value>Done</value>
-  </data>
-  <data name="NotificationWarningTitle" xml:space="preserve">
-    <value>Worth reading</value>
-  </data>
-  <data name="NotificationErrorTitle" xml:space="preserve">
-    <value>Failed</value>
-  </data>
-
   <!-- ===== Confirmations ===== -->
-  <data name="ConfirmUnverifiedSaveTitle" xml:space="preserve">
-    <value>Save bytes that failed their check?</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveBody" xml:space="preserve">
-    <value>The rebuilt file's SHA-256 does not match the hash the backup recorded, so these bytes are not provably the file that was backed up. Save them only if you understand what you are looking at.</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveExpectedLabel" xml:space="preserve">
-    <value>Recorded in the backup</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveActualLabel" xml:space="preserve">
-    <value>The rebuilt bytes</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveConfirm" xml:space="preserve">
-    <value>Save unverified</value>
-  </data>
-  <data name="ConfirmUnverifiedSaveCancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="ConfirmNewSessionTitle" xml:space="preserve">
     <value>Discard this session?</value>
   </data>

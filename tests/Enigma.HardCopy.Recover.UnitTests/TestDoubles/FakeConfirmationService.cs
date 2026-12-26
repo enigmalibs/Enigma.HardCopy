@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using Enigma.HardCopy.Recover.Services;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 
@@ -35,7 +35,7 @@ internal sealed class FakeConfirmationService : IConfirmationService
     }
 
     /// <inheritdoc/>
-    public Task<bool> ConfirmNewSessionAsync()
+    public Task<bool> ConfirmDiscardAsync()
     {
         NewSessionAsked++;
 

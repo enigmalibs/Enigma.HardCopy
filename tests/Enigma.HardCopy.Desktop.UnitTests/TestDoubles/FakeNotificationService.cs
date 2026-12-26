@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 

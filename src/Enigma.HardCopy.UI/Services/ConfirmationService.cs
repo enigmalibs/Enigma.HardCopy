@@ -4,37 +4,41 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Services;
-using Enigma.HardCopy.Recover.Resources;
-using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Resources;
 
-namespace Enigma.HardCopy.Recover.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
 /// The <see cref="IConfirmationService"/> backed by the control library's <c>ContentDialog</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Neither dialog may ever carry code text.</b> A <c>ContentDialog</c> keeps its content until the next one is
-/// shown, so anything put in it outlives the question; the codes are the secret being recovered. Both
-/// confirmations carry prose and hashes only.
+/// <b>Neither dialog may ever carry code text.</b> A <c>ContentDialog</c> keeps its content until the next one
+/// is shown, so anything put in it outlives the question; the codes are the secret both applications exist to
+/// protect. Both confirmations therefore carry prose and hashes only.
 /// </para>
 /// <para>
-/// Only <see cref="DialogResult.Primary"/> counts as agreement: a dismissal — the back gesture or a tap on the
-/// scrim — yields <see cref="DialogResult.None"/>, and leaves the guarded action undone.
+/// Only <see cref="DialogResult.Primary"/> counts as agreement. Dismissing with <c>Escape</c>, the back gesture or
+/// a click on the scrim yields <see cref="DialogResult.None"/> — not <see cref="DialogResult.Close"/> — so anything other
+/// than an explicit press of the primary button leaves the guarded action undone.
 /// </para>
 /// </remarks>
-internal sealed class ConfirmationService : IConfirmationService
+public sealed class ConfirmationService : IConfirmationService
 {
     private readonly IContentDialogService _dialogs;
+    private readonly DiscardQuestion _discard;
 
     /// <summary>Initializes a new instance of the <see cref="ConfirmationService"/> class.</summary>
-    /// <param name="dialogs">The library's dialog service, whose host the app registered.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="dialogs"/> is <see langword="null"/>.</exception>
-    public ConfirmationService(IContentDialogService dialogs)
+    /// <param name="dialogs">The library's dialog service, whose host the application registered at startup.</param>
+    /// <param name="discard">How this application words the question before discarding codes.</param>
+    /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
+    public ConfirmationService(IContentDialogService dialogs, DiscardQuestion discard)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(discard);
 
         _dialogs = dialogs;
+        _discard = discard;
     }
 
     /// <inheritdoc/>
@@ -44,12 +48,15 @@ internal sealed class ConfirmationService : IConfirmationService
 
         DialogResult result = await _dialogs.ShowAsync(dialog =>
         {
-            dialog.Title = Strings.ConfirmUnverifiedSaveTitle;
-            dialog.IconData = AppIcons.ConfirmUnverifiedSave;
+            dialog.Title = UiStrings.ConfirmUnverifiedSaveTitle;
+            dialog.IconData = DialogIcons.UnverifiedSave;
             dialog.IconBrush = ThemeBrushes.Find(ThemeBrushes.Warning);
             dialog.Content = content;
-            dialog.PrimaryButtonText = Strings.ConfirmUnverifiedSaveConfirm;
-            dialog.CloseButtonText = Strings.ConfirmUnverifiedSaveCancel;
+            dialog.PrimaryButtonText = UiStrings.ConfirmUnverifiedSaveConfirm;
+            dialog.CloseButtonText = UiStrings.ConfirmUnverifiedSaveCancel;
+
+            // Declares intent only — the control has no Enter handling — but it is the right intent: the
+            // safe answer is the one a hurried user should land on.
             dialog.DefaultButton = DefaultButton.Close;
         });
 
@@ -57,27 +64,27 @@ internal sealed class ConfirmationService : IConfirmationService
     }
 
     /// <inheritdoc/>
-    public async Task<bool> ConfirmNewSessionAsync()
+    public async Task<bool> ConfirmDiscardAsync()
     {
         DialogResult result = await _dialogs.ShowAsync(dialog =>
         {
-            dialog.Title = Strings.ConfirmNewSessionTitle;
-            dialog.IconData = AppIcons.ConfirmNewSession;
+            dialog.Title = _discard.Title;
+            dialog.IconData = DialogIcons.Discard;
             dialog.IconBrush = ThemeBrushes.Find(ThemeBrushes.Warning);
             dialog.Content = new TextBlock
             {
-                Text = Strings.ConfirmNewSessionBody,
+                Text = _discard.Body,
                 TextWrapping = TextWrapping.Wrap,
             };
-            dialog.PrimaryButtonText = Strings.ConfirmNewSessionConfirm;
-            dialog.CloseButtonText = Strings.ConfirmNewSessionCancel;
+            dialog.PrimaryButtonText = _discard.ConfirmText;
+            dialog.CloseButtonText = _discard.CancelText;
             dialog.DefaultButton = DefaultButton.Close;
         });
 
         return result == DialogResult.Primary;
     }
 
-    /// <summary>The prose, then the two hashes one under the other — which is the whole point of asking.</summary>
+    /// <summary>The prose, then the two hashes side by side — which is the whole point of asking.</summary>
     /// <param name="expectedSha256">The hash recorded in the backup.</param>
     /// <param name="actualSha256">The hash the rebuilt bytes actually have.</param>
     /// <returns>The dialog's content.</returns>
@@ -87,16 +94,16 @@ internal sealed class ConfirmationService : IConfirmationService
 
         panel.Children.Add(new TextBlock
         {
-            Text = Strings.ConfirmUnverifiedSaveBody,
+            Text = UiStrings.ConfirmUnverifiedSaveBody,
             TextWrapping = TextWrapping.Wrap,
         });
-        panel.Children.Add(HashRow(Strings.ConfirmUnverifiedSaveExpectedLabel, expectedSha256));
-        panel.Children.Add(HashRow(Strings.ConfirmUnverifiedSaveActualLabel, actualSha256));
+        panel.Children.Add(HashRow(UiStrings.ConfirmUnverifiedSaveExpectedLabel, expectedSha256));
+        panel.Children.Add(HashRow(UiStrings.ConfirmUnverifiedSaveActualLabel, actualSha256));
 
         return panel;
     }
 
-    /// <summary>One labelled hash, in the fixed pitch the page uses for one.</summary>
+    /// <summary>One labelled hash, set in the same fixed pitch the pages use for one.</summary>
     /// <param name="label">What the hash is.</param>
     /// <param name="hash">The hash itself.</param>
     /// <returns>The row.</returns>
@@ -105,6 +112,7 @@ internal sealed class ConfirmationService : IConfirmationService
         TextBlock caption = new() { Text = label };
         caption.Classes.Add("field");
 
+        // Selectable, so a user can copy it into a terminal and check for themselves.
         SelectableTextBlock value = new() { Text = hash, TextWrapping = TextWrapping.Wrap };
         value.Classes.Add("value");
         value.Classes.Add("mono");

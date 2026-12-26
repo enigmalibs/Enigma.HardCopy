@@ -1,6 +1,6 @@
 # CODE-REVIEW-3159 — [Medium] One shared UI library
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** CODE-REVIEW (2 phases)
 **Branch:** `review/code-review-3159-phaseNN-<slug>` (one per phase)
 **Run:** review/2026-12-26-solution-review-fixes
@@ -60,7 +60,7 @@ Locations, at `174706b`; earlier items of the run may have moved them:
 
 ## PHASE02 — Notifications and confirmations
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-3159-phase02-notifications`
 
 ### Steps

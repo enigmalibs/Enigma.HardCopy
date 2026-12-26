@@ -1,6 +1,8 @@
+using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.ViewModels;
 using Enigma.HardCopy.Recover.Views;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -39,6 +41,13 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IRecoveredFileSaver, StorageProviderRecoveredFileSaver>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IConfirmationService, ConfirmationService>();
+            services.AddSingleton(_ => new DiscardQuestion
+            {
+                Title = Strings.ConfirmNewSessionTitle,
+                Body = Strings.ConfirmNewSessionBody,
+                ConfirmText = Strings.ConfirmNewSessionConfirm,
+                CancelText = Strings.ConfirmNewSessionCancel,
+            });
 
             services.AddSingleton<ScanSessionViewModel>();
             services.AddTransient<MainView>();

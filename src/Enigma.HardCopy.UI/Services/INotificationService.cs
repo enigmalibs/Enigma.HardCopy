@@ -1,15 +1,13 @@
-using Enigma.HardCopy.UI;
-
-namespace Enigma.HardCopy.Desktop.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
-/// Where a page's outcome goes to be seen: one banner over the whole window, at the severity the outcome
-/// carries.
+/// Where an outcome goes to be seen: one banner over the whole window or across the top of the phone's screen, at
+/// the severity the outcome carries.
 /// </summary>
 /// <remarks>
-/// This replaces the inline outcome panels the two pages used to draw for themselves. It deliberately does
-/// <b>not</b> replace anything else they show — the recovery activity log, the missing-index list and the two
-/// inline warnings all stay on the page, because a one-line bar cannot carry a three-hundred-entry log.
+/// Used for what the user must not miss. What builds up over time does <b>not</b> come here — the desktop
+/// application's activity log, the missing codes, the steady drip of codes the phone accepts: a one-line bar cannot
+/// carry a list, and a banner per code would bury the one banner that matters.
 /// </remarks>
 public interface INotificationService
 {

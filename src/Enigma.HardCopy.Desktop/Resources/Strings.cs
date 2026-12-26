@@ -444,39 +444,7 @@ public static class Strings
     /// <summary>The overlay title while a recovered file is being written.</summary>
     public static string OverlaySaveTitle => Get(nameof(OverlaySaveTitle));
 
-    // ===== Notifications =====
-
-    /// <summary>The info bar's title for a plain informational outcome.</summary>
-    public static string NotificationInformationTitle => Get(nameof(NotificationInformationTitle));
-
-    /// <summary>The info bar's title for an outcome that worked.</summary>
-    public static string NotificationSuccessTitle => Get(nameof(NotificationSuccessTitle));
-
-    /// <summary>The info bar's title for an outcome the user has to look at.</summary>
-    public static string NotificationWarningTitle => Get(nameof(NotificationWarningTitle));
-
-    /// <summary>The info bar's title for a failure.</summary>
-    public static string NotificationErrorTitle => Get(nameof(NotificationErrorTitle));
-
     // ===== Confirmations =====
-
-    /// <summary>The title of the dialog guarding a save of unverified bytes.</summary>
-    public static string ConfirmUnverifiedSaveTitle => Get(nameof(ConfirmUnverifiedSaveTitle));
-
-    /// <summary>The prose explaining what unverified bytes are.</summary>
-    public static string ConfirmUnverifiedSaveBody => Get(nameof(ConfirmUnverifiedSaveBody));
-
-    /// <summary>The label of the hash the backup recorded.</summary>
-    public static string ConfirmUnverifiedSaveExpectedLabel => Get(nameof(ConfirmUnverifiedSaveExpectedLabel));
-
-    /// <summary>The label of the hash the rebuilt bytes actually have.</summary>
-    public static string ConfirmUnverifiedSaveActualLabel => Get(nameof(ConfirmUnverifiedSaveActualLabel));
-
-    /// <summary>The label of the button that goes ahead with an unverified save.</summary>
-    public static string ConfirmUnverifiedSaveConfirm => Get(nameof(ConfirmUnverifiedSaveConfirm));
-
-    /// <summary>The label of the button that abandons an unverified save.</summary>
-    public static string ConfirmUnverifiedSaveCancel => Get(nameof(ConfirmUnverifiedSaveCancel));
 
     /// <summary>The title of the dialog guarding the discarding of a recovery.</summary>
     public static string ConfirmStartOverTitle => Get(nameof(ConfirmStartOverTitle));

@@ -92,7 +92,7 @@
             </Button>
             <Button Command="{Binding SaveAnywayCommand}" IsVisible="{Binding CanSaveAnyway}">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <PathIcon Data="{x:Static res:AppIcons.ConfirmUnverifiedSave}" Width="16" Height="16" />
+                <PathIcon Data="{ei:IconGeometry ShieldWarning}" Width="16" Height="16" />
                 <TextBlock Text="{x:Static res:Strings.RecoverSaveAnyway}" />
               </StackPanel>
             </Button>

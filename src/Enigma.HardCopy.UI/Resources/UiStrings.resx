@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    The user-facing strings both applications show with the same words. The keys are the property names of
+    Resources/UiStrings.cs, one for one — UiStringsTests walks that class by reflection and fails if a key is
+    missing here, so the two cannot drift apart. A string only one application shows lives in that
+    application's own Resources/Strings.resx.
+
+    English is the only culture shipped. A translation is a sibling UiStrings.<culture>.resx with the same keys.
+  -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- ===== Shell ===== -->
+  <!-- ===== Notifications ===== -->
+  <!-- The info bar's title line, chosen by severity; the message beneath it is the outcome text the page
+       already produced. -->
+  <data name="NotificationInformationTitle" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="NotificationSuccessTitle" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="NotificationWarningTitle" xml:space="preserve">
+    <value>Worth reading</value>
+  </data>
+  <data name="NotificationErrorTitle" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+
+  <!-- ===== Confirmations ===== -->
+  <!-- No dialog may ever carry code text: a ContentDialog keeps its content until the next one is shown, and the
+       codes are the secret both applications exist to protect. Hashes and prose only. -->
+  <data name="ConfirmUnverifiedSaveTitle" xml:space="preserve">
+    <value>Save bytes that failed their check?</value>
+  </data>
+  <data name="ConfirmUnverifiedSaveBody" xml:space="preserve">
+    <value>The rebuilt file's SHA-256 does not match the hash the backup recorded, so these bytes are not provably the file that was backed up. Save them only if you understand what you are looking at.</value>
+  </data>
+  <data name="ConfirmUnverifiedSaveExpectedLabel" xml:space="preserve">
+    <value>Recorded in the backup</value>
+  </data>
+  <data name="ConfirmUnverifiedSaveActualLabel" xml:space="preserve">
+    <value>The rebuilt bytes</value>
+  </data>
+  <data name="ConfirmUnverifiedSaveConfirm" xml:space="preserve">
+    <value>Save unverified</value>
+  </data>
+  <data name="ConfirmUnverifiedSaveCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+</root>

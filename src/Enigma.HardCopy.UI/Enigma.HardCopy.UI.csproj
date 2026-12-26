@@ -10,6 +10,11 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Enigma.Avalonia.Desktop" />
+    <!-- The icons of the two questions. The three packages are listed for the reason the applications list them:
+         to pin their versions rather than inherit them. -->
+    <PackageReference Include="Enigma.Icons" />
+    <PackageReference Include="Enigma.Icons.Phosphor" />
+    <PackageReference Include="Enigma.Icons.Avalonia" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
   <!-- The safety net's process-wide hooks keep static state; the tests reset it through an internal seam. The

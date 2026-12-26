@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 
@@ -36,7 +36,7 @@ internal sealed class FakeConfirmationService : IConfirmationService
     }
 
     /// <inheritdoc/>
-    public Task<bool> ConfirmStartOverAsync()
+    public Task<bool> ConfirmDiscardAsync()
     {
         StartOverCalls++;
 

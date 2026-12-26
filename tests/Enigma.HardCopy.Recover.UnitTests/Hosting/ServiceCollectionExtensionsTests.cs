@@ -1,10 +1,12 @@
 using System;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Recover.Hosting;
+using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 using Enigma.HardCopy.Recover.ViewModels;
 using Enigma.HardCopy.Recover.Views;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -72,6 +74,22 @@ public sealed class ServiceCollectionExtensionsTests
         services.AddEnigmaHardCopyRecover();
 
         Assert.Equal(ServiceLifetime.Transient, DescriptorFor(services, typeof(MainView)).Lifetime);
+    }
+
+    /// <summary>The confirmation service is shared; what it asks before discarding a session is this app's.</summary>
+    [Fact]
+    public void AddEnigmaHardCopyRecover_WordsTheDiscardQuestion_AsANewSession()
+    {
+        ServiceCollection services = [];
+        services.AddEnigmaHardCopyRecover();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        DiscardQuestion question = provider.GetRequiredService<DiscardQuestion>();
+
+        Assert.Equal(Strings.ConfirmNewSessionTitle, question.Title);
+        Assert.Equal(Strings.ConfirmNewSessionBody, question.Body);
+        Assert.Equal(Strings.ConfirmNewSessionConfirm, question.ConfirmText);
+        Assert.Equal(Strings.ConfirmNewSessionCancel, question.CancelText);
     }
 
     // The session must survive the Android lifetime building a new view for a recreated activity.

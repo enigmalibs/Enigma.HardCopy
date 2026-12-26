@@ -304,7 +304,7 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\buildmsi.ps1
 | Path | What it is |
 |---|---|
 | `src/Enigma.HardCopy.Core/` | The format, the encoder, QR rendering, PDF composition and the recovery pipeline. No UI. |
-| `src/Enigma.HardCopy.UI/` | What both apps' user interfaces share: messages, the save target and the net for unhandled errors. No view. |
+| `src/Enigma.HardCopy.UI/` | What both apps' user interfaces share: messages, notifications, confirmations, the save target and the net for unhandled errors. No view. |
 | `src/Enigma.HardCopy.Desktop/` | The Avalonia application. |
 | `src/Enigma.HardCopy.Recover/` | The Android recovery app's platform-neutral half: its UI, ViewModels and seams. |
 | `src/Enigma.HardCopy.Recover.Android/` | The Android recovery app's head: the activity, the manifest and the platform services. |
