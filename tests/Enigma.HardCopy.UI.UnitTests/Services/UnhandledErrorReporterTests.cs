@@ -1,12 +1,13 @@
 using System;
 using System.Linq;
 using System.Threading;
-using Enigma.HardCopy.Desktop.Services;
-using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+using Enigma.HardCopy.TestSupport;
+using Enigma.HardCopy.UI.Services;
+using Enigma.HardCopy.UI.UnitTests.TestDoubles;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
-namespace Enigma.HardCopy.Desktop.UnitTests.Services;
+namespace Enigma.HardCopy.UI.UnitTests.Services;
 
 /// <summary>
 /// The safety net's reporter: every error logged, one dialog for a burst, a dialog that waits for its host, and

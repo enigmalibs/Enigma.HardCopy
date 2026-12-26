@@ -1,4 +1,4 @@
-namespace Enigma.HardCopy.Desktop.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
 /// Where an exception reached the safety net from.

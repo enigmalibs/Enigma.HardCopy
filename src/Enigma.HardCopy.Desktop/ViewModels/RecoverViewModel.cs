@@ -10,6 +10,8 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.HardCopy.Desktop.ViewModels;

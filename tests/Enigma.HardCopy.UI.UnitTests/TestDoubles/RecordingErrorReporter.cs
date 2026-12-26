@@ -2,9 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.UI.Services;
 
-namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+namespace Enigma.HardCopy.UI.UnitTests.TestDoubles;
 
 /// <summary>
 /// An <see cref="IUnhandledErrorReporter"/> that records what reaches it, from any thread.

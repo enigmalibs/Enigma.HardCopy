@@ -1,14 +1,15 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Enigma.HardCopy.Desktop.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
 /// A destination the user chose to write to — the backup PDF, or a recovered file.
 /// </summary>
 /// <remarks>
-/// The counterpart of <see cref="IPickedFile"/>, and abstract for the same reason: a ViewModel decides
-/// <i>what</i> to write, and is tested on that, without a windowing platform in the way.
+/// Abstract so that a ViewModel decides <i>what</i> to write, and is tested on that, without a platform storage
+/// provider in the way. On a desktop the destination is a file; on a phone it is whatever document the user's
+/// provider offers — on the device, on Google Drive, anywhere.
 /// </remarks>
 public interface ISaveTarget
 {
@@ -27,6 +28,7 @@ public interface ISaveTarget
     /// <returns>A task that completes when the bytes have been flushed.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.IO.IOException">The destination could not be written.</exception>
+    /// <exception cref="System.UnauthorizedAccessException">The destination refused the write.</exception>
     /// <exception cref="System.OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     Task WriteAllBytesAsync(byte[] content, CancellationToken cancellationToken = default);
 }

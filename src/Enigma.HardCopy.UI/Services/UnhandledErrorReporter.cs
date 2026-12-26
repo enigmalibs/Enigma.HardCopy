@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 
-namespace Enigma.HardCopy.Desktop.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
 /// The <see cref="IUnhandledErrorReporter"/>: every exception logged in full, and shown in the error dialog.
@@ -20,7 +20,7 @@ namespace Enigma.HardCopy.Desktop.Services;
 /// session: the net must not loop on itself.
 /// </para>
 /// </remarks>
-internal sealed class UnhandledErrorReporter : IUnhandledErrorReporter
+public sealed class UnhandledErrorReporter : IUnhandledErrorReporter
 {
     private readonly IErrorDialog _dialog;
     private readonly ILogger<UnhandledErrorReporter> _logger;

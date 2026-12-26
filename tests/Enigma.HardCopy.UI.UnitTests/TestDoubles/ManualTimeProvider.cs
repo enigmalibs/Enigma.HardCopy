@@ -1,6 +1,6 @@
 using System;
 
-namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+namespace Enigma.HardCopy.UI.UnitTests.TestDoubles;
 
 /// <summary>
 /// A clock that only moves when a test moves it, so "not again for a minute" is tested in no time.

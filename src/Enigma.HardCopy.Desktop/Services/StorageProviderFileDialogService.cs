@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.UI.Services;
 using LibraryFileDialogs = Enigma.Avalonia.Desktop.Services.IFileDialogService;
 
 namespace Enigma.HardCopy.Desktop.Services;

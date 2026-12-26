@@ -1,6 +1,6 @@
 using System;
 
-namespace Enigma.HardCopy.Desktop.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
 /// The safety net: every exception nothing else caught ends up here, is logged, and is shown in a dialog

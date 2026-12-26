@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 

@@ -304,11 +304,12 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\buildmsi.ps1
 | Path | What it is |
 |---|---|
 | `src/Enigma.HardCopy.Core/` | The format, the encoder, QR rendering, PDF composition and the recovery pipeline. No UI. |
+| `src/Enigma.HardCopy.UI/` | What both apps' user interfaces share: messages, the save target and the net for unhandled errors. No view. |
 | `src/Enigma.HardCopy.Desktop/` | The Avalonia application. |
 | `src/Enigma.HardCopy.Recover/` | The Android recovery app's platform-neutral half: its UI, ViewModels and seams. |
 | `src/Enigma.HardCopy.Recover.Android/` | The Android recovery app's head: the activity, the manifest and the platform services. |
 | `packaging/` | The icon's SVG masters; the one-command publish scripts (`windows/publish.ps1`, `windows/publish.bat`, `linux/publish.sh`); the Windows installer build (`windows/buildmsi.ps1`, `windows/buildmsi.bat`) and its vendored Enigma.Msi worker; the Linux installer: `install.sh`, `uninstall.sh`, the launcher entry and its icons. |
-| `tests/` | The xUnit suites for Core, the desktop app and the recovery app. |
+| `tests/` | The xUnit suites for Core, the shared UI library, the desktop app and the recovery app, and the fixtures they share. |
 | `docs/` | Roadmap, plans and per-phase completion records. The format specification lives in `docs/plan/FEATURE-79FF.md`; the Android build guide in `docs/android.md`. |
 
 ## Limitations

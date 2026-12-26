@@ -1,8 +1,7 @@
 using System;
-using Enigma.HardCopy.Desktop.ViewModels;
 using Xunit;
 
-namespace Enigma.HardCopy.Desktop.UnitTests;
+namespace Enigma.HardCopy.UI.UnitTests;
 
 public sealed class StatusMessageTests
 {

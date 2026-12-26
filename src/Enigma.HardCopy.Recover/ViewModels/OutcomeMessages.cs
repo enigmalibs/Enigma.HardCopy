@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.Resources;
+using Enigma.HardCopy.UI;
 
 namespace Enigma.HardCopy.Recover.ViewModels;
 

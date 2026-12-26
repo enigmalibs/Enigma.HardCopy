@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.UI.Services;
 
-namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+namespace Enigma.HardCopy.UI.UnitTests.TestDoubles;
 
 /// <summary>
 /// Stands in for the error dialog. A shown dialog stays open until the test closes it, and the host can be made

@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Recover.Resources;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Recover.Services;
 

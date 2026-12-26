@@ -27,5 +27,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Enigma.HardCopy.Core/Enigma.HardCopy.Core.csproj" />
+    <ProjectReference Include="../Enigma.HardCopy.UI/Enigma.HardCopy.UI.csproj" />
   </ItemGroup>
 </Project>

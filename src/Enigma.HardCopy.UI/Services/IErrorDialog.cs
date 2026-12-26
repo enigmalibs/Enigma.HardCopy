@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace Enigma.HardCopy.Desktop.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
 /// The safety net's dialog, as <see cref="IUnhandledErrorReporter"/> sees it: whether it can be shown now, and

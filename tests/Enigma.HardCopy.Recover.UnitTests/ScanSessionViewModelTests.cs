@@ -9,6 +9,7 @@ using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 using Enigma.HardCopy.Recover.ViewModels;
+using Enigma.HardCopy.UI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

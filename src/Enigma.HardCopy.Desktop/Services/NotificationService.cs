@@ -3,7 +3,8 @@ using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Desktop.Resources;
-using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.UI;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.HardCopy.Desktop.Services;

@@ -5,6 +5,7 @@ using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.UI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

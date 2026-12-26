@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.HardCopy.Recover.Services;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 
@@ -17,6 +17,9 @@ internal sealed class FakeSaveTarget : ISaveTarget
         Name = name;
         _failure = failure;
     }
+
+    /// <inheritdoc/>
+    public string Location => Name;
 
     /// <inheritdoc/>
     public string Name { get; }

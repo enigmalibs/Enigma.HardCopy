@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 
-namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+namespace Enigma.HardCopy.TestSupport;
 
 /// <summary>
 /// An <see cref="ILogger{TCategoryName}"/> that keeps what it was told.
@@ -13,12 +13,12 @@ namespace Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 /// file it cannot use with the defaults <i>and</i> a warning, and an answer with no warning would be a silent
 /// loss of the user's preference.
 /// </remarks>
-internal sealed class RecordingLogger<T> : ILogger<T>
+public sealed class RecordingLogger<T> : ILogger<T>
 {
     private readonly List<(LogLevel Level, string Message)> _entries = [];
 
     /// <summary>Gets every entry logged, in order.</summary>
-    internal IReadOnlyList<(LogLevel Level, string Message)> Entries => _entries;
+    public IReadOnlyList<(LogLevel Level, string Message)> Entries => _entries;
 
     /// <inheritdoc/>
     public IDisposable? BeginScope<TState>(TState state)
@@ -29,6 +29,7 @@ internal sealed class RecordingLogger<T> : ILogger<T>
     public bool IsEnabled(LogLevel logLevel) => true;
 
     /// <inheritdoc/>
+    /// <exception cref="ArgumentNullException"><paramref name="formatter"/> is <see langword="null"/>.</exception>
     public void Log<TState>(
         LogLevel logLevel,
         EventId eventId,

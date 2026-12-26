@@ -5,6 +5,7 @@ using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using LibraryFileDialogs = Enigma.Avalonia.Desktop.Services.IFileDialogService;

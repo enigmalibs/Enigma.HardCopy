@@ -1,11 +1,11 @@
 using System;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Recover.Resources;
+using Enigma.HardCopy.UI;
 
 namespace Enigma.HardCopy.Recover.Services;
 
@@ -46,7 +46,7 @@ internal sealed class ConfirmationService : IConfirmationService
         {
             dialog.Title = Strings.ConfirmUnverifiedSaveTitle;
             dialog.IconData = AppIcons.ConfirmUnverifiedSave;
-            dialog.IconBrush = FindBrush("EnigmaWarningBrush");
+            dialog.IconBrush = ThemeBrushes.Find(ThemeBrushes.Warning);
             dialog.Content = content;
             dialog.PrimaryButtonText = Strings.ConfirmUnverifiedSaveConfirm;
             dialog.CloseButtonText = Strings.ConfirmUnverifiedSaveCancel;
@@ -63,7 +63,7 @@ internal sealed class ConfirmationService : IConfirmationService
         {
             dialog.Title = Strings.ConfirmNewSessionTitle;
             dialog.IconData = AppIcons.ConfirmNewSession;
-            dialog.IconBrush = FindBrush("EnigmaWarningBrush");
+            dialog.IconBrush = ThemeBrushes.Find(ThemeBrushes.Warning);
             dialog.Content = new TextBlock
             {
                 Text = Strings.ConfirmNewSessionBody,
@@ -115,15 +115,4 @@ internal sealed class ConfirmationService : IConfirmationService
 
         return row;
     }
-
-    /// <summary>
-    /// Resolves one of the theme's brushes by key. The brush instance is shared and follows the active variant on
-    /// its own, so holding it across a light/dark switch is safe.
-    /// </summary>
-    /// <param name="key">The resource key.</param>
-    /// <returns>The brush, or <see langword="null"/> when the theme is not loaded — the icon then inherits.</returns>
-    private static IBrush? FindBrush(string key)
-        => Application.Current is { } application && application.TryFindResource(key, out object? value)
-            ? value as IBrush
-            : null;
 }

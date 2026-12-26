@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Threading;
-using Enigma.HardCopy.Desktop.Services;
-using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+using Enigma.HardCopy.UI.Services;
+using Enigma.HardCopy.UI.UnitTests.TestDoubles;
 using Xunit;
 
-namespace Enigma.HardCopy.Desktop.UnitTests.Services;
+namespace Enigma.HardCopy.UI.UnitTests.Services;
 
 /// <summary>
 /// The safety net's policy: which exceptions are not errors, how a burst becomes one dialog, what is not

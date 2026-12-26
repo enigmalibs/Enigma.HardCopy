@@ -4,16 +4,19 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 
-namespace Enigma.HardCopy.Desktop.Services;
+namespace Enigma.HardCopy.UI.Services;
 
 /// <summary>
 /// An <see cref="ISaveTarget"/> over one of Avalonia's storage files.
 /// </summary>
-internal sealed class StorageProviderSaveTarget : ISaveTarget
+public sealed class StorageProviderSaveTarget : ISaveTarget
 {
     private readonly IStorageFile _file;
 
-    internal StorageProviderSaveTarget(IStorageFile file)
+    /// <summary>Initializes a new instance of the <see cref="StorageProviderSaveTarget"/> class.</summary>
+    /// <param name="file">The file the user chose — on Android, a document provider's URI.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="file"/> is <see langword="null"/>.</exception>
+    public StorageProviderSaveTarget(IStorageFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
 
@@ -33,9 +36,9 @@ internal sealed class StorageProviderSaveTarget : ISaveTarget
 
         await using Stream stream = await _file.OpenWriteAsync();
 
-        // Overwriting an existing file has to shorten it too. Whether the platform's write stream already
-        // opened truncated is not documented, and a PDF left with a previous, longer file's tail glued to its
-        // end would be a corrupt backup that still looked like a successful one.
+        // Overwriting an existing file has to shorten it too. Whether a write stream opens truncated is not
+        // documented, and is up to the provider on a phone. A backup or a recovered key file left with a previous,
+        // longer file's tail glued to its end would be corrupt while still looking like a success.
         if (stream.CanSeek)
         {
             stream.SetLength(0);

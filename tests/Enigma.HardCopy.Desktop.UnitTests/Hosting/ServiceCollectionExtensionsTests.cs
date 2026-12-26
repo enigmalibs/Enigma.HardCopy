@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Hosting;
@@ -11,8 +10,8 @@ using Xunit;
 using AppAbout = Enigma.HardCopy.Desktop.Services.IAboutDialogService;
 using AppConfirmations = Enigma.HardCopy.Desktop.Services.IConfirmationService;
 using AppErrorDialog = Enigma.HardCopy.Desktop.Services.ErrorDialog;
-using AppErrorReporter = Enigma.HardCopy.Desktop.Services.IUnhandledErrorReporter;
-using AppErrorSeam = Enigma.HardCopy.Desktop.Services.IErrorDialog;
+using AppErrorReporter = Enigma.HardCopy.UI.Services.IUnhandledErrorReporter;
+using AppErrorSeam = Enigma.HardCopy.UI.Services.IErrorDialog;
 using AppFileDialogs = Enigma.HardCopy.Desktop.Services.IFileDialogService;
 using AppNotifications = Enigma.HardCopy.Desktop.Services.INotificationService;
 using AppProgressOverlay = Enigma.HardCopy.Desktop.Services.IProgressOverlay;

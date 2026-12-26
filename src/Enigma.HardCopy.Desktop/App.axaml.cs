@@ -7,13 +7,12 @@ using Enigma.HardCopy.Desktop.Hosting;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
+using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using AppTheming = Enigma.HardCopy.Desktop.Services.IThemeService;
 using ErrorDialog = Enigma.HardCopy.Desktop.Services.ErrorDialog;
-using ExceptionHooks = Enigma.HardCopy.Desktop.Services.UnhandledExceptionHooks;
-using IUnhandledErrorReporter = Enigma.HardCopy.Desktop.Services.IUnhandledErrorReporter;
 
 namespace Enigma.HardCopy.Desktop;
 
@@ -35,7 +34,7 @@ public partial class App : Application
         // The dispatcher's hook first, now that the platform is set up and before anything else runs on the UI
         // thread: a command, an async void handler or a posted callback that throws is caught from here on.
         // Program.Main has already hooked the process-wide events.
-        ExceptionHooks.InstallDispatcher();
+        UnhandledExceptionHooks.InstallDispatcher();
 
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
 
@@ -77,7 +76,7 @@ public partial class App : Application
             // handed over now, and the error dialog shows on the same host as every other question.
             services.GetRequiredService<ErrorDialog>().RegisterHost(window.HostDialog);
             IUnhandledErrorReporter errors = services.GetRequiredService<IUnhandledErrorReporter>();
-            ExceptionHooks.Attach(errors);
+            UnhandledExceptionHooks.Attach(errors);
             desktop.ShutdownRequested += (_, _) => errors.ShutdownStarted();
 
             ApplyStoredTheme(services);
@@ -88,7 +87,7 @@ public partial class App : Application
             {
                 // Detached before the host stops, so a late report does not log through a disposed logger.
                 errors.ShutdownStarted();
-                ExceptionHooks.Detach();
+                UnhandledExceptionHooks.Detach();
                 _host.StopAsync().GetAwaiter().GetResult();
             };
         }

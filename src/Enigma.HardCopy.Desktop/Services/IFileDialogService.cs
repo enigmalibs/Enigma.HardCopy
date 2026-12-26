@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Desktop.Services;
 

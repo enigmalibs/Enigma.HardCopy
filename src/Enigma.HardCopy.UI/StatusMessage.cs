@@ -1,14 +1,18 @@
 using System;
 
-namespace Enigma.HardCopy.Recover.ViewModels;
+namespace Enigma.HardCopy.UI;
 
 /// <summary>
 /// One line of text to show the user, and how much weight to give it.
 /// </summary>
 /// <remarks>
+/// Used for a view's single prominent message, for an info bar and for the entries of the desktop application's
+/// recovery activity log — they are the same thing at different sizes, so they are the same type.
+/// <para>
 /// The <c>Is…</c> properties exist so a view can style a message without a value converter: Avalonia binds a
-/// boolean straight onto a style class, and a brush exposed from a ViewModel would put theme colours in the wrong
-/// layer.
+/// boolean straight onto a style class. Exposing a brush from a ViewModel would put theme colours in the
+/// wrong layer.
+/// </para>
 /// </remarks>
 public sealed record StatusMessage
 {

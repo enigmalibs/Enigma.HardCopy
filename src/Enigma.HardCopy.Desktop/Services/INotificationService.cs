@@ -1,4 +1,4 @@
-using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.UI;
 
 namespace Enigma.HardCopy.Desktop.Services;
 

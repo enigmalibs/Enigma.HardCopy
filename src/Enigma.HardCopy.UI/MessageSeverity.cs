@@ -1,4 +1,4 @@
-namespace Enigma.HardCopy.Desktop.ViewModels;
+namespace Enigma.HardCopy.UI;
 
 /// <summary>
 /// How much weight to give one message shown to the user.
@@ -6,7 +6,7 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 /// <remarks>
 /// The distinction that matters here is <see cref="Warning"/> versus <see cref="Error"/>. An error means
 /// nothing happened; a warning means something did happen and the user has to understand what — a recovered
-/// file whose hash does not match is the case this application exists to make unmistakable.
+/// file whose hash does not match is the case both applications exist to make unmistakable.
 /// </remarks>
 public enum MessageSeverity
 {

@@ -1,11 +1,11 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.HardCopy.Desktop.Services;
-using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+using Enigma.HardCopy.UI.Services;
+using Enigma.HardCopy.UI.UnitTests.TestDoubles;
 using Xunit;
 
-namespace Enigma.HardCopy.Desktop.UnitTests.Services;
+namespace Enigma.HardCopy.UI.UnitTests.Services;
 
 /// <summary>
 /// Work started and not awaited: its failure reaches the safety net, whenever it comes; a success or a

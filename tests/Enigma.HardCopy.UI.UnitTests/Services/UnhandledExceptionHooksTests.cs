@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Enigma.HardCopy.Desktop.Services;
-using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
+using Enigma.HardCopy.UI.Services;
+using Enigma.HardCopy.UI.UnitTests.TestDoubles;
 using Xunit;
 
-namespace Enigma.HardCopy.Desktop.UnitTests.Services;
+namespace Enigma.HardCopy.UI.UnitTests.Services;
 
 /// <summary>
 /// The way into the safety net: what is reported before the reporter exists is kept and handed over, and

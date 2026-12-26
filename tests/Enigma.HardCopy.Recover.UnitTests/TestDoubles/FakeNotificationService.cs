@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Enigma.HardCopy.Recover.Services;
-using Enigma.HardCopy.Recover.ViewModels;
+using Enigma.HardCopy.UI;
 
 namespace Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 

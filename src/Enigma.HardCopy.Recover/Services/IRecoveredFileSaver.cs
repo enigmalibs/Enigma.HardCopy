@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.Recover.Services;
 
