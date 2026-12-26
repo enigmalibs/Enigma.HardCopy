@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.UI.Resources;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.HardCopy.UI.Recovery;
 
@@ -31,18 +32,22 @@ public sealed class RecoveryProgress : ObservableObject
     public const int MaxListedMissingRanges = 8;
 
     private readonly RecoveryWording _wording;
+    private readonly ILogger _logger;
 
     private RecoverySession _session = new();
     private RecoveryStatus _status;
 
     /// <summary>Initializes a new instance of the <see cref="RecoveryProgress"/> class.</summary>
     /// <param name="wording">The application's own words.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="wording"/> is <see langword="null"/>.</exception>
-    public RecoveryProgress(RecoveryWording wording)
+    /// <param name="logger">Records each file that is rebuilt: counts and the verdict, never a name, a hash or a code.</param>
+    /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
+    public RecoveryProgress(RecoveryWording wording, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(wording);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _wording = wording;
+        _logger = logger;
         _status = _session.Status;
     }
 
@@ -200,6 +205,14 @@ public sealed class RecoveryProgress : ObservableObject
 
         // A verified file settles whatever conflict was still open.
         Refresh();
+
+        if (result.Content is not null)
+        {
+            _logger.LogInformation(
+                "A file was rebuilt from {CodeCount} codes; its hash matches the recorded one: {Verified}.",
+                _status.TotalChunks + 1, // The metadata code is one of them.
+                result.HashVerified);
+        }
 
         return result;
     }

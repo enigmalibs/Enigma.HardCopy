@@ -8,6 +8,7 @@ using Enigma.HardCopy.Core;
 using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Resources;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.HardCopy.UI.UnitTests.Recovery;
@@ -17,7 +18,40 @@ namespace Enigma.HardCopy.UI.UnitTests.Recovery;
 /// </summary>
 public sealed class RecoveryProgressTests
 {
-    private readonly RecoveryProgress _progress = new(RecoveryFixtures.Wording);
+    private readonly RecordingLogger<RecoveryProgress> _logger = new();
+    private readonly RecoveryProgress _progress;
+
+    public RecoveryProgressTests() => _progress = new RecoveryProgress(RecoveryFixtures.Wording, _logger);
+
+    // The log is what a user sends along with a question. It must not tell what they back up.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARebuiltFile_IsLoggedOnce_WithCountsOnly(bool verified)
+    {
+        EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
+        Add([verified ? backup.Codes[0] : RecoveryFixtures.WrongHashCode(backup), .. backup.Codes.Skip(1)]);
+
+        AssemblyResult result = await _progress.AssembleAsync();
+
+        Assert.Equal(verified, result.HashVerified);
+        (LogLevel level, string message) = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Information, level);
+        Assert.Equal(
+            $"A file was rebuilt from {backup.Codes.Count} codes; its hash matches the recorded one: {verified}.",
+            message);
+    }
+
+    [Fact]
+    public async Task AnIncompleteRecovery_IsNotLoggedAsARebuiltFile()
+    {
+        EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
+        Add(backup.Codes[0]);
+
+        await _progress.AssembleAsync();
+
+        Assert.Empty(_logger.Entries);
+    }
 
     // A name with nothing usable in it: the page shows what the save will suggest, not an empty line.
     [Fact]

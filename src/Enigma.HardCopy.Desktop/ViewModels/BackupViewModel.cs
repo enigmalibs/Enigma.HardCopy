@@ -319,6 +319,10 @@ public sealed class BackupViewModel : ObservableObject
             ProgressText = Strings.BackupStageWriting;
             await output.WriteAllBytesAsync(pdf.Content, CancellationToken.None);
 
+            _logger.LogInformation(
+                "A backup was written: {CodeCount} codes on {PageCount} pages.",
+                pdf.CodeCount,
+                pdf.PageCount);
             Message = StatusMessage.Success(
                 Format(Strings.BackupSuccessFormat, output.Name, pdf.CodeCount, pdf.PageCount));
         }

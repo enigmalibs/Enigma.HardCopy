@@ -84,6 +84,7 @@ public sealed class RecoverViewModel : ObservableObject
 
         _dialogs = dialogs;
         _logger = logger;
+        Progress = new RecoveryProgress(RecoveryTexts.Wording, logger);
         _writer = writer;
         _interaction = interaction;
 
@@ -102,7 +103,7 @@ public sealed class RecoverViewModel : ObservableObject
     }
 
     /// <summary>Gets the recovery itself: what is in, what is missing, and a rebuilt file that did not verify.</summary>
-    public RecoveryProgress Progress { get; } = new(RecoveryTexts.Wording);
+    public RecoveryProgress Progress { get; }
 
     /// <summary>Gets what has happened so far, newest first.</summary>
     public ObservableCollection<StatusMessage> Activity { get; } = [];

@@ -354,6 +354,24 @@ public sealed class BackupViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    // The log is what a user sends along with a question. It must not tell what they back up, or where to.
+    [Fact]
+    public async Task AWrittenBackup_IsLoggedOnce_WithCountsOnly()
+    {
+        RecordingLogger<BackupViewModel> logger = new();
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(logger: logger);
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = new FakeSaveTarget("out.pdf");
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        (LogLevel level, string message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Information, level);
+        Assert.Matches(@"^A backup was written: \d+ codes on \d+ pages\.$", message);
+    }
+
     // No density on offer fails the layout, so the test brings its own.
     [Fact]
     public async Task ADensityThatCannotBeLaidOut_IsAWarning_AndTheUserPicksAnother()

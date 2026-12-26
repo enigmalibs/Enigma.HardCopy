@@ -1,4 +1,6 @@
 using System;
+using Enigma.HardCopy.Desktop.Diagnostics;
+using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -33,6 +35,21 @@ internal static class DesktopHost
         builder.Services.AddEnigmaHardCopyDesktop();
 
         return builder;
+    }
+
+    /// <summary>Records that the application is up: what anybody who reads its log needs to know first.</summary>
+    /// <param name="logger">Where it is recorded.</param>
+    /// <param name="theme">The appearance the user last chose.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="logger"/> is <see langword="null"/>.</exception>
+    internal static void LogStarted(ILogger logger, AppTheme theme)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+
+        logger.LogInformation(
+            "{Product} {Version} started, theme {Theme}.",
+            ProductInformation.DisplayName,
+            ProductInformation.Version,
+            theme);
     }
 
     /// <summary>Stops and disposes the host, once the last window is closed.</summary>

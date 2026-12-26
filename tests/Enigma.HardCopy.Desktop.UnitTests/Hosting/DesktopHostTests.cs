@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Enigma.HardCopy.Desktop.Diagnostics;
 using Enigma.HardCopy.Desktop.Hosting;
+using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.ViewModels;
+using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.Hosting;
@@ -25,6 +29,18 @@ public sealed class DesktopHostTests : IDisposable
     {
         Environment.CurrentDirectory = _workingDirectory;
         UnhandledExceptionHooks.ResetForTests();
+    }
+
+    [Fact]
+    public void TheStart_IsLogged_WithTheVersionAndTheTheme()
+    {
+        RecordingLogger<App> logger = new();
+
+        DesktopHost.LogStarted(logger, AppTheme.Dark);
+
+        (LogLevel level, string message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Information, level);
+        Assert.Equal($"{ProductInformation.DisplayName} {ProductInformation.Version} started, theme Dark.", message);
     }
 
     [Fact]

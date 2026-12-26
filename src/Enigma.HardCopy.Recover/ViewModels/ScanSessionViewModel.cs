@@ -83,6 +83,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         _writer = writer;
         _interaction = interaction;
         _logger = logger;
+        Progress = new RecoveryProgress(RecoveryTexts.Wording, logger);
 
         StartScanningCommand = new AsyncRelayCommand(OnStartScanningAsync, () => State is ScanState.Ready && !IsBusy);
         StartCheckCommand = new AsyncRelayCommand(OnStartCheckAsync, () => CanStartCheck && !IsBusy);
@@ -99,7 +100,7 @@ public sealed class ScanSessionViewModel : ObservableObject
     }
 
     /// <summary>Gets the recovery itself: what is in, what is missing, and a rebuilt file that did not verify.</summary>
-    public RecoveryProgress Progress { get; } = new(RecoveryTexts.Wording);
+    public RecoveryProgress Progress { get; }
 
     /// <summary>Gets where the session stands, from the camera's point of view.</summary>
     public ScanState State

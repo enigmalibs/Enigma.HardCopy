@@ -78,7 +78,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Paints the application in the variant the user last chose.
+    /// Paints the application in the variant the user last chose, and records that it started.
     /// </summary>
     /// <param name="services">The container the shell was built from.</param>
     /// <remarks>
@@ -93,6 +93,7 @@ public partial class App : Application
         AppSettings settings = services.GetRequiredService<IAppSettingsStore>().Load();
 
         services.GetRequiredService<AppTheming>().Apply(settings.Theme);
+        DesktopHost.LogStarted(services.GetRequiredService<ILogger<App>>(), settings.Theme);
     }
 
     /// <summary>
