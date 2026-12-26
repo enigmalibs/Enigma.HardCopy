@@ -1,6 +1,6 @@
 # CODE-REVIEW-FFAB — [Low] Split three oversized test files
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-ffab-split-test-files`
 **Run:** review/2026-12-26-solution-review-fixes

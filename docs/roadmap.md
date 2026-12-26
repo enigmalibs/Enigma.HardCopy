@@ -80,4 +80,4 @@
 | CODE-REVIEW-F096 | [Low] Assert.All fails on empty              | DONE   | docs/plan/CODE-REVIEW-F096.md |
 | CODE-REVIEW-F8A0 | [Low] Rename four static fields              | DONE   | docs/plan/CODE-REVIEW-F8A0.md |
 | CODE-REVIEW-F9BB | [Low] Drop two null-forgiving operators      | DONE   | docs/plan/CODE-REVIEW-F9BB.md |
-| CODE-REVIEW-FFAB | [Low] Split three oversized test files       | TODO   | docs/plan/CODE-REVIEW-FFAB.md |
+| CODE-REVIEW-FFAB | [Low] Split three oversized test files       | DONE   | docs/plan/CODE-REVIEW-FFAB.md |

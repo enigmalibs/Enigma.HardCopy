@@ -251,7 +251,7 @@ public sealed class RecoverViewModelShellTests
         RecoverViewModel viewModel = new(
             dialogs,
             NullLogger<RecoverViewModel>.Instance,
-            RecoverViewModelTests.Writer(dialogs, confirmations),
+            RecoverViewModelFixtures.Writer(dialogs, confirmations),
             new PageInteraction(overlay, notifications, confirmations));
 
         return new Shell(viewModel, dialogs, overlay, notifications, confirmations);
