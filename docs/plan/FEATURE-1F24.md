@@ -1,6 +1,6 @@
 # FEATURE-1F24 — Release 1.6.0
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-26-release-1-6-0
@@ -42,7 +42,7 @@ of 2026-12-26. The spec also asks for the local git side of the release: the wor
 
 ## PHASE02 — Version, notes and README
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-1f24-phase02-version-notes`
 
 1. `Directory.Build.props` → 1.6.0; `app.manifest` → 1.6.0.0.
