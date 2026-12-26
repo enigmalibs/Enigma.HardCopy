@@ -402,6 +402,28 @@ public sealed class RecoverViewModelTests
     }
 
     [Fact]
+    public async Task ImportImages_WhenOneIsTooLarge_NamesTheLimitsAndKeepsGoing()
+    {
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(600));
+        (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
+        FakePickedFile huge = FakePickedFile.Failing("poster.png", new InputTooLargeException("too many pixels"));
+        dialogs.Images = [huge, new FakePickedFile("page-2.png", BackupFixtures.RenderPng(backup.Codes[0]))];
+
+        await viewModel.ImportImagesCommand.ExecuteAsync(null);
+
+        Assert.Equal(InputLimits.MaxImageFileSizeInBytes, huge.AcceptedSize);
+        Assert.Contains(
+            StatusMessage.Error(string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.RecoverImageTooLargeFormat,
+                "poster.png",
+                256,
+                150)),
+            viewModel.Activity);
+        Assert.True(viewModel.HasMetadata);
+    }
+
+    [Fact]
     public async Task StartOver_ForgetsEverything()
     {
         byte[] content = BackupFixtures.IncompressibleBytes(600);

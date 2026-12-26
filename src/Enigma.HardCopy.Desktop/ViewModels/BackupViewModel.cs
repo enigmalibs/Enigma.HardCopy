@@ -43,11 +43,13 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 public sealed class BackupViewModel : ObservableObject
 {
     /// <summary>
-    /// The page count above which the user is warned. Not a limit — there is deliberately none — but the point
-    /// where printing and re-scanning stops being a five-minute job and the user should know it before they
-    /// start.
+    /// The page count above which the user is warned. Not a limit — those are <see cref="InputLimits"/> and
+    /// <see cref="HardCopyFormat.MaxChunkCount"/>, far above it — but the point where printing and re-scanning stops
+    /// being a five-minute job and the user should know it before they start.
     /// </summary>
     public const int LargeInputPageThreshold = 20;
+
+    private const int BytesPerMegabyte = 1024 * 1024;
 
     private readonly IBackupEncoder _encoder;
     private readonly IPdfComposer _composer;
@@ -258,7 +260,7 @@ public sealed class BackupViewModel : ObservableObject
         ProgressText = Strings.BackupStageReading;
         try
         {
-            byte[] content = await file.ReadAllBytesAsync();
+            byte[] content = await file.ReadAllBytesAsync(InputLimits.MaxFileSizeInBytes);
             string sha256Hex = await Task.Run(() => Convert.ToHexStringLower(SHA256.HashData(content)));
 
             SetSource(new SourceFile(file.Name, content, sha256Hex));
@@ -268,6 +270,13 @@ public sealed class BackupViewModel : ObservableObject
             _logger.LogError(ex, "Reading the file to back up failed.");
             SetSource(null);
             Message = StatusMessage.Error(Format(Strings.BackupReadFailedFormat, ex.Message));
+        }
+        catch (InputTooLargeException ex)
+        {
+            _logger.LogWarning(ex, "The chosen file is too large to back up.");
+            SetSource(null);
+            Message = StatusMessage.Error(
+                Format(Strings.BackupFileTooLargeFormat, InputLimits.MaxFileSizeInBytes / BytesPerMegabyte));
         }
         finally
         {

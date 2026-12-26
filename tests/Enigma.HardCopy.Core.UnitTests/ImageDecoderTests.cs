@@ -86,6 +86,19 @@ public sealed class ImageDecoderTests
         Assert.Null(codes);
     }
 
+    // Sixty-odd bytes that claim a picture of ten gigabytes. Decoding it would fail as well — after allocating it — so the
+    // exception is the proof that the header was enough.
+    [Fact]
+    public void TryReadCodes_AHeaderThatClaimsTooManyPixels_IsRefusedFromTheHeader()
+    {
+        using MemoryStream stream = new(RecoveryFixtures.PngClaiming(50_000, 50_000));
+
+        InputTooLargeException refusal = Assert.Throws<InputTooLargeException>(
+            () => ImageDecoder.TryReadCodes(stream, out _));
+
+        Assert.Contains("50000×50000", refusal.Message, System.StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TryReadCodes_AnEmptyStream_Fails()
     {

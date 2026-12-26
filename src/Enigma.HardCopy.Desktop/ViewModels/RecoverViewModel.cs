@@ -55,6 +55,9 @@ public sealed class RecoverViewModel : ObservableObject
     /// </summary>
     public const int MaxActivityEntries = 500;
 
+    private const int BytesPerMegabyte = 1024 * 1024;
+    private const int PixelsPerMegapixel = 1_000_000;
+
     private readonly IFileDialogService _dialogs;
     private readonly ILogger<RecoverViewModel> _logger;
     private readonly IProgressOverlay _overlay;
@@ -339,7 +342,7 @@ public sealed class RecoverViewModel : ObservableObject
     {
         try
         {
-            byte[] bytes = await image.ReadAllBytesAsync();
+            byte[] bytes = await image.ReadAllBytesAsync(InputLimits.MaxImageFileSizeInBytes);
             ImageScanResult scan = await Task.Run(() =>
             {
                 using MemoryStream stream = new(bytes, writable: false);
@@ -359,6 +362,15 @@ public sealed class RecoverViewModel : ObservableObject
             // scans, and the other pages still advance the recovery.
             _logger.LogError(ex, "Reading the imported image {Image} failed.", image.Name);
             Append(StatusMessage.Error(Format(Strings.RecoverImageFailedFormat, image.Name, ex.Message)));
+        }
+        catch (InputTooLargeException ex)
+        {
+            _logger.LogWarning(ex, "The imported image {Image} is too large.", image.Name);
+            Append(StatusMessage.Error(Format(
+                Strings.RecoverImageTooLargeFormat,
+                image.Name,
+                InputLimits.MaxImageFileSizeInBytes / BytesPerMegabyte,
+                InputLimits.MaxImagePixelCount / PixelsPerMegapixel)));
         }
     }
 

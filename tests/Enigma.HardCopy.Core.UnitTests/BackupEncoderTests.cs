@@ -39,6 +39,18 @@ public sealed class BackupEncoderTests
     }
 
     [Fact]
+    public async Task EncodeAsync_AFileAboveTheLimit_IsRefusedBeforeItIsRead()
+    {
+        await using ClaimedLengthStream file = new(InputLimits.MaxFileSizeInBytes + 1L);
+        BackupEncoder encoder = new(new RandomBackupIdGenerator(), TimeProvider.System);
+
+        await Assert.ThrowsAsync<InputTooLargeException>(
+            () => encoder.EncodeAsync(file, "disc.iso", cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, file.ReadCount);
+    }
+
+    [Fact]
     public async Task EncodeAsync_MetadataCodeComesFirstAndCarriesTheDataChunkTotal()
     {
         EncodedBackup backup = await EncodeAsync(Incompressible(10_000));
@@ -369,4 +381,19 @@ public sealed class BackupEncoderTests
     /// <summary>Highly repetitive text: gzip shrinks it by orders of magnitude.</summary>
     private static byte[] Compressible()
         => Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("The quick brown fox jumps over the lazy dog. ", 2_000)));
+
+    /// <summary>A stream that says how long it is and counts whether anyone reads it.</summary>
+    private sealed class ClaimedLengthStream(long length) : MemoryStream
+    {
+        public override long Length => length;
+
+        internal int ReadCount { get; private set; }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            ReadCount++;
+
+            return ValueTask.FromResult(0);
+        }
+    }
 }

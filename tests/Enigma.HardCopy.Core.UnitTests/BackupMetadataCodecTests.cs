@@ -94,6 +94,10 @@ public sealed class BackupMetadataCodecTests
     public void TryParse_AcceptsAFutureFormatVersion() => Assert.Equal(2, Parse(With("v", "2")).FormatVersion);
 
     [Fact]
+    public void TryParse_AcceptsTheLargestFile()
+        => Assert.Equal(InputLimits.MaxFileSizeInBytes, Parse(With("s", "268435456")).OriginalSizeInBytes);
+
+    [Fact]
     public void TryParse_ReadsTheReservedEncryptionFlag() => Assert.True(Parse(With("e", "1")).IsEncrypted);
 
     [Theory]
@@ -120,6 +124,8 @@ public sealed class BackupMetadataCodecTests
     [InlineData("s", "-1")]
     [InlineData("s", "4096.5")]
     [InlineData("s", "lots")]
+    [InlineData("s", "268435457")] // one byte above InputLimits.MaxFileSizeInBytes
+    [InlineData("s", "9223372036854775807")]
     [InlineData("h", "abc")]
     [InlineData("h", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz")]
     [InlineData("c", "2")]

@@ -52,7 +52,7 @@
 | - PHASE02        | Notifications and confirmations              | DONE   | (in CODE-REVIEW-3159.md)      |
 | CODE-REVIEW-3206 | [Medium] Delete partial files on failure     | DONE   | docs/plan/CODE-REVIEW-3206.md |
 | CODE-REVIEW-320C | [Medium] Last-resort handlers in Recover     | DONE   | docs/plan/CODE-REVIEW-320C.md |
-| CODE-REVIEW-3A19 | [Medium] Size limits on external input       | TODO   | docs/plan/CODE-REVIEW-3A19.md |
+| CODE-REVIEW-3A19 | [Medium] Size limits on external input       | DONE   | docs/plan/CODE-REVIEW-3A19.md |
 | CODE-REVIEW-3B15 | [Medium] Undo a mistyped index or total      | TODO   | docs/plan/CODE-REVIEW-3B15.md |
 | CODE-REVIEW-3C44 | [Medium] Cancel the import and the read      | TODO   | docs/plan/CODE-REVIEW-3C44.md |
 | CODE-REVIEW-432B | [Medium] Desktop host root and disposal      | TODO   | docs/plan/CODE-REVIEW-432B.md |

@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
+using Enigma.HardCopy.Core;
 
 namespace Enigma.HardCopy.Desktop.Services;
 
@@ -53,12 +54,10 @@ internal sealed class StorageProviderFile : IPickedFile
     }
 
     /// <inheritdoc/>
-    public async Task<byte[]> ReadAllBytesAsync(CancellationToken cancellationToken = default)
+    public async Task<byte[]> ReadAllBytesAsync(int maxSizeInBytes, CancellationToken cancellationToken = default)
     {
         await using Stream stream = await _file.OpenReadAsync();
-        using MemoryStream buffer = new();
-        await stream.CopyToAsync(buffer, cancellationToken);
 
-        return buffer.ToArray();
+        return await stream.ReadToEndAsync(maxSizeInBytes, cancellationToken);
     }
 }

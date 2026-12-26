@@ -151,6 +151,9 @@ public sealed class RecoverySession
     /// caller imports images from a background task.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="image"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InputTooLargeException">
+    /// The picture has more than <see cref="InputLimits.MaxImagePixelCount"/> pixels. The session is unchanged.
+    /// </exception>
     public ImageScanResult AddImage(Stream image)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -348,7 +351,8 @@ public sealed class RecoverySession
                 {
                     // A stream that expands past the size the metadata block records cannot be the file that
                     // block describes, and stopping here is also what keeps a damaged — or deliberately
-                    // crafted — backup from being decompressed into memory without limit.
+                    // crafted — backup from being decompressed into memory without limit: the metadata codec refuses
+                    // a recorded size above InputLimits.MaxFileSizeInBytes.
                     return false;
                 }
 

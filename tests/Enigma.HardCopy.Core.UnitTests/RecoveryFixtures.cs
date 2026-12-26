@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -278,6 +279,34 @@ internal static class RecoveryFixtures
         }
 
         return new LuminanceFrame(pixels, width, height, stride);
+    }
+
+    /// <summary>A PNG whose header claims a picture of the given size, with next to nothing behind it.</summary>
+    internal static byte[] PngClaiming(int width, int height)
+    {
+        byte[] header = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header, width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
+        header[8] = 8; // Bits per sample; the four zeros after it are greyscale, deflate, no filter, no interlace.
+
+        using MemoryStream png = new();
+        png.Write([0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+        WriteChunk("IHDR", header);
+        WriteChunk("IDAT", [0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01]);
+        WriteChunk("IEND", []);
+
+        return png.ToArray();
+
+        void WriteChunk(string type, byte[] data)
+        {
+            byte[] typed = [.. Encoding.ASCII.GetBytes(type), .. data];
+            Span<byte> number = stackalloc byte[4];
+            BinaryPrimitives.WriteInt32BigEndian(number, data.Length);
+            png.Write(number);
+            png.Write(typed);
+            BinaryPrimitives.WriteUInt32BigEndian(number, Crc32.Compute(typed));
+            png.Write(number);
+        }
     }
 
     /// <summary>Bytes that are not an image at all.</summary>

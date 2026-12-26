@@ -146,6 +146,9 @@ public static class Strings
     /// <summary>Formats the message shown when the chosen file cannot be read.</summary>
     public static string BackupReadFailedFormat => Get(nameof(BackupReadFailedFormat));
 
+    /// <summary>The chosen file is larger than a backup takes.</summary>
+    public static string BackupFileTooLargeFormat => Get(nameof(BackupFileTooLargeFormat));
+
     /// <summary>Formats the message shown when encoding or composition fails.</summary>
     public static string BackupGenerateFailedFormat => Get(nameof(BackupGenerateFailedFormat));
 
@@ -267,6 +270,9 @@ public static class Strings
 
     /// <summary>Formats the log line of an image that could not be opened.</summary>
     public static string RecoverImageFailedFormat => Get(nameof(RecoverImageFailedFormat));
+
+    /// <summary>An imported image is larger than what is read.</summary>
+    public static string RecoverImageTooLargeFormat => Get(nameof(RecoverImageTooLargeFormat));
 
     /// <summary>Shown when the manual-entry box is empty.</summary>
     public static string RecoverManualEmpty => Get(nameof(RecoverManualEmpty));

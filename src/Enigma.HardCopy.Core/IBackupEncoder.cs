@@ -22,6 +22,9 @@ public interface IBackupEncoder
     /// <paramref name="file"/> is not readable, or <paramref name="fileName"/> is <see langword="null"/>,
     /// empty or white space.
     /// </exception>
+    /// <exception cref="InputTooLargeException">
+    /// <paramref name="file"/> is longer than <see cref="InputLimits.MaxFileSizeInBytes"/>.
+    /// </exception>
     /// <exception cref="BackupTooLargeException">
     /// The file needs more than <see cref="HardCopyFormat.MaxChunkCount"/> chunks at this chunk size.
     /// </exception>

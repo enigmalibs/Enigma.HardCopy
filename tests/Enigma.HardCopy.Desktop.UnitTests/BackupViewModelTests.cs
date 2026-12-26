@@ -81,6 +81,27 @@ public sealed class BackupViewModelTests
     }
 
     [Fact]
+    public async Task ChooseFile_WhenItIsTooLarge_NamesTheLimitAndStaysUsable()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        FakePickedFile huge = FakePickedFile.Failing("disc.iso", new InputTooLargeException("too long"));
+        dialogs.FileToBackUp = huge;
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(InputLimits.MaxFileSizeInBytes, huge.AcceptedSize);
+        Assert.False(viewModel.HasFile);
+        Assert.Equal(
+            StatusMessage.Error(string.Format(CultureInfo.CurrentCulture, Strings.BackupFileTooLargeFormat, 256)),
+            viewModel.Message);
+
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.HasFile);
+    }
+
+    [Fact]
     public async Task SelectedChunkSize_Change_RecomputesTheEstimate()
     {
         (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();

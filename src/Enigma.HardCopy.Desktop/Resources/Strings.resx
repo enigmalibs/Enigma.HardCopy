@@ -192,6 +192,10 @@
     <value>The file could not be read: {0}</value>
     <comment>{0} = the underlying error message.</comment>
   </data>
+  <data name="BackupFileTooLargeFormat" xml:space="preserve">
+    <value>This file is too large: a backup takes files of up to {0:N0} MB.</value>
+    <comment>{0} = the largest file size accepted, in megabytes.</comment>
+  </data>
   <data name="BackupGenerateFailedFormat" xml:space="preserve">
     <value>The PDF could not be produced: {0}</value>
     <comment>{0} = the underlying error message.</comment>
@@ -324,6 +328,10 @@
   <data name="RecoverImageFailedFormat" xml:space="preserve">
     <value>{0} could not be read: {1}</value>
     <comment>{0} = the image's file name. {1} = the underlying error message.</comment>
+  </data>
+  <data name="RecoverImageTooLargeFormat" xml:space="preserve">
+    <value>{0} is too large to read: an image may have up to {1:N0} MB and {2:N0} megapixels. Scan the page at a lower resolution.</value>
+    <comment>{0} = the image's file name. {1} = the largest file size accepted, in megabytes. {2} = the most megapixels accepted.</comment>
   </data>
   <data name="RecoverManualEmpty" xml:space="preserve">
     <value>There is no code text to add.</value>

@@ -88,6 +88,7 @@ public static class BackupMetadataCodec
         if (!TryGetInt32(pairs, VersionKey, out int version)
             || !TryGetString(pairs, FileNameKey, out string? fileName)
             || !TryGetInt64(pairs, SizeKey, out long size)
+            || size > InputLimits.MaxFileSizeInBytes // The size is what decompression is allowed to produce.
             || !TryGetHash(pairs, out string? hash)
             || !TryGetBoolean(pairs, CompressedKey, out bool isCompressed)
             || !TryGetBoolean(pairs, EncryptedKey, out bool isEncrypted)

@@ -57,7 +57,9 @@ public sealed class BackupEncoder : IBackupEncoder
 
         options ??= EncodeOptions.Default;
 
-        byte[] original = await ReadToEndAsync(file, cancellationToken).ConfigureAwait(false);
+        byte[] original = await file
+            .ReadToEndAsync(InputLimits.MaxFileSizeInBytes, cancellationToken)
+            .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
         string sha256Hex = Convert.ToHexStringLower(SHA256.HashData(original));
@@ -119,14 +121,6 @@ public sealed class BackupEncoder : IBackupEncoder
         {
             gzip.Write(original);
         }
-
-        return buffer.ToArray();
-    }
-
-    private static async Task<byte[]> ReadToEndAsync(Stream file, CancellationToken cancellationToken)
-    {
-        using MemoryStream buffer = new();
-        await file.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
 
         return buffer.ToArray();
     }
