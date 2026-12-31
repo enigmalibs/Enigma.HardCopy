@@ -11,7 +11,7 @@ backup printed by 1.0 to 1.6 recovers, on the desktop and on the phone alike, fo
 - **Every QR code is read back before the PDF is made.** If one does not read as what it should hold, no PDF is made and the
   page says which code it was.
 - **A backup has at most 500 pages**, about 6 MB at the default density. A larger one is refused before the work starts, with
-  the number of pages it would need. It used to end in a lack of memory.
+  the number of pages it would need. The whole PDF is made in memory, about 2 GB at this limit.
 - The page estimate counts in a very long file name. At the *Small* density it could promise too few pages.
 
 ### Recovering a file
