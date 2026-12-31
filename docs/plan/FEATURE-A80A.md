@@ -33,7 +33,7 @@ Every other NuGet package is at its latest stable version.
 
 ## PHASE02 — Avalonia 12.2.2 and SkiaSharp 4
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-a80a-phase02-avalonia-skiasharp`
 
 ### Steps

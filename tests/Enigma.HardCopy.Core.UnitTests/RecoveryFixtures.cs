@@ -165,7 +165,8 @@ internal static class RecoveryFixtures
                 surface.Canvas.DrawImage(
                     symbols[index],
                     margin + ((index % columns) * (cell + gap)),
-                    margin + ((index / columns) * (cell + gap)));
+                    margin + ((index / columns) * (cell + gap)),
+                    SKSamplingOptions.Default);
             }
 
             return Encode(surface, format);

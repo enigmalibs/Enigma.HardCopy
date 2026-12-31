@@ -87,7 +87,7 @@
 | FEATURE-4825     | Enigma.Avalonia.Desktop 1.4.0                | DONE        | docs/plan/FEATURE-4825.md     |
 | FEATURE-A80A     | All other packages to latest                 | IN PROGRESS | docs/plan/FEATURE-A80A.md     |
 | - PHASE01        | Icons and Microsoft.Extensions               | DONE        | (in FEATURE-A80A.md)          |
-| - PHASE02        | Avalonia 12.2.2 and SkiaSharp 4              | TODO        | (in FEATURE-A80A.md)          |
+| - PHASE02        | Avalonia 12.2.2 and SkiaSharp 4              | DONE        | (in FEATURE-A80A.md)          |
 | - PHASE03        | CameraX 1.7                                  | TODO        | (in FEATURE-A80A.md)          |
 | CODE-REVIEW-7C14 | [High] Check what a save wrote               | TODO        | docs/plan/CODE-REVIEW-7C14.md |
 | CODE-REVIEW-E63A | [High] Read camera-like frames               | TODO        | docs/plan/CODE-REVIEW-E63A.md |
