@@ -123,6 +123,25 @@ public sealed class BackupViewModelTests
         Assert.NotEqual(atMedium, viewModel.EstimateText);
     }
 
+    // The metadata code records the name, and at the smallest size a long one makes every code larger.
+    [Fact]
+    public async Task TheEstimate_CountsInALongName()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        viewModel.SelectedChunkSize = ChunkSizeOption.For(ChunkSizePreset.Small);
+        byte[] content = BackupFixtures.IncompressibleBytes(60_000);
+
+        dialogs.FileToBackUp = new FakePickedFile("keys.kdbx", content);
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        string? withAShortName = viewModel.EstimateText;
+
+        dialogs.FileToBackUp = new FakePickedFile(new string('鍵', 255), content);
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.NotNull(viewModel.EstimateText);
+        Assert.NotEqual(withAShortName, viewModel.EstimateText);
+    }
+
     [Fact]
     public void SelectedChunkSize_RejectsNull()
     {
@@ -149,7 +168,7 @@ public sealed class BackupViewModelTests
         // Sized against the estimator itself rather than a guessed byte count, so the test states the
         // behaviour — "past the threshold, warn" — and not a number that a layout change would invalidate.
         int length = 512 * 1024;
-        PageLayout layout = PageLayout.Estimate(length, EncodeOptions.FromPreset(ChunkSizePreset.Small));
+        PageLayout layout = PageLayout.Estimate(length, "big.bin", EncodeOptions.FromPreset(ChunkSizePreset.Small));
         Assert.True(layout.PageCount >= BackupViewModel.LargeInputPageThreshold, "the fixture is not large enough");
 
         (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();

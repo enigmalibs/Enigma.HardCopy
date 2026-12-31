@@ -416,6 +416,7 @@ public sealed class BackupViewModel : ObservableObject
         {
             PageLayout layout = PageLayout.Estimate(
                 _source.Content.Length,
+                _source.Name,
                 EncodeOptions.FromPreset(SelectedChunkSize.Preset));
 
             EstimateText = Format(Strings.BackupEstimateFormat, layout.CodeCount, layout.PageCount);

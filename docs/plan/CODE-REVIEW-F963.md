@@ -1,6 +1,6 @@
 # CODE-REVIEW-F963 — [Low] Metadata code in the estimate
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-f963-metadata-in-estimate`
 **Run:** feature/2026-12-31-packages-review-rail

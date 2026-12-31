@@ -202,6 +202,7 @@ public sealed class PageLayout
     /// encoding it — what the UI needs to warn about a large input before any work is done.
     /// </summary>
     /// <param name="fileSizeInBytes">The size of the file to be backed up, in bytes.</param>
+    /// <param name="fileName">The file's name. The metadata code records it, and a long one can make that code the longest.</param>
     /// <param name="encodeOptions">The encoding options, or <see langword="null"/> for <see cref="EncodeOptions.Default"/>.</param>
     /// <param name="pdfOptions">The composition options, or <see langword="null"/> for <see cref="PdfOptions.Default"/>.</param>
     /// <returns>The estimated layout.</returns>
@@ -210,29 +211,34 @@ public sealed class PageLayout
     /// document needs. It assumes the file does not compress — a compressible one produces fewer chunks —
     /// and it sizes the cell for a full chunk even when the file is smaller than one.
     /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="fileName"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="fileSizeInBytes"/> is negative, or no QR symbol can hold a full chunk at the
+    /// <paramref name="fileSizeInBytes"/> is negative, or no QR symbol can hold the longest code at the
     /// error-correction level of <paramref name="pdfOptions"/> — see <see cref="ForCodes"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// A symbol large enough for a full chunk does not fit an A4 page under <paramref name="pdfOptions"/>.
+    /// A symbol large enough for the longest code does not fit an A4 page under <paramref name="pdfOptions"/>.
     /// </exception>
     /// <exception cref="BackupTooLargeException">
     /// Uncompressed, the file would need more than <see cref="HardCopyFormat.MaxChunkCount"/> chunks.
     /// </exception>
     public static PageLayout Estimate(
         long fileSizeInBytes,
+        string fileName,
         EncodeOptions? encodeOptions = null,
         PdfOptions? pdfOptions = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(fileSizeInBytes);
+        ArgumentNullException.ThrowIfNull(fileName);
 
         encodeOptions ??= EncodeOptions.Default;
         pdfOptions ??= PdfOptions.Default;
 
         int chunkCount = Chunker.CountChunks(fileSizeInBytes, encodeOptions.ChunkSizeInBytes);
         BackupTooLargeException.ThrowIfTooMany(chunkCount);
-        int longestCodeLength = GetChunkCodeLength(Math.Max(chunkCount, 1), encodeOptions.ChunkSizeInBytes);
+        int longestCodeLength = Math.Max(
+            GetChunkCodeLength(Math.Max(chunkCount, 1), encodeOptions.ChunkSizeInBytes),
+            GetMetadataCodeLength(chunkCount, fileSizeInBytes, fileName, encodeOptions.ChunkSizeInBytes));
 
         return Create(
             chunkCount + 1,
@@ -261,7 +267,7 @@ public sealed class PageLayout
 
     /// <summary>
     /// Returns the length of the code carrying chunk <paramref name="chunkCount"/> of
-    /// <paramref name="chunkCount"/> — the longest a code of such a backup can be, since the index and
+    /// <paramref name="chunkCount"/> — the longest a data code of such a backup can be, since the index and
     /// total fields are at their widest and the payload is a full chunk.
     /// </summary>
     private static int GetChunkCodeLength(int chunkCount, int chunkSizeInBytes)
@@ -271,6 +277,23 @@ public sealed class PageLayout
         string header = HeaderCodec.FormatHeader(new CodeHeader("AAAA", chunkCount, chunkCount, uint.MaxValue));
 
         return header.Length + 1 + Base32.GetSymbolCount(chunkSizeInBytes);
+    }
+
+    /// <summary>Returns the length of the metadata code, written the way the encoder writes it.</summary>
+    private static int GetMetadataCodeLength(int chunkCount, long fileSizeInBytes, string fileName, int chunkSizeInBytes)
+    {
+        // The hash, the flag and the date take the same room whatever they say.
+        BackupMetadata metadata = new()
+        {
+            FileName = fileName,
+            OriginalSizeInBytes = fileSizeInBytes,
+            Sha256Hex = new string('0', 64),
+            IsCompressed = false,
+            ChunkSizeInBytes = chunkSizeInBytes,
+            CreatedOn = DateOnly.MinValue,
+        };
+
+        return BackupEncoder.FormatMetadataCode("AAAA", chunkCount, metadata).Length;
     }
 
     private static PageLayout Create(int codeCount, int qrVersion, PdfOptions options)

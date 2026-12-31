@@ -217,7 +217,7 @@ public sealed class PageLayoutTests
         byte[] content = compressible ? Compressible() : Incompressible(60_000);
         EncodedBackup backup = await EncodeAsync(preset, content);
 
-        PageLayout estimated = PageLayout.Estimate(content.Length, EncodeOptions.FromPreset(preset));
+        PageLayout estimated = PageLayout.Estimate(content.Length, FileName, EncodeOptions.FromPreset(preset));
         PageLayout actual = PageLayout.ForBackup(backup);
 
         Assert.True(
@@ -226,13 +226,41 @@ public sealed class PageLayoutTests
         Assert.True(estimated.CodeCount >= actual.CodeCount);
     }
 
+    // The metadata code records the name. With one as long as a file system allows — three bytes for each of these characters,
+    // the bar because it is escaped — it is longer than a data code at the smallest size, and every code prints larger.
+    [Theory]
+    [InlineData(ChunkSizePreset.Small, '鍵')]
+    [InlineData(ChunkSizePreset.Small, '|')]
+    [InlineData(ChunkSizePreset.Medium, '鍵')]
+    [InlineData(ChunkSizePreset.Large, '鍵')]
+    public async Task Estimate_WithALongName_NeverPromisesFewerPagesThanTheRealBackupNeeds(
+        ChunkSizePreset preset,
+        char character)
+    {
+        string fileName = new(character, 255);
+
+        foreach (int length in (int[])[0, 100, 6_000, 60_000])
+        {
+            byte[] content = Incompressible(length);
+            EncodedBackup backup = await EncodeAsync(preset, content, fileName);
+
+            PageLayout estimated = PageLayout.Estimate(length, fileName, EncodeOptions.FromPreset(preset));
+            PageLayout actual = PageLayout.ForBackup(backup);
+
+            Assert.True(
+                estimated.PageCount >= actual.PageCount,
+                $"{length} bytes: estimated {estimated.PageCount} pages, the document needs {actual.PageCount}.");
+            Assert.True(estimated.QrVersion >= actual.QrVersion);
+        }
+    }
+
     [Fact]
     public async Task Estimate_AnIncompressibleFile_LandsOnTheRealPageCount()
     {
         byte[] content = Incompressible(60_000);
         EncodedBackup backup = await EncodeAsync(ChunkSizePreset.Medium, content);
 
-        PageLayout estimated = PageLayout.Estimate(content.Length);
+        PageLayout estimated = PageLayout.Estimate(content.Length, FileName);
 
         Assert.Equal(PageLayout.ForBackup(backup).PageCount, estimated.PageCount);
     }
@@ -240,7 +268,7 @@ public sealed class PageLayoutTests
     [Fact]
     public void Estimate_ZeroBytes_IsOnePage()
     {
-        PageLayout layout = PageLayout.Estimate(0);
+        PageLayout layout = PageLayout.Estimate(0, FileName);
 
         Assert.Equal(1, layout.CodeCount);
         Assert.Equal(1, layout.PageCount);
@@ -252,8 +280,8 @@ public sealed class PageLayoutTests
     [InlineData(10_000_000L)]
     public void Estimate_MoreBytes_NeverMeansFewerPages(long fileSizeInBytes)
     {
-        PageLayout smaller = PageLayout.Estimate(fileSizeInBytes);
-        PageLayout larger = PageLayout.Estimate(fileSizeInBytes * 2);
+        PageLayout smaller = PageLayout.Estimate(fileSizeInBytes, FileName);
+        PageLayout larger = PageLayout.Estimate(fileSizeInBytes * 2, FileName);
 
         Assert.True(larger.PageCount >= smaller.PageCount);
         Assert.True(larger.CodeCount > smaller.CodeCount);
@@ -264,13 +292,13 @@ public sealed class PageLayoutTests
     {
         long largest = (long)HardCopyFormat.MaxChunkCount * (int)ChunkSizePreset.Medium;
 
-        Assert.Equal(HardCopyFormat.MaxChunkCount + 1, PageLayout.Estimate(largest).CodeCount);
-        Assert.Throws<BackupTooLargeException>(() => PageLayout.Estimate(largest + 1));
+        Assert.Equal(HardCopyFormat.MaxChunkCount + 1, PageLayout.Estimate(largest, FileName).CodeCount);
+        Assert.Throws<BackupTooLargeException>(() => PageLayout.Estimate(largest + 1, FileName));
     }
 
     [Fact]
     public void Estimate_NegativeSize_Throws()
-        => Assert.Throws<ArgumentOutOfRangeException>(() => PageLayout.Estimate(-1));
+        => Assert.Throws<ArgumentOutOfRangeException>(() => PageLayout.Estimate(-1, FileName));
 
     /// <summary>A structurally valid code carrying a full default-size chunk — the longest a backup produces.</summary>
     private static string FullChunkCode()
@@ -284,14 +312,17 @@ public sealed class PageLayoutTests
     private static float GridHeight(PageLayout layout, int rows)
         => rows == 0 ? 0f : (rows * layout.CellHeightInMillimetres) + ((rows - 1) * layout.SpacingInMillimetres);
 
-    private static async Task<EncodedBackup> EncodeAsync(ChunkSizePreset preset, byte[]? content = null)
+    private static async Task<EncodedBackup> EncodeAsync(
+        ChunkSizePreset preset,
+        byte[]? content = null,
+        string fileName = FileName)
     {
         using MemoryStream stream = new(content ?? Incompressible(30_000));
         BackupEncoder encoder = new(new FixedBackupIdGenerator(), new FixedTimeProvider());
 
         return await encoder.EncodeAsync(
             stream,
-            FileName,
+            fileName,
             EncodeOptions.FromPreset(preset),
             TestContext.Current.CancellationToken);
     }
