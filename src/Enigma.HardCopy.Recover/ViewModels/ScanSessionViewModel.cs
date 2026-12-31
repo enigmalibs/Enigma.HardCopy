@@ -105,6 +105,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         // The ViewModel is a singleton that lives as long as the process, exactly like the scanner, so the
         // subscription never needs undoing.
         _scanner.CodesScanned += OnCodesScanned;
+        _scanner.CameraLost += OnCameraLost;
         Progress.PropertyChanged += OnProgressChanged;
     }
 
@@ -357,6 +358,21 @@ public sealed class ScanSessionViewModel : ObservableObject
         // another page. An accepted one stays known.
         _seen.ExceptWith(_refused);
         _refused.Clear();
+    }
+
+    /// <summary>
+    /// Puts the page back to where the camera can be started again. The codes read so far exist nowhere else, and stay.
+    /// </summary>
+    private void OnCameraLost(object? sender, EventArgs e)
+    {
+        if (State is not ScanState.Scanning)
+        {
+            return;
+        }
+
+        StopCamera();
+        CameraProblem = Strings.CameraLost;
+        State = ScanState.Ready;
     }
 
     private void OnCodesScanned(object? sender, CodesScannedEventArgs e)

@@ -120,6 +120,9 @@
   <data name="CameraUnavailable" xml:space="preserve">
     <value>No camera could be started on this device.</value>
   </data>
+  <data name="CameraLost" xml:space="preserve">
+    <value>The camera has stopped. Every code read so far is kept: start scanning again to go on.</value>
+  </data>
   <data name="SessionComplete" xml:space="preserve">
     <value>Every code is in. Save the recovered file.</value>
   </data>

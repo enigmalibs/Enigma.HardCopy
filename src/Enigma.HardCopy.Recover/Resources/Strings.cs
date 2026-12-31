@@ -82,6 +82,9 @@ public static class Strings
     /// <summary>Why nothing scans when there is no usable camera.</summary>
     public static string CameraUnavailable => Get(nameof(CameraUnavailable));
 
+    /// <summary>Why a scan ended by itself, and that nothing is lost.</summary>
+    public static string CameraLost => Get(nameof(CameraLost));
+
     /// <summary>Announced when the last missing code arrives.</summary>
     public static string SessionComplete => Get(nameof(SessionComplete));
 

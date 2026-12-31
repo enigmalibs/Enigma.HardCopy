@@ -18,6 +18,9 @@ internal sealed class FakeCameraScanner : ICameraScanner
     /// <remarks>The preview looks at frames and the session never does, so only <see cref="Deliver"/> raises it.</remarks>
     public event EventHandler<CameraFrameEventArgs>? FrameAvailable;
 
+    /// <inheritdoc/>
+    public event EventHandler? CameraLost;
+
     /// <summary>Gets a value indicating whether anybody looks at the frames.</summary>
     internal bool HasViewer => FrameAvailable is not null;
 
@@ -81,6 +84,13 @@ internal sealed class FakeCameraScanner : ICameraScanner
     {
         StopCount++;
         IsRunning = false;
+    }
+
+    /// <summary>Fails while running, as a camera does that the system takes away for good.</summary>
+    internal void Fail()
+    {
+        IsRunning = false;
+        CameraLost?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Hands out one frame's picture, whether or not the camera is running.</summary>

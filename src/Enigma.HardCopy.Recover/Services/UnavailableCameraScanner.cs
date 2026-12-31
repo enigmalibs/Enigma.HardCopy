@@ -31,6 +31,14 @@ public sealed class UnavailableCameraScanner : ICameraScanner
     }
 
     /// <inheritdoc/>
+    /// <remarks>Never raised, so subscriptions are not even kept.</remarks>
+    public event EventHandler? CameraLost
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc/>
     public bool CanZoom => false;
 
     /// <inheritdoc/>

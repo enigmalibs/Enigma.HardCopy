@@ -33,6 +33,12 @@ public interface ICameraScanner
     event EventHandler<CameraFrameEventArgs>? FrameAvailable;
 
     /// <summary>
+    /// Occurs when a running camera has stopped by itself and will not come back: it failed, or the system took it away for
+    /// good. Raised on the UI thread, once the scanner is stopped. <see cref="StartAsync"/> may be tried again.
+    /// </summary>
+    event EventHandler? CameraLost;
+
+    /// <summary>
     /// Gets a value indicating whether the running camera can show the paper twice as large; <see langword="false"/> while
     /// none runs.
     /// </summary>

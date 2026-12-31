@@ -1,6 +1,6 @@
 # CODE-REVIEW-D78C — [Medium] Notice a lost camera
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d78c-notice-lost-camera`
 **Run:** feature/2026-12-31-packages-review-rail
