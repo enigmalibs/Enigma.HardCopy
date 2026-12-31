@@ -23,6 +23,9 @@ public interface IPdfComposer
     /// <paramref name="backup"/> holds no codes, or its longest code cannot be printed under
     /// <paramref name="options"/> — see <see cref="PageLayout.ForBackup"/>.
     /// </exception>
+    /// <exception cref="UnreadableCodeException">
+    /// A QR symbol does not read back as its code. No document is made: it could not be recovered.
+    /// </exception>
     /// <exception cref="System.OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     byte[] Compose(EncodedBackup backup, PdfOptions? options = null, CancellationToken cancellationToken = default);
 }

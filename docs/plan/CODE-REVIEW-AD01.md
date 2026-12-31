@@ -1,6 +1,6 @@
 # CODE-REVIEW-AD01 — [Medium] Decode what is printed
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** CODE-REVIEW (2 phases)
 **Branch:** `review/code-review-ad01-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-31-packages-review-rail
@@ -28,7 +28,7 @@ Locations, at `bd3052c`; earlier items of the run may have moved them:
 
 ## PHASE01 — Read each symbol back
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-ad01-phase01-read-symbols-back`
 
 ### Steps

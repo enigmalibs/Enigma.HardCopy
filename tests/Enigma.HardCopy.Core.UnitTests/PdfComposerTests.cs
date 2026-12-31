@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Core.UnitTests.TestDoubles;
 using Enigma.HardCopy.TestSupport;
+using SkiaSharp;
 using Xunit;
 
 namespace Enigma.HardCopy.Core.UnitTests;
@@ -162,6 +163,73 @@ public sealed class PdfComposerTests
         Assert.Throws<ArgumentException>(() => new PdfComposer().Compose(backup, options, Cancellation));
     }
 
+    // What a defect of the renderer would look like: a symbol that holds another code, or none, or that is no picture at
+    // all. Printed, each of them would be a backup that is found to be incomplete on the day it is needed.
+    [Theory]
+    [InlineData("another code", 0)]
+    [InlineData("another code", 3)]
+    [InlineData("blank", 1)]
+    [InlineData("no picture", 2)]
+    public async Task Compose_ASymbolThatDoesNotReadAsItsCode_MakesNoDocument(string defect, int spoiled)
+    {
+        EncodedBackup backup = await EncodeAsync(ChunkSizePreset.Small, Incompressible(2_500));
+        PdfComposer composer = new((code, options) =>
+        {
+            QrSymbol symbol = QrRenderer.Render(code, options);
+            if (code != backup.Codes[spoiled])
+            {
+                return symbol;
+            }
+
+            return defect switch
+            {
+                "another code" => QrRenderer.Render(backup.Codes[spoiled + 1], options),
+                "blank" => WithPicture(symbol, BlankPicture()),
+                _ => WithPicture(symbol, [1, 2, 3]),
+            };
+        });
+
+        UnreadableCodeException refused = Assert.Throws<UnreadableCodeException>(
+            () => composer.Compose(backup, null, Cancellation));
+
+        Assert.Equal(spoiled, refused.CodeIndex);
+    }
+
+    [Fact]
+    public async Task Compose_SeveralUnreadableSymbols_NamesTheFirst()
+    {
+        EncodedBackup backup = await EncodeAsync(ChunkSizePreset.Small, Incompressible(4_000));
+        PdfComposer composer = new((code, options) =>
+        {
+            QrSymbol symbol = QrRenderer.Render(code, options);
+
+            return code == backup.Codes[0] || code == backup.Codes[1] ? symbol : WithPicture(symbol, BlankPicture());
+        });
+
+        Assert.Equal(
+            2,
+            Assert.Throws<UnreadableCodeException>(() => composer.Compose(backup, null, Cancellation)).CodeIndex);
+    }
+
+    [Fact]
+    public async Task Compose_CancelledWhileRendering_Throws()
+    {
+        EncodedBackup backup = await EncodeAsync(ChunkSizePreset.Small, Incompressible(2_500));
+        using CancellationTokenSource cancellation = new();
+        PdfComposer composer = new((code, options) =>
+        {
+            // The last symbol, so that only the reading back is left to notice it.
+            if (code == backup.Codes[^1])
+            {
+                cancellation.Cancel();
+            }
+
+            return QrRenderer.Render(code, options);
+        });
+
+        Assert.ThrowsAny<OperationCanceledException>(() => composer.Compose(backup, null, cancellation.Token));
+    }
+
     [Fact]
     public async Task Compose_AlreadyCancelled_Throws()
     {
@@ -196,6 +264,23 @@ public sealed class PdfComposerTests
         }
 
         return count;
+    }
+
+    private static QrSymbol WithPicture(QrSymbol symbol, byte[] png) => new()
+    {
+        Png = png,
+        Version = symbol.Version,
+        ModulesPerSide = symbol.ModulesPerSide,
+        PixelsPerModule = symbol.PixelsPerModule,
+    };
+
+    private static byte[] BlankPicture()
+    {
+        using SKBitmap blank = new(400, 400);
+        blank.Erase(SKColors.White);
+        using SKData png = blank.Encode(SKEncodedImageFormat.Png, 100);
+
+        return png.ToArray();
     }
 
     private static async Task<EncodedBackup> EncodeAsync(

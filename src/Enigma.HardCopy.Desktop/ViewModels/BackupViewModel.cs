@@ -342,6 +342,11 @@ public sealed class BackupViewModel : ObservableObject
             Message = StatusMessage.Error(
                 Format(Strings.BackupTooLargeFormat, ex.ChunkCount, HardCopyFormat.MaxChunkCount));
         }
+        catch (UnreadableCodeException ex)
+        {
+            _logger.LogError(ex, "A QR symbol did not read back, so no PDF was made.");
+            Message = StatusMessage.Error(Format(Strings.BackupUnreadableCodeFormat, ex.CodeIndex));
+        }
         catch (Exception ex)
         {
             // A backup that cannot be produced must be reported, not swallowed and not allowed to take the

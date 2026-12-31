@@ -158,6 +158,9 @@ public static class Strings
     /// <summary>Formats the message shown when the file needs more codes than one backup holds.</summary>
     public static string BackupTooLargeFormat => Get(nameof(BackupTooLargeFormat));
 
+    /// <summary>Formats the message shown when a QR symbol does not read back as its code.</summary>
+    public static string BackupUnreadableCodeFormat => Get(nameof(BackupUnreadableCodeFormat));
+
     /// <summary>Formats the message shown when the PDF cannot be written.</summary>
     public static string BackupWriteFailedFormat => Get(nameof(BackupWriteFailedFormat));
 

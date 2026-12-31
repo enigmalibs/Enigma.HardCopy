@@ -293,6 +293,26 @@ public sealed class BackupViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    [Fact]
+    public async Task Generate_WhenACodeCannotBeReadBack_WritesNothing_AndSaysWhatToTry()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(
+            new FakePdfComposer { OnCompose = _ => throw new UnreadableCodeException(7) });
+        FakeSaveTarget target = new("out.pdf");
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = target;
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        Assert.Null(target.Written);
+        Assert.Equal(
+            StatusMessage.Error(string.Format(CultureInfo.CurrentCulture, Strings.BackupUnreadableCodeFormat, 7)),
+            viewModel.Message);
+        Assert.True(viewModel.GenerateCommand.CanExecute(null));
+    }
+
     // From here on a cancel could only destroy the file being replaced, so none is offered and none gets through.
     [Fact]
     public async Task Generate_OnceItIsWriting_CanNoLongerBeCancelled()
