@@ -32,9 +32,9 @@ namespace Enigma.HardCopy.Recover.Android;
 /// <remarks>
 /// <para>
 /// <b>One use case, frames only.</b> CameraX delivers each frame to an analyzer on a dedicated thread, and nothing
-/// else is bound — no native preview surface. That thread hands the frame to <see cref="FrameAvailable"/> for the
-/// preview, and offers its luminance to a <see cref="FrameCodeReader"/>: a frame that arrives while an earlier one is
-/// being read is shown but not read.
+/// else is bound — no native preview surface. That thread hands the frame to a <see cref="CameraFrameHandler"/>, which reads
+/// its codes and raises <see cref="FrameAvailable"/> for the preview: a frame that arrives while an earlier one is being read
+/// is shown but not read.
 /// </para>
 /// <para>
 /// <b>Nothing leaves the process, and nothing is written.</b> Decoding is ZXing behind Core's
@@ -67,7 +67,7 @@ internal sealed class CameraXScanner : ICameraScanner
 
     private readonly ActivityTracker _activities;
     private readonly ILogger<CameraXScanner> _logger;
-    private readonly FrameCodeReader _reader;
+    private readonly CameraFrameHandler _frames;
     private readonly IExecutorService _analysisThread = Executors.NewSingleThreadExecutor()
         ?? throw new InvalidOperationException("No executor could be created for the camera frames.");
 
@@ -91,7 +91,10 @@ internal sealed class CameraXScanner : ICameraScanner
 
         _activities = activities;
         _logger = logger;
-        _reader = new FrameCodeReader(codes => CodesScanned?.Invoke(this, new CodesScannedEventArgs(codes)), logger);
+        _frames = new CameraFrameHandler(
+            codes => CodesScanned?.Invoke(this, new CodesScannedEventArgs(codes)),
+            frame => FrameAvailable?.Invoke(this, new CameraFrameEventArgs(frame)),
+            logger);
     }
 
     /// <inheritdoc/>
@@ -144,7 +147,7 @@ internal sealed class CameraXScanner : ICameraScanner
             return CameraStartResult.Unavailable;
         }
 
-        _reader.Start();
+        _frames.Start();
         _running = true;
 
         return CameraStartResult.Started;
@@ -172,7 +175,7 @@ internal sealed class CameraXScanner : ICameraScanner
     public void Stop()
     {
         // First, so that no code goes out while the frames are being unbound.
-        _reader.Stop();
+        _frames.Stop();
         if (!_running)
         {
             return;
@@ -253,28 +256,34 @@ internal sealed class CameraXScanner : ICameraScanner
             int height = image.Height;
 
             int lumaLength = CopyPlane(planes[0], ref _y);
-            CopyPlane(planes[1], ref _u);
-            CopyPlane(planes[2], ref _v);
-
-            YuvFrame frame = new(
+            _frames.Take(
                 _y,
-                planes[0].RowStride,
-                _u,
-                _v,
-                planes[1].RowStride,
-                planes[1].PixelStride,
+                lumaLength,
                 width,
                 height,
-                image.ImageInfo?.RotationDegrees ?? 0);
+                planes[0].RowStride,
+                () =>
+                {
+                    CopyPlane(planes[1], ref _u);
+                    CopyPlane(planes[2], ref _v);
 
-            FrameAvailable?.Invoke(this, new CameraFrameEventArgs(frame));
-            _reader.Offer(_y, lumaLength, width, height, planes[0].RowStride);
+                    return new YuvFrame(
+                        _y,
+                        planes[0].RowStride,
+                        _u,
+                        _v,
+                        planes[1].RowStride,
+                        planes[1].PixelStride,
+                        width,
+                        height,
+                        image.ImageInfo?.RotationDegrees ?? 0);
+                });
         }
         catch (Exception ex)
         {
             // This runs on a Java thread: an exception escaping here would end the process. One bad frame is not worth
             // that — the next one is a few milliseconds away.
-            _logger.LogError(ex, "A camera frame could not be processed.");
+            _frames.ReportLostFrame(ex);
         }
         finally
         {

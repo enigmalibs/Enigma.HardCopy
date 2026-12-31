@@ -1,6 +1,6 @@
 # CODE-REVIEW-80B9 — [Medium] Read a frame before showing it
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-80b9-read-before-preview`
 **Run:** feature/2026-12-31-packages-review-rail
