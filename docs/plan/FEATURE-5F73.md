@@ -1,6 +1,6 @@
 # FEATURE-5F73 — Android packaging folder
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-5f73-android-packaging`
 **Run:** feature/2026-12-31-android-packaging

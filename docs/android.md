@@ -75,7 +75,8 @@ The APK is `src/Enigma.HardCopy.Recover.Android/bin/Release/net10.0-android/publ
 from that source.
 
 It is signed with the .NET SDK's local debug key: fine for your own phones, **not for publishing** — a release APK
-is built as described in the next section.
+is built as described in the next section. `packaging/android/android-signed-apk.sh --debug-key` makes the same APK from
+a cleaned tree, as `artifacts/Enigma.HardCopy.Recover-<version>-debug-key.apk`.
 
 ## 5. Release APK
 
@@ -93,35 +94,41 @@ keytool -genkeypair -v -keystore hardcopy-recover.keystore -storetype PKCS12 -al
 `keytool` comes with the JDK. It asks for a password, which PKCS12 uses for the key as well. The key is valid for
 10,000 days, beyond the 25 years Android recommends.
 
-- **Keep the file outside the repository** — `*.keystore` and `*.jks` are ignored, as a safety net only.
+- **Keep the file outside the repository**, in `~/keystores/`, where the scripts look for it — `*.keystore` and `*.jks` are ignored, as a safety net only.
 - **Back up the file and its password** somewhere as safe as the paper backups this app recovers. Lose them and no
   later release can update the installed app: every user has to uninstall and reinstall. Leak them and someone
   else can sign an "update".
 
 ### Build it
 
-The release scripts read the key from three environment variables, and refuse to build without the first two:
-
-| Variable | Value |
-|---|---|
-| `HARDCOPY_ANDROID_KEYSTORE` | the keystore file |
-| `HARDCOPY_ANDROID_KEYSTORE_PASSWORD` | its password |
-| `HARDCOPY_ANDROID_KEY_ALIAS` | the key's alias — only if it is not `hardcopy-recover` |
+One command cleans the working tree, asks for the keystore's password without showing it, and writes the signed APK to
+`artifacts/Enigma.HardCopy.Recover-<version>.apk`:
 
 ```bash
-export HARDCOPY_ANDROID_KEYSTORE=~/keys/hardcopy-recover.keystore
-read -rs HARDCOPY_ANDROID_KEYSTORE_PASSWORD && export HARDCOPY_ANDROID_KEYSTORE_PASSWORD
-scripts/publish-android.sh
+packaging/android/android-signed-apk.sh
 ```
 
 ```powershell
-$env:HARDCOPY_ANDROID_KEYSTORE = "$HOME\keys\hardcopy-recover.keystore"
-$env:HARDCOPY_ANDROID_KEYSTORE_PASSWORD = Read-Host -MaskInput 'Keystore password'   # PowerShell 7.1+
-./scripts/publish-android.ps1
+.\packaging\android\android-signed-apk.ps1
 ```
 
-Either script writes `artifacts/Enigma.HardCopy.Recover-<version>.apk`. The password reaches the build as an
-`env:` reference, so it appears neither on the command line nor in the build log.
+From a `cmd` prompt, `packaging\android\android-signed-apk.bat` runs the PowerShell script past the execution policy and
+passes its arguments on. The scripts take the key from `~/keystores/hardcopy-recover.keystore`, unless these environment
+variables say otherwise:
+
+| Variable | Value | When it is not set |
+|---|---|---|
+| `HARDCOPY_ANDROID_KEYSTORE` | the keystore file | `~/keystores/hardcopy-recover.keystore` |
+| `HARDCOPY_ANDROID_KEYSTORE_PASSWORD` | its password | the script asks for it |
+| `HARDCOPY_ANDROID_KEY_ALIAS` | the key's alias | `hardcopy-recover` |
+
+Without the keystore, they stop before they delete or build anything; they never fall back to the debug key. The password
+reaches the build as an `env:` reference, so it appears neither on the command line nor in the build log.
+
+The cleaning is `git clean -dxf`: a signing that fails leaves an unsigned `-Signed.apk` behind, which the next build would
+take as up to date. It deletes every file git does not track — `bin/`, `obj/`, IDE folders — except keystores
+(`*.keystore`, `*.jks`) and `artifacts/`, where only an APK of the same name is replaced. A new file you have not added yet
+stops the script; `--force` (`-Force`) deletes it too. Close the IDE first.
 
 The version comes from `<Version>` in `Directory.Build.props`, like every other artifact's. It becomes the APK's
 `versionName`, and also its `versionCode` — the number Android compares to decide what is an upgrade — as
@@ -152,6 +159,7 @@ nothing, so nothing is lost. The same is true the other way round, to go back to
 |---|---|
 | The app closes instantly after `adb install` of a **Debug** APK; logcat says *No assemblies found … Assuming this is part of Fast Deployment* | Debug builds keep their assemblies out of the APK and push them separately. Install Debug builds with `-t:Install`, or use the Release APK. |
 | `adb install` of a release APK fails with *INSTALL_FAILED_UPDATE_INCOMPATIBLE: … signatures do not match newer version*, or the phone refuses to install it | A build signed with a different key — a debug-signed development build — is already installed. Uninstall it first; the app stores nothing, so nothing is lost. See [Phones that have a development build](#phones-that-have-a-development-build). |
+| `dotnet publish` fails with `MSB6006: "java" exited with code 2` | The signing failed: usually a wrong password or alias. Run the script again with the right one; `keytool -list -keystore <file>` lists the aliases. |
 | A screenshot or screen recording of the app is black | Deliberate: the app blocks screen capture, because the screen shows the secret being recovered. |
 | *The camera permission was refused* and no prompt appears any more | Android stops asking after the permission was refused twice. Allow the camera in *Settings → Apps → HardCopy Recover → Permissions*. |
 | On an emulator, the first *Start scanning* takes up to a minute | CameraX waits for every camera the device claims, and an AVD without a front camera makes it retry its enumeration. Emulator-specific. |
@@ -172,18 +180,18 @@ emulator 36.5 with a `Pixel6_API36` x86_64 AVD whose back camera is *Emulated*):
   is allowed and the refusal message when it is not; the Release APK requests the camera permission only.
 - **Release APK** (Arch Linux, .NET SDK 10.0.103, `android` workload 36.1.118, build-tools 36.0.0, emulator with a
   `Pixel_6_API_36` x86_64 AVD):
-  - **Run:** `scripts/publish-android.sh`, and `scripts/publish-android.ps1` under PowerShell 7.6 on Linux, with a
-    throwaway key made by the `keytool` command above, then `aapt2 dump badging` and
-    `apksigner verify --print-certs` on the result.
-  - **Observed:** both scripts stop without the environment variables. With them, each produces
-    `Enigma.HardCopy.Recover-1.1.0.apk` with `versionCode='10100'`, `versionName='1.1.0'`, signed with the
-    throwaway certificate rather than the debug one. That APK installs on the emulator once the debug-signed build
-    is uninstalled, and starts.
+  - **Run at 1.7.0:** `android-signed-apk.sh`, and `android-signed-apk.ps1` under PowerShell 7.6 on Linux, in clones of
+    this repository and from another directory, with a throwaway key and with the debug key, then `aapt2 dump badging` and
+    `apksigner verify --print-certs` on the results.
+  - **Observed:** both scripts stop, and delete nothing, without the keystore, without a password, or with a new file in
+    the tree. Otherwise each produces its APK with `versionCode='10700'` and `versionName='1.7.0'`, signed with the
+    throwaway certificate or, with the debug key, with the debug one. Keystores and the other files in `artifacts/` are
+    still there afterwards.
   - **At 1.2.0:** the release APK reports `versionCode='10200'` and `versionName='1.2.0'`, is signed with APK
     Signature Schemes v2 and v3, and requests the camera permission only. Installed over a debug-signed
     development build, it is refused with `INSTALL_FAILED_UPDATE_INCOMPATIBLE: … signatures do not match newer
     version`. Once that build is uninstalled, it installs and starts.
-  - **Not run:** `publish-android.ps1` on Windows.
+  - **Not run:** `android-signed-apk.ps1` and `android-signed-apk.bat` on Windows.
 - **How large a code has to be**, on computed 1920×1080 frames: a page of nine codes, turned, tilted, unevenly lit, noisy
   and slightly out of focus, the phone pointed at the middle one. `ImageDecoderFrameTests` holds the decoder to it.
   - **Observed:** at all three densities the code is read from 2.5 pixels per module when the frame is slightly soft (a
