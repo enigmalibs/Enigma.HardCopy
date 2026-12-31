@@ -14,9 +14,9 @@ control library, with icons from `Enigma.Icons.Phosphor` — plus **HardCopy Rec
 recovers a backup by scanning its codes with the phone's camera and stores nothing on the phone (see
 [Recovering on Android](#recovering-on-android)).
 
-> **What's new in 1.6.0** — a **mistyped code number** no longer costs the recovery, a failed save leaves **no truncated
-> file** behind, and the phone app **survives a camera that fails**. 1.5.0 brought an icon that fills its frame. **The
-> format is untouched — backups printed by 1.0 to 1.5 still recover**, for files of up to 256 MiB. See
+> **What's new in 1.7.0** — **every code is read back before it is printed**, scans are read **at any resolution**, a saved
+> file is **checked before it is called saved**, and the phone app has a **zoom and a light**. 1.6.0 made a mistyped code
+> number harmless. **The format is untouched — backups printed by 1.0 to 1.6 still recover**, for files of up to 256 MiB. See
 > [RELEASENOTES.md](RELEASENOTES.md).
 
 ## Why paper
@@ -34,13 +34,13 @@ required on the machine that runs it**.
 
 | Platform | Archive | Run |
 |---|---|---|
-| Windows (x64) | `Enigma.HardCopy-1.6.0-win-x64.zip` | `Enigma.HardCopy.Desktop.exe` |
-| Linux (x64) | `Enigma.HardCopy-1.6.0-linux-x64.zip` | `./Enigma.HardCopy.Desktop` |
+| Windows (x64) | `Enigma.HardCopy-1.7.0-win-x64.zip` | `Enigma.HardCopy.Desktop.exe` |
+| Linux (x64) | `Enigma.HardCopy-1.7.0-linux-x64.zip` | `./Enigma.HardCopy.Desktop` |
 
 On Linux, if the archive was produced on Windows the executable bit does not survive the zip — run
 `chmod +x Enigma.HardCopy.Desktop` once after unpacking.
 
-On Windows there is also an installer, `Enigma.HardCopy.1.6.0.msi`: it installs **Enigma HardCopy** for all users,
+On Windows there is also an installer, `Enigma.HardCopy.1.7.0.msi`: it installs **Enigma HardCopy** for all users,
 with a shortcut on the desktop and one in the Start menu, and a later MSI upgrades it in place. Unlike the archive,
 the installed application needs the .NET 10 runtime. See *Building the Windows installer*.
 
@@ -60,7 +60,7 @@ It writes `~/.local/share/enigma-hardcopy` (the application), `~/.local/bin/enig
 `XDG_BIN_HOME`. Run it again to upgrade in place. `packaging/linux/uninstall.sh` removes exactly that, and never
 your settings in `~/.config/Enigma.HardCopy`.
 
-The Android app, **HardCopy Recover**, is a single APK: `Enigma.HardCopy.Recover-1.6.0.apk` (Android 7.0 or later,
+The Android app, **HardCopy Recover**, is a single APK: `Enigma.HardCopy.Recover-1.7.0.apk` (Android 7.0 or later,
 64-bit). Open it on the phone and allow installing apps from that source, or `adb install` it. It is signed with
 the project's release key: if a build made from source is already on the phone, uninstall that first, since
 Android refuses an update with a different signature. See [Recovering on Android](#recovering-on-android).

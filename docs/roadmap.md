@@ -108,4 +108,4 @@
 | CODE-REVIEW-F963 | [Low] Metadata code in the estimate          | DONE   | docs/plan/CODE-REVIEW-F963.md |
 | CODE-REVIEW-22F0 | [Low] A limit of printed pages               | DONE   | docs/plan/CODE-REVIEW-22F0.md |
 | FEATURE-9C5A     | Small icon navigation rail                   | DONE   | docs/plan/FEATURE-9C5A.md     |
-| FEATURE-DD13     | Release 1.7.0                                | TODO   | docs/plan/FEATURE-DD13.md     |
+| FEATURE-DD13     | Release 1.7.0                                | DONE   | docs/plan/FEATURE-DD13.md     |
