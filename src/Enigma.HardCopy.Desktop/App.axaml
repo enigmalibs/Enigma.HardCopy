@@ -53,7 +53,10 @@
     <!-- The application's whole visual vocabulary: type-scale, spacing and severity-colour classes over
          the library theme's Enigma* brushes, not a restyling of the controls. TextBox and ComboBox are
          deliberately absent — the library's dictionary restyles those two by overriding FluentTheme's own
-         TextControl* / ComboBox* keys, so hand-styling them here would only fight it. -->
+         TextControl* / ComboBox* keys, so hand-styling them here would only fight it.
+
+         Most of the classes are shared with the recovery app. Those below change or add to them, so they come after. -->
+    <StyleInclude Source="avares://Enigma.HardCopy.UI/Styles/SharedStyles.axaml" />
 
     <Style Selector="StackPanel.page">
       <Setter Property="Margin" Value="24" />
@@ -62,42 +65,13 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
-    <Style Selector="TextBlock.h1">
-      <Setter Property="FontSize" Value="22" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-
     <Style Selector="TextBlock.h2">
       <Setter Property="FontSize" Value="14" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style Selector="TextBlock.body">
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
-    </Style>
-
-    <Style Selector="TextBlock.hint">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
-    </Style>
-
+    <!-- So that the values of a card start at the same place. -->
     <Style Selector=":is(TextBlock).field">
-      <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="MinWidth" Value="120" />
-      <Setter Property="Margin" Value="0,0,12,4" />
-    </Style>
-
-    <Style Selector=":is(TextBlock).value">
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,0,0,4" />
-    </Style>
-
-    <Style Selector=":is(TextBlock).mono">
-      <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
     </Style>
 
     <!-- :is(TextBox), not TextBox: the recovery page's code box is the library's MultiLineTextEditor, which
@@ -123,50 +97,6 @@
 
     <Style Selector="StackPanel.iconLabel > TextBlock">
       <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="16" />
-    </Style>
-
-    <Style Selector="Border.notice">
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Padding" Value="12,10" />
-      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
-    </Style>
-
-    <!-- The severity fills come as a Background/Border pair — the same pair the library's own InfoBar uses —
-         so the border takes Enigma…BorderBrush while the text inside takes the accent (Enigma…Brush).
-
-         Only the warning pair survives. An outcome now goes to the InfoBar, so notice.success and
-         notice.error had no user left; the two things still drawn as an inline notice — a backup that will
-         run to many pages, and a recovery whose metadata code has not arrived — are both standing warnings
-         about the state of the page rather than the result of an action, which is exactly what the info bar
-         is wrong for. -->
-    <Style Selector="Border.notice.warning">
-      <Setter Property="Background" Value="{DynamicResource EnigmaWarningBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaWarningBorderBrush}" />
-    </Style>
-
-    <Style Selector="Border.notice.warning > TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaWarningBrush}" />
-    </Style>
-
-    <Style Selector=":is(TextBlock).success">
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaSuccessBrush}" />
-    </Style>
-
-    <Style Selector=":is(TextBlock).warning">
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaWarningBrush}" />
-    </Style>
-
-    <Style Selector=":is(TextBlock).error">
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaErrorBrush}" />
     </Style>
 
     <!-- The activity log is a list for the scrolling and the virtualization, not for the selection. -->
