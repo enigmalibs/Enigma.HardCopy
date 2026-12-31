@@ -129,6 +129,14 @@
     <value>another program is using the file.</value>
     <comment>Follows a colon: "The file could not be written: …".</comment>
   </data>
+  <data name="FailureNotWhole" xml:space="preserve">
+    <value>what is there now is not what was written. Save it again, in another place.</value>
+    <comment>Follows a colon: "The file could not be written: …". The file was read back and differs.</comment>
+  </data>
+  <data name="FailureNotChecked" xml:space="preserve">
+    <value>it could not be read back to check it, so do not rely on the file that is there now. Save it again, in another place.</value>
+    <comment>Follows a colon: "The file could not be written: …". Writing gave no error, reading did.</comment>
+  </data>
   <data name="FailureUnknown" xml:space="preserve">
     <value>an unexpected error occurred.</value>
     <comment>Follows a colon: "The file could not be written: …".</comment>

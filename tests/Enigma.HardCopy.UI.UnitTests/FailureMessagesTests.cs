@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Enigma.HardCopy.UI.Resources;
+using Enigma.HardCopy.UI.Services;
 using Xunit;
 
 namespace Enigma.HardCopy.UI.UnitTests;
@@ -72,6 +73,15 @@ public sealed class FailureMessagesTests
         => Assert.Equal(
             UiStrings.FailureAccessDenied,
             FailureMessages.Describe(Assert.Throws<UnauthorizedAccessException>(() => File.ReadAllBytes(Path.GetTempPath()))));
+
+    [Fact]
+    public void AFileThatDidNotPassItsCheck_SaysWhichWay()
+    {
+        Assert.Equal(UiStrings.FailureNotWhole, FailureMessages.Describe(new SaveCheckException()));
+        Assert.Equal(
+            UiStrings.FailureNotChecked,
+            FailureMessages.Describe(new SaveCheckException(new UnauthorizedAccessException())));
+    }
 
     [Fact]
     public void AnythingElse_KeepsItsTextToItself()

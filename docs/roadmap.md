@@ -89,7 +89,7 @@
 | - PHASE01        | Icons and Microsoft.Extensions               | DONE   | (in FEATURE-A80A.md)          |
 | - PHASE02        | Avalonia 12.2.2 and SkiaSharp 4              | DONE   | (in FEATURE-A80A.md)          |
 | - PHASE03        | CameraX 1.7                                  | DONE   | (in FEATURE-A80A.md)          |
-| CODE-REVIEW-7C14 | [High] Check what a save wrote               | TODO   | docs/plan/CODE-REVIEW-7C14.md |
+| CODE-REVIEW-7C14 | [High] Check what a save wrote               | DONE   | docs/plan/CODE-REVIEW-7C14.md |
 | CODE-REVIEW-E63A | [High] Read camera-like frames               | TODO   | docs/plan/CODE-REVIEW-E63A.md |
 | - PHASE01        | A second pass for soft frames                | TODO   | (in CODE-REVIEW-E63A.md)      |
 | - PHASE02        | Zoom and light on the phone                  | TODO   | (in CODE-REVIEW-E63A.md)      |

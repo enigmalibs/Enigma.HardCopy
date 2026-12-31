@@ -38,6 +38,66 @@ public sealed class StorageProviderSaveTargetTests
         Assert.Equal(_content, file.Content);
     }
 
+    // Whether such a stream opens truncated is up to a phone's document provider. This one does not.
+    [Fact]
+    public async Task Write_ThatLeavesTheTailOfALongerFile_IsAFailure_AndDeletesIt()
+    {
+        FakeStorageFile file = new("keys.kdbx", new byte[100]) { CanSeek = false };
+
+        SaveCheckException thrown = await Assert.ThrowsAsync<SaveCheckException>(
+            () => WriteAsync(file, TestContext.Current.CancellationToken));
+
+        Assert.False(thrown.IsUnreadable);
+        Assert.Null(file.Content);
+        Assert.False(file.IsOpen);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(6)]
+    [InlineData(3)]
+    public async Task Write_ThroughAStreamThatCannotSeek_IsFineWhereNoTailIsLeft(int? previousLength)
+    {
+        FakeStorageFile file = new("keys.kdbx", previousLength is { } length ? new byte[length] : null) { CanSeek = false };
+
+        await WriteAsync(file, TestContext.Current.CancellationToken);
+
+        Assert.Equal(_content, file.Content);
+    }
+
+    // It may be the only good copy, and it may not be: the user has to hear that nobody knows.
+    [Fact]
+    public async Task Write_OfAFileThatCannotBeReadBack_IsAFailure_ButKeepsTheFile()
+    {
+        UnauthorizedAccessException failure = new("write-only");
+        FakeStorageFile file = new("keys.kdbx") { ReadFailure = failure };
+
+        SaveCheckException thrown = await Assert.ThrowsAsync<SaveCheckException>(
+            () => WriteAsync(file, TestContext.Current.CancellationToken));
+
+        Assert.True(thrown.IsUnreadable);
+        Assert.Same(failure, thrown.InnerException);
+        Assert.Equal(_content, file.Content);
+        Assert.Equal(0, file.DeleteCount);
+    }
+
+    // More than one read's worth, with the difference at the very end of it.
+    [Fact]
+    public async Task Write_OfALargeFile_IsCheckedToItsEnd()
+    {
+        byte[] content = new byte[200_000];
+        new Random(1).NextBytes(content);
+        FakeStorageFile whole = new("backup.pdf");
+        FakeStorageFile longer = new("backup.pdf", new byte[content.Length + 1]) { CanSeek = false };
+
+        await new StorageProviderSaveTarget(whole.File).WriteAllBytesAsync(content, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<SaveCheckException>(
+            () => new StorageProviderSaveTarget(longer.File).WriteAllBytesAsync(content, TestContext.Current.CancellationToken));
+
+        Assert.Equal(content, whole.Content);
+        Assert.Null(longer.Content);
+    }
+
     [Fact]
     public async Task Write_ThatFailsPartWay_DeletesTheFile_AndReportsTheFailure()
     {

@@ -41,8 +41,8 @@ With this, every package of the solution is at its latest stable version.
 - APK: 38 MB (42 before); its `libSkiaSharp.so` is the Android one of 4.159.0 for both processor types, by hash; the only
   permission asked for is the camera's.
 - On the emulator the app starts, asks for the camera, and **read the metadata code of a picture shown to the camera**:
-  tilted, blurred and noisy, delivered as 1280×960 frames. The denser data code beside it, at about 4 pixels per module, was
-  not read; that is the finding CODE-REVIEW-E63A is about.
+  tilted, blurred and noisy, delivered as 1280×960 frames. The data code beside it was outside the part of the picture the
+  emulated camera shows. A complete backup in one view was read afterwards, and saved (`docs/done/CODE-REVIEW-7C14.md`).
 
 ## Documentation sweep
 
