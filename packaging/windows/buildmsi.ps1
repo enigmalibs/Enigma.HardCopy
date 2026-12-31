@@ -7,7 +7,8 @@
     Runs, from wherever it is started, on the repository it sits in:
 
         1. git clean -dxf    deletes every file git does not track, ignored ones included
-                             (bin\, obj\, artifacts\, .vs\, and any new file not yet added)
+                             (bin\, obj\, artifacts\, .vs\, and any new file not yet added);
+                             Android signing keys (*.keystore, *.jks) are kept
         2. publish.ps1       dotnet publish .\src\Enigma.HardCopy.Desktop\ -c Release -r win-x64
                              -p:PublishReadyToRun=true
         3. Enigma.Msi        packages the publish folder into the MSI, uncompressed for speed
@@ -90,8 +91,9 @@ if ($null -eq $versionNode -or $versionNode.InnerText.Trim() -notmatch '^\d+\.\d
 $version = $versionNode.InnerText.Trim()
 $name = "Enigma.HardCopy.$version"
 
-Write-Step "Cleaning the repository: git clean -dxf"
-& git -C $root clean -dxf
+# Keystores are kept, as by packaging\android\android-signed-apk.ps1: a lost signing key cannot be replaced.
+Write-Step "Cleaning the repository: git clean -dxf, keystores kept"
+& git -C $root clean -dxf -e '*.keystore' -e '*.jks'
 if ($LASTEXITCODE -ne 0) {
     Stop-Build "git clean failed (exit code $LASTEXITCODE)." $LASTEXITCODE
 }

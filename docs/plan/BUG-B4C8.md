@@ -1,6 +1,6 @@
 # BUG-B4C8 — MSI build deletes signing keys
 
-**Status:** TODO
+**Status:** DONE
 **Type:** BUG
 **Branch:** `bugfix/bug-b4c8-msi-keeps-keystores`
 **Run:** feature/2026-12-31-android-packaging

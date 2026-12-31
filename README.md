@@ -288,7 +288,7 @@ checking the result are covered in [docs/android.md](docs/android.md), *Release 
 `artifacts\Enigma.HardCopy.X.Y.Z.msi` in one step:
 
 1. it runs `git clean -dxf`, which deletes **every file git does not track**: build output, `artifacts\`, IDE
-   folders, and any new file you have not added yet;
+   folders, and any new file you have not added yet. Only keystores (`*.keystore`, `*.jks`) are kept;
 2. it publishes with `packaging\windows\publish.ps1`;
 3. it packages the result, uncompressed, with Enigma.Msi. A copy of Enigma.Msi's worker is in
    `packaging\windows\Enigma.Msi.Worker\`.
