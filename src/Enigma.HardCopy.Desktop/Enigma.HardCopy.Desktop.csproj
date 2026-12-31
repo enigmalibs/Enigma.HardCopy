@@ -24,6 +24,9 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
+    <!-- SkiaSharp's Linux natives, by name: SkiaSharp itself brings those for Windows and macOS only. Avalonia.Skia
+         brings the Linux ones, in the older version it is built on, and SkiaSharp refuses to start with those. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
     <!-- Avalonia.Diagnostics was removed in Avalonia 12; DiagnosticsSupport replaces it and is
          stripped out of non-Debug builds. -->
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport">

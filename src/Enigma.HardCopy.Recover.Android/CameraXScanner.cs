@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Android;
+using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.Runtime;
@@ -12,7 +13,9 @@ using AndroidX.Camera.Core.ResolutionSelector;
 using AndroidX.Camera.Lifecycle;
 using AndroidX.Core.App;
 using AndroidX.Core.Content;
+using AndroidX.Lifecycle;
 using Avalonia.Android;
+using Avalonia.Threading;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.Camera;
 using Enigma.HardCopy.Recover.Services;
@@ -32,17 +35,23 @@ namespace Enigma.HardCopy.Recover.Android;
 /// <remarks>
 /// <para>
 /// <b>One use case, frames only.</b> CameraX delivers each frame to an analyzer on a dedicated thread, and nothing
-/// else is bound — no native preview surface. That thread hands the frame to <see cref="FrameAvailable"/> for the
-/// preview, and offers its luminance to a <see cref="FrameCodeReader"/>: a frame that arrives while an earlier one is
-/// being read is shown but not read.
+/// else is bound — no native preview surface. That thread hands the frame to a <see cref="CameraFrameHandler"/>, which reads
+/// its codes and raises <see cref="FrameAvailable"/> for the preview: a frame that arrives while an earlier one is being read
+/// is shown but not read.
 /// </para>
 /// <para>
 /// <b>Nothing leaves the process, and nothing is written.</b> Decoding is ZXing behind Core's
 /// <see cref="ImageDecoder"/> — no Play Services, no barcode SDK — and frames live in reused memory buffers only.
 /// </para>
 /// <para>
+/// <b>A running camera follows the activity.</b> CameraX lets go of it when the activity it is bound to is destroyed, which
+/// Android does whenever the font size, the language or the like changes. The camera is then bound to the activity that comes
+/// next. When that fails, or the camera itself does, the scan ends with <see cref="CameraLost"/>.
+/// </para>
+/// <para>
 /// The camera is bound to the activity's lifecycle, so it pauses by itself when the app goes to the background and
-/// resumes when it returns. <see cref="CodesScanned"/> is raised on the UI thread, as the interface promises.
+/// resumes when it returns, with the zoom and the light it had. <see cref="CodesScanned"/> is raised on the UI thread, as
+/// the interface promises.
 /// </para>
 /// </remarks>
 internal sealed class CameraXScanner : ICameraScanner
@@ -56,14 +65,33 @@ internal sealed class CameraXScanner : ICameraScanner
     /// </summary>
     private static readonly Size _analysisResolution = new(1920, 1080);
 
+    /// <summary>
+    /// The closer view. The sensor of a current phone has at least twice the pixels a side that the analysis resolution takes
+    /// from it. Up to there a zoom crops the sensor, and the pixels it gains are real.
+    /// </summary>
+    private const float ZoomRatio = 2f;
+
+    private const float NoZoomRatio = 1f;
+
+    /// <summary>
+    /// How long a camera may be away: taken by another app, or restarting. CameraX opens it again by itself, usually at once;
+    /// beyond this, the user has to know that nothing is being scanned.
+    /// </summary>
+    private static readonly TimeSpan _longestAbsence = TimeSpan.FromSeconds(5);
+
     private readonly ActivityTracker _activities;
     private readonly ILogger<CameraXScanner> _logger;
-    private readonly FrameCodeReader _reader;
+    private readonly CameraFrameHandler _frames;
     private readonly IExecutorService _analysisThread = Executors.NewSingleThreadExecutor()
         ?? throw new InvalidOperationException("No executor could be created for the camera frames.");
 
     private ProcessCameraProvider? _provider;
+    private ICamera? _camera;
+    private AppCompatActivity? _boundTo;
+    private StateObserver? _states;
     private bool _running;
+    private bool _isZoomed;
+    private bool _isLit;
 
     // Reused across frames, by the analysis thread alone.
     private byte[] _y = [];
@@ -72,16 +100,25 @@ internal sealed class CameraXScanner : ICameraScanner
 
     /// <summary>Initializes a new instance of the <see cref="CameraXScanner"/> class.</summary>
     /// <param name="activities">Knows the activity the camera binds to and asks permission through.</param>
-    /// <param name="logger">Records why a camera could not start; never a code's text.</param>
+    /// <param name="loggers">
+    /// Makes this class's logger, which records why a camera could not start, and those of the classes that take its frames.
+    /// None is told a code's text.
+    /// </param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    public CameraXScanner(ActivityTracker activities, ILogger<CameraXScanner> logger)
+    public CameraXScanner(ActivityTracker activities, ILoggerFactory loggers)
     {
         ArgumentNullException.ThrowIfNull(activities);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggers);
 
         _activities = activities;
-        _logger = logger;
-        _reader = new FrameCodeReader(codes => CodesScanned?.Invoke(this, new CodesScannedEventArgs(codes)), logger);
+        _logger = loggers.CreateLogger<CameraXScanner>();
+        _frames = new CameraFrameHandler(
+            codes => CodesScanned?.Invoke(this, new CodesScannedEventArgs(codes)),
+            frame => FrameAvailable?.Invoke(this, new CameraFrameEventArgs(frame)),
+            loggers);
+
+        // Both live as long as the process, so the subscription never needs undoing.
+        _activities.Resumed += OnActivityResumed;
     }
 
     /// <inheritdoc/>
@@ -89,6 +126,15 @@ internal sealed class CameraXScanner : ICameraScanner
 
     /// <inheritdoc/>
     public event EventHandler<CameraFrameEventArgs>? FrameAvailable;
+
+    /// <inheritdoc/>
+    public event EventHandler? CameraLost;
+
+    /// <inheritdoc/>
+    public bool CanZoom { get; private set; }
+
+    /// <inheritdoc/>
+    public bool HasLight { get; private set; }
 
     /// <inheritdoc/>
     public async Task<CameraStartResult> StartAsync(CancellationToken cancellationToken = default)
@@ -112,13 +158,12 @@ internal sealed class CameraXScanner : ICameraScanner
             }
 
             ProcessCameraProvider provider = _provider ??= await GetProviderAsync(activity, cancellationToken);
-            if (ChooseCamera(provider) is not { } camera)
+
+            // Read again: another activity may have taken this one's place while the answers were awaited.
+            if (_activities.Current is not { } current || !TryBind(provider, current))
             {
                 return CameraStartResult.Unavailable;
             }
-
-            provider.UnbindAll();
-            provider.BindToLifecycle(activity, camera, CreateAnalysis());
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -128,25 +173,170 @@ internal sealed class CameraXScanner : ICameraScanner
             return CameraStartResult.Unavailable;
         }
 
-        _reader.Start();
+        _frames.Start();
         _running = true;
 
         return CameraStartResult.Started;
     }
 
     /// <inheritdoc/>
+    public void SetZoom(bool isOn)
+    {
+        _isZoomed = isOn;
+        if (CanZoom)
+        {
+            Follow(_camera?.CameraControl?.SetZoomRatio(isOn ? ZoomRatio : NoZoomRatio), "zoom");
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SetLight(bool isOn)
+    {
+        _isLit = isOn;
+        if (HasLight)
+        {
+            Follow(_camera?.CameraControl?.EnableTorch(isOn), "light");
+        }
+    }
+
+    /// <inheritdoc/>
     public void Stop()
     {
         // First, so that no code goes out while the frames are being unbound.
-        _reader.Stop();
+        _frames.Stop();
         if (!_running)
         {
             return;
         }
 
         _running = false;
+        _isZoomed = false;
+        _isLit = false;
+        Attach(null, null);
         _provider?.UnbindAll();
     }
+
+    /// <summary>Binds a running camera to the activity that took the place of the one it was bound to.</summary>
+    private void OnActivityResumed(AppCompatActivity activity)
+    {
+        if (!_running || ReferenceEquals(activity, _boundTo))
+        {
+            return;
+        }
+
+        try
+        {
+            if (_provider is { } provider && TryBind(provider, activity))
+            {
+                // The user still sees the switches where they left them.
+                SetZoom(_isZoomed);
+                SetLight(_isLit);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Every type, as in StartAsync. Escaping from here, it would end the process.
+            _logger.LogError(ex, "The camera could not be started again for a new activity.");
+        }
+
+        Lose();
+    }
+
+    private void Lose()
+    {
+        Stop();
+        CameraLost?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Binds the camera to an activity, in place of whatever it was bound to.</summary>
+    /// <returns><see langword="true"/> unless the device has no camera to bind.</returns>
+    private bool TryBind(ProcessCameraProvider provider, AppCompatActivity activity)
+    {
+        if (ChooseCamera(provider) is not { } camera)
+        {
+            return false;
+        }
+
+        provider.UnbindAll();
+        Attach(provider.BindToLifecycle(activity, camera, CreateAnalysis()), activity);
+
+        return true;
+    }
+
+    /// <summary>Takes over the camera that was bound, or none: learns what it can do, and listens for its end.</summary>
+    private void Attach(ICamera? camera, AppCompatActivity? activity)
+    {
+        if (_states is not null)
+        {
+            _camera?.CameraInfo?.CameraState?.RemoveObserver(_states);
+            _states = null;
+        }
+
+        _camera = camera;
+        _boundTo = activity;
+        if (activity is not null && camera?.CameraInfo?.CameraState is { } states)
+        {
+            _states = new StateObserver(states.Value, OnCameraState);
+            states.Observe(activity, _states);
+        }
+
+        CanZoom = camera?.CameraInfo?.ZoomState?.Value?.JavaCast<IZoomState>() is { } zoom && zoom.MaxZoomRatio >= ZoomRatio;
+        HasLight = camera?.CameraInfo?.HasFlashUnit is true;
+    }
+
+    /// <summary>Logs a request the camera did not carry out. The user sees that for themselves, and can switch again.</summary>
+    private void Follow(IListenableFuture? request, string what)
+    {
+        if (request is null || _activities.Current is not { } activity)
+        {
+            return;
+        }
+
+        request.AddListener(
+            new Runnable(() =>
+            {
+                try
+                {
+                    request.Get();
+                }
+                catch (Java.Lang.Exception ex)
+                {
+                    // Also how CameraX says that a newer request replaced this one, or that the camera closed meanwhile.
+                    _logger.LogDebug(ex, "The camera did not carry out a request for its {What}.", what);
+                }
+            }),
+            ContextCompat.GetMainExecutor(activity));
+    }
+
+    private void OnCameraState(CameraState state)
+    {
+        if (state.Error is { } error && Equals(error.Type, CameraState.ErrorType.Critical))
+        {
+            _logger.LogError("The camera failed with CameraX's error {Code}.", error.Code);
+            Lose();
+        }
+        else if (IsAway(state))
+        {
+            StateObserver? waiting = _states;
+            DispatcherTimer.RunOnce(
+                () =>
+                {
+                    // Another scan, or another activity, has its own observer.
+                    if (_running
+                        && ReferenceEquals(_states, waiting)
+                        && IsAway(_camera?.CameraInfo?.CameraState?.Value?.JavaCast<CameraState>()))
+                    {
+                        _logger.LogWarning("The camera has been away for {Seconds} seconds.", _longestAbsence.TotalSeconds);
+                        Lose();
+                    }
+                },
+                _longestAbsence);
+        }
+    }
+
+    /// <summary>Tells whether CameraX waits for a camera that somebody else has, or that is gone.</summary>
+    private static bool IsAway(CameraState? state) => Equals(state?.GetType(), CameraState.Type.PendingOpen);
 
     /// <summary>
     /// The one use case bound: frames to the analyzer, at the analysis resolution or the nearest the camera offers,
@@ -186,28 +376,34 @@ internal sealed class CameraXScanner : ICameraScanner
             int height = image.Height;
 
             int lumaLength = CopyPlane(planes[0], ref _y);
-            CopyPlane(planes[1], ref _u);
-            CopyPlane(planes[2], ref _v);
-
-            YuvFrame frame = new(
+            _frames.Take(
                 _y,
-                planes[0].RowStride,
-                _u,
-                _v,
-                planes[1].RowStride,
-                planes[1].PixelStride,
+                lumaLength,
                 width,
                 height,
-                image.ImageInfo?.RotationDegrees ?? 0);
+                planes[0].RowStride,
+                () =>
+                {
+                    CopyPlane(planes[1], ref _u);
+                    CopyPlane(planes[2], ref _v);
 
-            FrameAvailable?.Invoke(this, new CameraFrameEventArgs(frame));
-            _reader.Offer(_y, lumaLength, width, height, planes[0].RowStride);
+                    return new YuvFrame(
+                        _y,
+                        planes[0].RowStride,
+                        _u,
+                        _v,
+                        planes[1].RowStride,
+                        planes[1].PixelStride,
+                        width,
+                        height,
+                        image.ImageInfo?.RotationDegrees ?? 0);
+                });
         }
         catch (Exception ex)
         {
             // This runs on a Java thread: an exception escaping here would end the process. One bad frame is not worth
             // that — the next one is a few milliseconds away.
-            _logger.LogError(ex, "A camera frame could not be processed.");
+            _frames.ReportLostFrame(ex);
         }
         finally
         {
@@ -281,7 +477,10 @@ internal sealed class CameraXScanner : ICameraScanner
     /// Asks for the camera permission when it has not been granted yet, and waits for the user's answer.
     /// </summary>
     /// <returns><see langword="true"/> if the camera may be used.</returns>
-    private static async Task<bool> EnsurePermissionAsync(AppCompatActivity activity, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException">
+    /// The request was called off, or the activity that made it is gone, and the answer with it.
+    /// </exception>
+    private async Task<bool> EnsurePermissionAsync(AppCompatActivity activity, CancellationToken cancellationToken)
     {
         if (ContextCompat.CheckSelfPermission(activity, Manifest.Permission.Camera) == Permission.Granted)
         {
@@ -303,7 +502,16 @@ internal sealed class CameraXScanner : ICameraScanner
             }
         }
 
+        void OnDestroyed(Activity destroyed)
+        {
+            if (ReferenceEquals(destroyed, activity))
+            {
+                answer.TrySetCanceled(CancellationToken.None);
+            }
+        }
+
         results.RequestPermissionsResult += OnResult;
+        _activities.Destroyed += OnDestroyed;
         try
         {
             ActivityCompat.RequestPermissions(activity, [Manifest.Permission.Camera], CameraPermissionRequestCode);
@@ -316,6 +524,34 @@ internal sealed class CameraXScanner : ICameraScanner
         finally
         {
             results.RequestPermissionsResult -= OnResult;
+            _activities.Destroyed -= OnDestroyed;
+        }
+    }
+
+    /// <summary>
+    /// Told by CameraX of every state the camera passes through; it hands on those that belong to this scan.
+    /// </summary>
+    private sealed class StateObserver : Java.Lang.Object, IObserver
+    {
+        private readonly Java.Lang.Object? _past;
+        private readonly Action<CameraState> _changed;
+
+        /// <param name="past">
+        /// The state the camera was left in. It is reported first, and may be the failure that ended the last scan.
+        /// </param>
+        /// <param name="changed">Takes every state after it.</param>
+        public StateObserver(Java.Lang.Object? past, Action<CameraState> changed)
+        {
+            _past = past;
+            _changed = changed;
+        }
+
+        public void OnChanged(Java.Lang.Object? value)
+        {
+            if (!ReferenceEquals(value, _past) && value.JavaCast<CameraState>() is { } state)
+            {
+                _changed(state);
+            }
         }
     }
 

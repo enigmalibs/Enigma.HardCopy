@@ -269,12 +269,14 @@ public sealed class RecoverViewModelTests
         FakeFileDialogService dialogs = new();
         NullLogger<RecoverViewModel> logger = NullLogger<RecoverViewModel>.Instance;
         FakeConfirmationService confirmations = new();
+        RecoveryProgress progress = Progress();
         RecoveredFileWriter writer = Writer(dialogs, confirmations);
         PageInteraction interaction = new(new FakeProgressOverlay(), new FakeNotificationService(), confirmations);
 
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(null!, logger, writer, interaction));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, null!, writer, interaction));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, null!, interaction));
-        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, writer, null!));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(null!, logger, progress, writer, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, null!, progress, writer, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, null!, writer, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, progress, null!, interaction));
+        Assert.Throws<ArgumentNullException>(() => new RecoverViewModel(dialogs, logger, progress, writer, null!));
     }
 }

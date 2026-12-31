@@ -59,8 +59,8 @@ public sealed class ConfirmationService : IConfirmationService
             dialog.PrimaryButtonText = UiStrings.ConfirmUnverifiedSaveConfirm;
             dialog.CloseButtonText = UiStrings.ConfirmUnverifiedSaveCancel;
 
-            // Declares intent only — the control has no Enter handling — but it is the right intent: the
-            // safe answer is the one a hurried user should land on.
+            // The button that has the focus when the dialog opens, and so the one Enter presses: the safe
+            // answer is the one a hurried user should land on.
             dialog.DefaultButton = DefaultButton.Close;
         }, cancellationToken);
 

@@ -104,6 +104,9 @@ public static class Strings
     /// <summary>Formats the warning shown when the file may need more codes than one backup holds.</summary>
     public static string BackupEstimateTooLargeFormat => Get(nameof(BackupEstimateTooLargeFormat));
 
+    /// <summary>Formats the warning shown when the file may need more pages than a backup may have.</summary>
+    public static string BackupEstimateTooManyPagesFormat => Get(nameof(BackupEstimateTooManyPagesFormat));
+
     /// <summary>The heading of the destination step.</summary>
     public static string BackupOutputHeader => Get(nameof(BackupOutputHeader));
 
@@ -157,6 +160,12 @@ public static class Strings
 
     /// <summary>Formats the message shown when the file needs more codes than one backup holds.</summary>
     public static string BackupTooLargeFormat => Get(nameof(BackupTooLargeFormat));
+
+    /// <summary>Formats the message shown when the file needs more pages than a backup may have.</summary>
+    public static string BackupTooManyPagesFormat => Get(nameof(BackupTooManyPagesFormat));
+
+    /// <summary>Formats the message shown when a QR symbol does not read back as its code.</summary>
+    public static string BackupUnreadableCodeFormat => Get(nameof(BackupUnreadableCodeFormat));
 
     /// <summary>Formats the message shown when the PDF cannot be written.</summary>
     public static string BackupWriteFailedFormat => Get(nameof(BackupWriteFailedFormat));

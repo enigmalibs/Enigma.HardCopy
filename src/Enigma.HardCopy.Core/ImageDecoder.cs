@@ -5,6 +5,7 @@ using System.IO;
 using SkiaSharp;
 using ZXing;
 using ZXing.Common;
+using ZXing.SkiaSharp;
 
 namespace Enigma.HardCopy.Core;
 
@@ -24,11 +25,10 @@ namespace Enigma.HardCopy.Core;
 /// one pass — a single-barcode read would return one arbitrary symbol per page and quietly lose the rest.
 /// </para>
 /// <para>
-/// A tightly cropped single symbol is read by a second pass, because it is a different problem: the
-/// multi-symbol detector works outwards from the page it expects around each symbol, and an image that is
-/// nothing but one code and its quiet zone gives it nothing to work from. Both shapes reach a recovery in
-/// practice — a scanned page and a single exported symbol — so both are tried before an image is reported
-/// as holding no codes.
+/// A single symbol that fills the image is a different problem: a photograph of it has far larger modules than a
+/// scanned page, and an exported one has nothing around it. Both reach a recovery in practice, the first when a
+/// user retries the one code a scan did not give, so an image is read at several sizes, and once more as a pure
+/// symbol, before it is reported as holding no codes.
 /// </para>
 /// <para>
 /// <b>Two kinds of input.</b> An imported image arrives encoded — PNG, JPEG, BMP — through
@@ -44,6 +44,14 @@ namespace Enigma.HardCopy.Core;
 /// </remarks>
 public static class ImageDecoder
 {
+    /// <summary>How often an imported image is halved and read again.</summary>
+    private const int MaxHalvings = 2;
+
+    /// <summary>
+    /// The side of the smallest image that is halved. Below it, not even a symbol that fills the image has modules to spare.
+    /// </summary>
+    private const int MinSideToHalve = 400;
+
     /// <summary>
     /// Attempts to read every QR code in <paramref name="image"/>. Returns <see langword="false"/> only when
     /// the bytes are not a decodable image — a readable image with no codes on it succeeds with an empty
@@ -101,16 +109,15 @@ public static class ImageDecoder
     /// <returns>The text of every code found, in the order the reader found them; empty when there is none.</returns>
     /// <remarks>
     /// <para>
-    /// <c>TryHarder</c> stays on, as for an imported image, even though a live frame is retried by the next
-    /// one. Without it the multi-symbol detector samples only every few rows and misses symbols outright — a
+    /// The search is as thorough as for an imported image, even though a live frame is retried by the next
+    /// one. Otherwise the multi-symbol detector samples only every few rows and misses symbols outright — a
     /// frame holding four codes reads as one — so a phone held over a page would collect its codes one at a
     /// time instead of all at once. A caller that cannot afford the cost drops frames while a read is running
     /// rather than reading each one less thoroughly.
     /// </para>
     /// <para>
-    /// As with an image, the whole frame is searched for every symbol first, then for a single one: a phone
-    /// held close to one code fills the frame with that code and little else, which the multi-symbol detector
-    /// cannot locate.
+    /// Unlike an image, a frame is read at its own size only. It has too few pixels for a symbol's modules to be
+    /// too large, and halving it as well found nothing more in simulated frames.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="luminance"/> is <see langword="null"/>.</exception>
@@ -147,70 +154,74 @@ public static class ImageDecoder
             height,
             reverseHoriz: false);
 
-        BarcodeReaderGeneric reader = CreateFrameReader();
-        Result[]? results = reader.DecodeMultiple(frame);
-        if (results is { Length: > 0 })
-        {
-            List<string> codes = new(results.Length);
-            foreach (Result result in results)
-            {
-                codes.Add(result.Text);
-            }
-
-            return codes;
-        }
-
-        Result? single = reader.Decode(frame);
-
-        return single is null ? [] : [single.Text];
+        return SymbolReader.ReadAll(frame);
     }
 
+    /// <summary>Reads a picture at its own size, and at a half and a quarter of it.</summary>
+    /// <remarks>
+    /// The reader tells black from white by what lies some forty pixels around. A scan has several modules in there. A phone's
+    /// photograph of one code, with fifteen pixels or more to a module, has two, and reads better when it is smaller. All sizes
+    /// are always read, because one of them may find some of the codes in view and hide that it has missed the others.
+    /// </remarks>
     private static IReadOnlyList<string> ReadCodes(SKBitmap bitmap)
     {
-        Result[]? results = CreateReader(pureBarcode: false).DecodeMultiple(bitmap);
-        if (results is { Length: > 0 })
+        LuminanceSource picture = new SKBitmapLuminanceSource(bitmap);
+        List<string> codes = [.. SymbolReader.ReadAll(picture)];
+        for (int halvings = 0; halvings < MaxHalvings && Math.Min(picture.Width, picture.Height) >= MinSideToHalve; halvings++)
         {
-            List<string> codes = new(results.Length);
-            foreach (Result result in results)
+            picture = Halve(picture);
+            foreach (string code in SymbolReader.ReadAll(picture))
             {
-                codes.Add(result.Text);
+                if (!codes.Contains(code))
+                {
+                    codes.Add(code);
+                }
             }
+        }
 
+        if (codes.Count > 0)
+        {
             return codes;
         }
 
-        // Nothing on the page — or the image is a single cropped symbol, which the multi-symbol detector
-        // cannot locate. See the type's remarks.
-        Result? single = CreateReader(pureBarcode: true).Decode(bitmap);
+        // Nothing on the page — or a single symbol cropped so tightly that no corner mark stands clear of the picture's edge.
+        Result? single = CreatePureReader().Decode(bitmap);
 
         return single is null ? [] : [single.Text];
     }
 
-    /// <summary>
-    /// Builds a reader restricted to QR codes. <c>TryHarder</c> is on because an imported image is a scan or
-    /// a photograph — rotated, skewed, unevenly lit — and the extra passes it buys are worth far more than
-    /// the milliseconds they cost when the alternative is telling the user to re-scan a page.
-    /// </summary>
-    private static ZXing.SkiaSharp.BarcodeReader CreateReader(bool pureBarcode) => new()
+    /// <summary>Makes a picture half as wide and half as high, each pixel the average of four.</summary>
+    private static PlanarYUVLuminanceSource Halve(LuminanceSource picture)
     {
-        Options = new DecodingOptions
+        int width = picture.Width / 2;
+        int height = picture.Height / 2;
+        byte[] pixels = picture.Matrix;
+        byte[] halved = new byte[width * height];
+        for (int y = 0; y < height; y++)
         {
-            PossibleFormats = [BarcodeFormat.QR_CODE],
-            PureBarcode = pureBarcode,
-            TryHarder = true,
-        },
-    };
+            int above = 2 * y * picture.Width;
+            int below = above + picture.Width;
+            for (int x = 0; x < width; x++)
+            {
+                int left = 2 * x;
+                int sum = pixels[above + left] + pixels[above + left + 1] + pixels[below + left] + pixels[below + left + 1];
+                halved[(y * width) + x] = (byte)((sum + 2) / 4);
+            }
+        }
+
+        return new PlanarYUVLuminanceSource(halved, width, height, left: 0, top: 0, width, height, reverseHoriz: false);
+    }
 
     /// <summary>
-    /// Builds a reader for live camera frames: QR codes only, with <c>TryHarder</c> — see
-    /// <see cref="ReadCodes(byte[], int, int, int)"/> for why. Never <c>PureBarcode</c>: a camera frame always
-    /// has the page, the desk or the user's hand around the symbol.
+    /// Builds the reader for an image that is one QR symbol and nothing else, upright and undistorted: a rendered or an
+    /// exported one.
     /// </summary>
-    private static BarcodeReaderGeneric CreateFrameReader() => new()
+    private static ZXing.SkiaSharp.BarcodeReader CreatePureReader() => new()
     {
         Options = new DecodingOptions
         {
             PossibleFormats = [BarcodeFormat.QR_CODE],
+            PureBarcode = true,
             TryHarder = true,
         },
     };

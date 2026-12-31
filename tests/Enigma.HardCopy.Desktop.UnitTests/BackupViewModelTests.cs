@@ -123,6 +123,25 @@ public sealed class BackupViewModelTests
         Assert.NotEqual(atMedium, viewModel.EstimateText);
     }
 
+    // The metadata code records the name, and at the smallest size a long one makes every code larger.
+    [Fact]
+    public async Task TheEstimate_CountsInALongName()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        viewModel.SelectedChunkSize = ChunkSizeOption.For(ChunkSizePreset.Small);
+        byte[] content = BackupFixtures.IncompressibleBytes(60_000);
+
+        dialogs.FileToBackUp = new FakePickedFile("keys.kdbx", content);
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        string? withAShortName = viewModel.EstimateText;
+
+        dialogs.FileToBackUp = new FakePickedFile(new string('鍵', 255), content);
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.NotNull(viewModel.EstimateText);
+        Assert.NotEqual(withAShortName, viewModel.EstimateText);
+    }
+
     [Fact]
     public void SelectedChunkSize_RejectsNull()
     {
@@ -149,7 +168,7 @@ public sealed class BackupViewModelTests
         // Sized against the estimator itself rather than a guessed byte count, so the test states the
         // behaviour — "past the threshold, warn" — and not a number that a layout change would invalidate.
         int length = 512 * 1024;
-        PageLayout layout = PageLayout.Estimate(length, EncodeOptions.FromPreset(ChunkSizePreset.Small));
+        PageLayout layout = PageLayout.Estimate(length, "big.bin", EncodeOptions.FromPreset(ChunkSizePreset.Small));
         Assert.True(layout.PageCount >= BackupViewModel.LargeInputPageThreshold, "the fixture is not large enough");
 
         (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
@@ -291,6 +310,74 @@ public sealed class BackupViewModelTests
                 HardCopyFormat.MaxChunkCount)),
             viewModel.Message);
         Assert.False(viewModel.IsBusy);
+    }
+
+    [Fact]
+    public async Task AFileThatMayNeedMorePagesThanABackupMayHave_IsWarnedAbout_NotRefused()
+    {
+        const string name = "big.bin";
+        int length = InputLimits.MaxPageCount * 16 * (int)ChunkSizePreset.Medium;
+        PageLayout layout = PageLayout.Estimate(length, name, EncodeOptions.FromPreset(ChunkSizePreset.Medium));
+        Assert.True(layout.PageCount > InputLimits.MaxPageCount, "the fixture is not large enough");
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        dialogs.FileToBackUp = new FakePickedFile(name, new byte[length]);
+        dialogs.PdfDestination = new FakeSaveTarget("out.pdf");
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.BackupEstimateTooManyPagesFormat,
+                layout.PageCount,
+                InputLimits.MaxPageCount),
+            viewModel.LargeInputWarning);
+        Assert.True(viewModel.GenerateCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Generate_WhenTheFileNeedsTooManyPages_WritesNothing_AndSaysHowManyABackupMayHave()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(
+            new FakePdfComposer { OnCompose = _ => throw new TooManyPagesException(1_234) });
+        FakeSaveTarget target = new("out.pdf");
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = target;
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        Assert.Null(target.Written);
+        Assert.Equal(
+            StatusMessage.Error(string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.BackupTooManyPagesFormat,
+                1_234,
+                InputLimits.MaxPageCount)),
+            viewModel.Message);
+        Assert.True(viewModel.GenerateCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Generate_WhenACodeCannotBeReadBack_WritesNothing_AndSaysWhatToTry()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(
+            new FakePdfComposer { OnCompose = _ => throw new UnreadableCodeException(7) });
+        FakeSaveTarget target = new("out.pdf");
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = target;
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        Assert.Null(target.Written);
+        Assert.Equal(
+            StatusMessage.Error(string.Format(CultureInfo.CurrentCulture, Strings.BackupUnreadableCodeFormat, 7)),
+            viewModel.Message);
+        Assert.True(viewModel.GenerateCommand.CanExecute(null));
     }
 
     // From here on a cancel could only destroy the file being replaced, so none is offered and none gets through.

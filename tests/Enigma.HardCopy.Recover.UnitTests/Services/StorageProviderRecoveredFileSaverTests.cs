@@ -6,6 +6,7 @@ using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Enigma.HardCopy.Recover.UnitTests.Services;
@@ -21,7 +22,7 @@ public sealed class StorageProviderRecoveredFileSaverTests
     {
         _library.FileToSave = new FakeStorageFile("secret.key");
 
-        ISaveTarget? target = await new StorageProviderRecoveredFileSaver(_library).ChooseDestinationAsync(
+        ISaveTarget? target = await new StorageProviderRecoveredFileSaver(_library, NullLogger<StorageProviderSaveTarget>.Instance).ChooseDestinationAsync(
             "secret.key",
             TestContext.Current.CancellationToken);
 
@@ -36,7 +37,7 @@ public sealed class StorageProviderRecoveredFileSaverTests
 
     [Fact]
     public async Task ADismissedPicker_IsNoDestination()
-        => Assert.Null(await new StorageProviderRecoveredFileSaver(_library).ChooseDestinationAsync(
+        => Assert.Null(await new StorageProviderRecoveredFileSaver(_library, NullLogger<StorageProviderSaveTarget>.Instance).ChooseDestinationAsync(
             "secret.key",
             TestContext.Current.CancellationToken));
 
@@ -44,7 +45,7 @@ public sealed class StorageProviderRecoveredFileSaverTests
     public async Task ACancelledToken_ShowsNoPicker()
     {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new StorageProviderRecoveredFileSaver(_library).ChooseDestinationAsync(
+            () => new StorageProviderRecoveredFileSaver(_library, NullLogger<StorageProviderSaveTarget>.Instance).ChooseDestinationAsync(
                 "secret.key",
                 new CancellationToken(canceled: true)));
 

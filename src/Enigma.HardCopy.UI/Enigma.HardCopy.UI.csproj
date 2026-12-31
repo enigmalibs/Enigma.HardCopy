@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- What the desktop application and the recovery app both show and save with: the message type, the save
-         target, the notification and confirmation services, the safety net, and a recovery's progress and save. No
-         view and no platform backend, so it runs on Android and in a test runner alike. -->
+         target, the notification and confirmation services, the safety net, a recovery's progress and save, and the
+         style classes. No view and no platform backend, so it runs on Android and in a test runner alike. -->
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors come from Directory.Build.props;

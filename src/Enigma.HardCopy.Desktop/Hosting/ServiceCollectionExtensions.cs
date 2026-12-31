@@ -52,12 +52,17 @@ public static class ServiceCollectionExtensions
             // picker service into the IPickedFile / ISaveTarget shapes the ViewModels are tested against.
             services.AddSingleton<MainWindow>();
             services.AddSingleton(provider =>
-                new StorageProviderFileDialogService(provider.GetRequiredService<LibraryFileDialogs>()));
+                new StorageProviderFileDialogService(
+                    provider.GetRequiredService<LibraryFileDialogs>(),
+                    provider.GetRequiredService<ILogger<StorageProviderSaveTarget>>()));
             services.AddSingleton<IFileDialogService>(
                 provider => provider.GetRequiredService<StorageProviderFileDialogService>());
             services.AddSingleton<IRecoveredFileSaver>(
                 provider => provider.GetRequiredService<StorageProviderFileDialogService>());
             services.AddSingleton(_ => RecoveryTexts.Wording);
+
+            // One recovery belongs to the ViewModel that gets it, so nobody else may be handed the same one.
+            services.AddTransient<RecoveryProgress>();
             services.AddSingleton<RecoveredFileWriter>();
 
             // The three shell seams the pages report through, the one interface they see of them, and the About dialog. Each wraps one of the

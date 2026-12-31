@@ -83,11 +83,7 @@ public sealed class BackupEncoder : IBackupEncoder
 
         List<string> codes = new(chunks.Count + 1)
         {
-            FormatCode(
-                backupId,
-                HardCopyFormat.MetadataIndex,
-                chunks.Count,
-                Encoding.UTF8.GetBytes(BackupMetadataCodec.Format(metadata))),
+            FormatMetadataCode(backupId, chunks.Count, metadata),
         };
 
         for (int index = 0; index < chunks.Count; index++)
@@ -98,6 +94,18 @@ public sealed class BackupEncoder : IBackupEncoder
 
         return new EncodedBackup { BackupId = backupId, Metadata = metadata, Codes = codes };
     }
+
+    /// <summary>Writes the metadata code of a backup.</summary>
+    /// <param name="backupId">The backup's ID.</param>
+    /// <param name="chunkCount">How many data codes the backup has.</param>
+    /// <param name="metadata">What the code records.</param>
+    /// <returns>The code.</returns>
+    internal static string FormatMetadataCode(string backupId, int chunkCount, BackupMetadata metadata)
+        => FormatCode(
+            backupId,
+            HardCopyFormat.MetadataIndex,
+            chunkCount,
+            Encoding.UTF8.GetBytes(BackupMetadataCodec.Format(metadata)));
 
     private static string FormatCode(string backupId, int index, int total, ReadOnlySpan<byte> bytes)
         => HeaderCodec.FormatCode(

@@ -32,7 +32,7 @@ public sealed class RecoveryProgress : ObservableObject
     public const int MaxListedMissingRanges = 8;
 
     private readonly RecoveryWording _wording;
-    private readonly ILogger _logger;
+    private readonly ILogger<RecoveryProgress> _logger;
 
     private RecoverySession _session = new();
     private RecoveryStatus _status;
@@ -41,7 +41,7 @@ public sealed class RecoveryProgress : ObservableObject
     /// <param name="wording">The application's own words.</param>
     /// <param name="logger">Records each file that is rebuilt: counts and the verdict, never a name, a hash or a code.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    public RecoveryProgress(RecoveryWording wording, ILogger logger)
+    public RecoveryProgress(RecoveryWording wording, ILogger<RecoveryProgress> logger)
     {
         ArgumentNullException.ThrowIfNull(wording);
         ArgumentNullException.ThrowIfNull(logger);
@@ -198,10 +198,14 @@ public sealed class RecoveryProgress : ObservableObject
     /// Rebuilds the file and checks its hash, off the UI thread: decompressing and hashing a large backup would freeze
     /// the page.
     /// </summary>
+    /// <param name="cancellationToken">
+    /// A token that keeps the rebuild from starting. One that has started runs to its end, which is a moment away.
+    /// </param>
     /// <returns>The rebuilt file, or why there is none. Nothing of it is kept here.</returns>
-    public async Task<AssemblyResult> AssembleAsync()
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public async Task<AssemblyResult> AssembleAsync(CancellationToken cancellationToken = default)
     {
-        AssemblyResult result = await Task.Run(_session.TryAssemble);
+        AssemblyResult result = await Task.Run(_session.TryAssemble, cancellationToken);
 
         // A verified file settles whatever conflict was still open.
         Refresh();

@@ -18,4 +18,7 @@
     <PackageReference Include="ZXing.Net.Bindings.SkiaSharp" />
     <PackageReference Include="SkiaSharp" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Enigma.HardCopy.Core.UnitTests" />
+  </ItemGroup>
 </Project>

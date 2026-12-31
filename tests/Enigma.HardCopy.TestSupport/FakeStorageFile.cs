@@ -49,6 +49,15 @@ public sealed class FakeStorageFile
     /// <summary>Gets or sets what writing throws, once half the bytes are in the file.</summary>
     public Exception? WriteFailure { get; set; }
 
+    /// <summary>Gets or sets what opening the file for reading throws, while writing works.</summary>
+    public Exception? ReadFailure { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a stream over the file can seek, and so be shortened. One that cannot
+    /// writes over the beginning of what is there.
+    /// </summary>
+    public bool CanSeek { get; set; } = true;
+
     /// <summary>Gets or sets what deleting the file throws.</summary>
     public Exception? DeleteFailure { get; set; }
 
@@ -62,9 +71,9 @@ public sealed class FakeStorageFile
     public int DeleteCount { get; private set; }
 
     private Task<Stream> OpenReadAsync()
-        => OpenFailure is null
-            ? Task.FromResult<Stream>(new MemoryStream(Content ?? throw new FileNotFoundException(), writable: false))
-            : Task.FromException<Stream>(OpenFailure);
+        => (OpenFailure ?? ReadFailure) is { } failure
+            ? Task.FromException<Stream>(failure)
+            : Task.FromResult<Stream>(new MemoryStream(Content ?? throw new FileNotFoundException(), writable: false));
 
     /// <summary>Opens the file with what it held still in it, as a provider is free to do.</summary>
     private Task<Stream> OpenWriteAsync()
@@ -109,6 +118,18 @@ public sealed class FakeStorageFile
             _file = file;
             Write(file.Content ?? []);
             Position = 0;
+        }
+
+        public override bool CanSeek => _file.CanSeek;
+
+        public override void SetLength(long value)
+        {
+            if (!CanSeek)
+            {
+                throw new NotSupportedException();
+            }
+
+            base.SetLength(value);
         }
 
         public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)

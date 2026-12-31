@@ -146,6 +146,10 @@
     <value>At this density the file may need {0:N0} codes, and one backup holds at most {1:N0}. Unless it compresses well, it cannot be backed up — choose a larger barcode density, or a smaller file.</value>
     <comment>{0} = the number of codes the file would need uncompressed. {1} = the most codes one backup holds.</comment>
   </data>
+  <data name="BackupEstimateTooManyPagesFormat" xml:space="preserve">
+    <value>At this density the file may need {0:N0} pages, and a backup may have at most {1:N0}. Unless it compresses well, it cannot be backed up — choose a larger barcode density, or a smaller file.</value>
+    <comment>{0} = the number of pages the file would need uncompressed. {1} = the most pages a backup may have.</comment>
+  </data>
   <data name="BackupOutputHeader" xml:space="preserve">
     <value>3 · PDF to write</value>
   </data>
@@ -205,6 +209,14 @@
   <data name="BackupTooLargeFormat" xml:space="preserve">
     <value>This file needs {0:N0} codes at this density, and one backup holds at most {1:N0}. Choose a larger barcode density, or a smaller file.</value>
     <comment>{0} = the number of codes the file needs. {1} = the most codes one backup holds.</comment>
+  </data>
+  <data name="BackupTooManyPagesFormat" xml:space="preserve">
+    <value>This file needs {0:N0} pages at this density, and a backup may have at most {1:N0}. Choose a larger barcode density, or a smaller file.</value>
+    <comment>{0} = the number of pages the file needs. {1} = the most pages a backup may have.</comment>
+  </data>
+  <data name="BackupUnreadableCodeFormat" xml:space="preserve">
+    <value>No PDF was made: code {0} of this backup could not be read back when it was checked. Generate the PDF again, or choose another barcode density.</value>
+    <comment>{0} = the index of the code; 0 is the metadata code.</comment>
   </data>
   <data name="BackupWriteFailedFormat" xml:space="preserve">
     <value>The PDF could not be written: {0}</value>

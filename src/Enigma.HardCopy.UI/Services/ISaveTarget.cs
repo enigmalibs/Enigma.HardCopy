@@ -25,12 +25,16 @@ public interface ISaveTarget
     /// <summary>Writes <paramref name="content"/>, replacing whatever was there.</summary>
     /// <param name="content">The bytes to write.</param>
     /// <param name="cancellationToken">A token to cancel the write.</param>
-    /// <returns>A task that completes when the bytes have been flushed.</returns>
+    /// <returns>A task that completes when the bytes have been written and read back.</returns>
     /// <remarks>
     /// All or nothing, as far as the platform allows: when the write fails or is cancelled part-way, what it left is
-    /// deleted before the exception reaches the caller. What was at the destination before is gone by then.
+    /// deleted before the exception reaches the caller. What was at the destination before is gone by then. The one file
+    /// that is kept is one that cannot be read back: it may be whole.
     /// </remarks>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
+    /// <exception cref="SaveCheckException">
+    /// The bytes were written, and the destination does not hold them or cannot be read.
+    /// </exception>
     /// <exception cref="System.IO.IOException">The destination could not be written.</exception>
     /// <exception cref="System.UnauthorizedAccessException">The destination refused the write.</exception>
     /// <exception cref="System.OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>

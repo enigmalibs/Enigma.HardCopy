@@ -1,13 +1,18 @@
 using System;
+using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.Hosting;
 using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
 using Enigma.HardCopy.Recover.UnitTests.TestDoubles;
 using Enigma.HardCopy.Recover.ViewModels;
 using Enigma.HardCopy.Recover.Views;
+using Enigma.HardCopy.TestSupport;
+using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.HardCopy.Recover.UnitTests.Hosting;
@@ -171,6 +176,33 @@ public sealed class ServiceCollectionExtensionsTests
 
         ScanSessionViewModel session = provider.GetRequiredService<ScanSessionViewModel>();
         Assert.Same(session, provider.GetRequiredService<ScanSessionViewModel>());
+    }
+
+    /// <summary>
+    /// The page's recovery is its own object, and what it logs is found under its own name, not the page's.
+    /// </summary>
+    [Fact]
+    public async Task ThePagesRecovery_IsItsOwn_AndLogsUnderItsOwnName()
+    {
+        using RecordingLoggers loggers = new();
+        ServiceCollection services = [];
+        services.AddLogging(logging => logging.AddProvider(loggers));
+        services.AddEnigmaAvaloniaDesktop();
+        services.AddEnigmaHardCopyRecover();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        RecoveryProgress progress = provider.GetRequiredService<ScanSessionViewModel>().Progress;
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(600));
+
+        foreach (string code in backup.Codes)
+        {
+            progress.AddCode(code);
+        }
+
+        progress.Refresh();
+        await progress.AssembleAsync(TestContext.Current.CancellationToken);
+
+        Assert.NotSame(progress, provider.GetRequiredService<RecoveryProgress>());
+        Assert.Equal(typeof(RecoveryProgress).ToString(), Assert.Single(loggers.Entries).Category);
     }
 
     private static ServiceDescriptor DescriptorFor(ServiceCollection services, Type service)

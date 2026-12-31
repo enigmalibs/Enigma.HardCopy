@@ -14,9 +14,9 @@ control library, with icons from `Enigma.Icons.Phosphor` — plus **HardCopy Rec
 recovers a backup by scanning its codes with the phone's camera and stores nothing on the phone (see
 [Recovering on Android](#recovering-on-android)).
 
-> **What's new in 1.6.0** — a **mistyped code number** no longer costs the recovery, a failed save leaves **no truncated
-> file** behind, and the phone app **survives a camera that fails**. 1.5.0 brought an icon that fills its frame. **The
-> format is untouched — backups printed by 1.0 to 1.5 still recover**, for files of up to 256 MiB. See
+> **What's new in 1.7.0** — **every code is read back before it is printed**, scans are read **at any resolution**, a saved
+> file is **checked before it is called saved**, and the phone app has a **zoom and a light**. 1.6.0 made a mistyped code
+> number harmless. **The format is untouched — backups printed by 1.0 to 1.6 still recover**, for files of up to 256 MiB. See
 > [RELEASENOTES.md](RELEASENOTES.md).
 
 ## Why paper
@@ -34,13 +34,13 @@ required on the machine that runs it**.
 
 | Platform | Archive | Run |
 |---|---|---|
-| Windows (x64) | `Enigma.HardCopy-1.6.0-win-x64.zip` | `Enigma.HardCopy.Desktop.exe` |
-| Linux (x64) | `Enigma.HardCopy-1.6.0-linux-x64.zip` | `./Enigma.HardCopy.Desktop` |
+| Windows (x64) | `Enigma.HardCopy-1.7.0-win-x64.zip` | `Enigma.HardCopy.Desktop.exe` |
+| Linux (x64) | `Enigma.HardCopy-1.7.0-linux-x64.zip` | `./Enigma.HardCopy.Desktop` |
 
 On Linux, if the archive was produced on Windows the executable bit does not survive the zip — run
 `chmod +x Enigma.HardCopy.Desktop` once after unpacking.
 
-On Windows there is also an installer, `Enigma.HardCopy.1.6.0.msi`: it installs **Enigma HardCopy** for all users,
+On Windows there is also an installer, `Enigma.HardCopy.1.7.0.msi`: it installs **Enigma HardCopy** for all users,
 with a shortcut on the desktop and one in the Start menu, and a later MSI upgrades it in place. Unlike the archive,
 the installed application needs the .NET 10 runtime. See *Building the Windows installer*.
 
@@ -60,16 +60,16 @@ It writes `~/.local/share/enigma-hardcopy` (the application), `~/.local/bin/enig
 `XDG_BIN_HOME`. Run it again to upgrade in place. `packaging/linux/uninstall.sh` removes exactly that, and never
 your settings in `~/.config/Enigma.HardCopy`.
 
-The Android app, **HardCopy Recover**, is a single APK: `Enigma.HardCopy.Recover-1.6.0.apk` (Android 7.0 or later,
+The Android app, **HardCopy Recover**, is a single APK: `Enigma.HardCopy.Recover-1.7.0.apk` (Android 7.0 or later,
 64-bit). Open it on the phone and allow installing apps from that source, or `adb install` it. It is signed with
 the project's release key: if a build made from source is already on the phone, uninstall that first, since
 Android refuses an update with a different signature. See [Recovering on Android](#recovering-on-android).
 
 ## Getting around
 
-The window has a navigation rail down its left edge: **Backup** and **Recover**, with **Settings** at the
-foot of it. Switching pages never disturbs the one you left — a chosen file, a half-fed recovery session and
-text you have typed are all still there when you come back.
+The window has a narrow rail of icons down its left edge: **Backup** and **Recover**, with **Settings** at the
+foot of it. Hover over an icon to see its name. Switching pages never disturbs the one you left — a chosen file,
+a half-fed recovery session and text you have typed are all still there when you come back.
 
 Long operations dim the window behind a card naming what is running and how far along it is. Every outcome —
 a PDF written, a recovery completed, a code rejected — is announced in a bar across the top of the window,
@@ -268,17 +268,19 @@ follow.
 
 `scripts/publish.sh` needs `zip`; `scripts/publish.ps1` uses PowerShell's built-in `Compress-Archive`.
 
-The Android app has its own pair:
+The Android app is built by one command, from any directory:
 
 ```
-scripts/publish-android.sh            # Linux/macOS
-scripts/publish-android.ps1           # Windows
+packaging/android/android-signed-apk.sh    # Linux/macOS
+packaging/android/android-signed-apk.ps1   # Windows — or android-signed-apk.bat from a cmd prompt (no execution policy)
 ```
 
-Each writes `artifacts/Enigma.HardCopy.Recover-<version>.apk`, signed with the project's release key. The scripts
-read the key from environment variables and refuse to build without it, so a debug-signed APK cannot be shipped
-by mistake. Creating the key, the variables, and checking the result are covered in
-[docs/android.md](docs/android.md), *Release APK*.
+Each writes `artifacts/Enigma.HardCopy.Recover-<version>.apk`, signed with the project's release key, and stops before
+doing anything when it does not find the key. It first runs `git clean -dxf`, which deletes **every file git does not
+track** except keystores and `artifacts/`; a new file you have not added yet stops it, unless you pass `--force`
+(`-Force`). With `--debug-key` (`-DebugKey`) it needs no key and writes
+`artifacts/Enigma.HardCopy.Recover-<version>-debug-key.apk`, for your own phone only. Creating the key, the settings, and
+checking the result are covered in [docs/android.md](docs/android.md), *Release APK*.
 
 ## Building the Windows installer
 
@@ -286,7 +288,7 @@ by mistake. Creating the key, the variables, and checking the result are covered
 `artifacts\Enigma.HardCopy.X.Y.Z.msi` in one step:
 
 1. it runs `git clean -dxf`, which deletes **every file git does not track**: build output, `artifacts\`, IDE
-   folders, and any new file you have not added yet;
+   folders, and any new file you have not added yet. Only keystores (`*.keystore`, `*.jks`) are kept;
 2. it publishes with `packaging\windows\publish.ps1`;
 3. it packages the result, uncompressed, with Enigma.Msi. A copy of Enigma.Msi's worker is in
    `packaging\windows\Enigma.Msi.Worker\`.
@@ -312,7 +314,8 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\buildmsi.ps1
 | `src/Enigma.HardCopy.Desktop/` | The Avalonia application. |
 | `src/Enigma.HardCopy.Recover/` | The Android recovery app's platform-neutral half: its UI, ViewModels and seams. |
 | `src/Enigma.HardCopy.Recover.Android/` | The Android recovery app's head: the activity, the manifest and the platform services. |
-| `packaging/` | The icon's SVG masters; the one-command publish scripts (`windows/publish.ps1`, `windows/publish.bat`, `linux/publish.sh`); the Windows installer build (`windows/buildmsi.ps1`, `windows/buildmsi.bat`) and its vendored Enigma.Msi worker; the Linux installer: `install.sh`, `uninstall.sh`, the launcher entry and its icons. |
+| `packaging/` | The icon's SVG masters; the one-command publish scripts (`windows/publish.ps1`, `windows/publish.bat`, `linux/publish.sh`); the Windows installer build (`windows/buildmsi.ps1`, `windows/buildmsi.bat`) and its vendored Enigma.Msi worker; the Linux installer: `install.sh`, `uninstall.sh`, the launcher entry and its icons; the signed APK's build (`android/android-signed-apk.sh`, `.ps1`, `.bat`). |
+| `scripts/` | The release archives of the desktop app: `publish.sh`, `publish.ps1`. |
 | `tests/` | The xUnit suites for Core, the shared UI library, the desktop app and the recovery app, and the fixtures they share. |
 | `docs/` | Roadmap, plans and per-phase completion records. The format specification lives in `docs/plan/FEATURE-79FF.md`; the Android build guide in `docs/android.md`. |
 
@@ -323,7 +326,8 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\buildmsi.ps1
   any backup that sets it.)
 - A4 only.
 - English only.
-- Practical for kilobytes, not megabytes: roughly 12 KB per printed sheet at the default density.
+- Practical for kilobytes, not megabytes: roughly 12 KB per printed sheet at the default density, and at most 500
+  sheets per backup.
 - The Android app reads codes with the camera only: a code that will not scan cannot be typed in on the phone,
   and photos cannot be imported from the gallery — the desktop app does both. It runs on 64-bit phones
   (Android 7.0 or later) and is not published to any store.

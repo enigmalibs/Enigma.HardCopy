@@ -42,6 +42,9 @@ public static class ServiceCollectionExtensions
 
             services.AddSingleton<IRecoveredFileSaver, StorageProviderRecoveredFileSaver>();
             services.AddSingleton(_ => RecoveryTexts.Wording);
+
+            // One recovery belongs to the ViewModel that gets it, so nobody else may be handed the same one.
+            services.AddTransient<RecoveryProgress>();
             services.AddSingleton<RecoveredFileWriter>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IConfirmationService, ConfirmationService>();

@@ -3,7 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Services;
@@ -29,17 +33,8 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
     public async Task TheWindow_ShowsEachPage_ThatItsRailLeadsTo()
         => await ui.RunAsync(async () =>
         {
-            ServiceCollection services = [];
-            services.AddLogging();
-            services.AddEnigmaAvaloniaDesktop();
-            services.AddEnigmaHardCopyDesktop();
-
-            // Not the user's own preference file.
-            services.AddSingleton<IAppSettingsStore>(new FakeAppSettingsStore());
-            await using ServiceProvider provider = services.BuildServiceProvider();
-            MainWindow window = provider.GetRequiredService<MainWindow>();
-            window.DataContext = provider.GetRequiredService<MainWindowViewModel>();
-            await window.ShowAsync();
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
             INavigationService navigation = provider.GetRequiredService<INavigationService>();
 
             List<Type?> pages = [];
@@ -53,6 +48,38 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             Assert.Equal([typeof(BackupView), typeof(RecoverView), typeof(SettingsView)], pages);
             Assert.True(window.CountColours() > 1);
             window.Close();
+        });
+
+    // The rail shows no names, so each has to be found on hover, anywhere on its cell, and by a screen reader.
+    [Fact]
+    public async Task TheRail_IsNarrow_AndEachItemStillSaysItsName()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+            NavigationView rail = window.GetVisualDescendants().OfType<NavigationView>().Single();
+            string[] names = [Strings.NavBackup, Strings.NavRecover, Strings.NavSettings];
+
+            Assert.Equal(44, rail.Bounds.Width);
+            Assert.Empty(rail.GetVisualDescendants().OfType<TextBlock>());
+
+            ListBoxItem[] cells = [.. rail
+                .GetVisualDescendants()
+                .OfType<ListBoxItem>()
+                .OrderBy(cell => Position(cell, 0).Y)];
+            Assert.Equal(names, cells.Select(cell => ControlAutomationPeer.CreatePeerForElement(cell).GetName()));
+            Assert.Equal(names, cells.Select(cell => TipAt(Position(cell, 2))));
+            Assert.Equal(names, cells.Select(cell => TipAt(Position(cell, cell.Bounds.Height / 2))));
+            window.Close();
+
+            Point Position(ListBoxItem cell, double inset)
+                => cell.TranslatePoint(new Point(inset, inset), window) ?? throw new InvalidOperationException("Not shown.");
+
+            object? TipAt(Point point) => (window.InputHitTest(point) as Visual)?
+                .GetSelfAndVisualAncestors()
+                .OfType<Control>()
+                .Select(ToolTip.GetTip)
+                .FirstOrDefault(tip => tip is not null);
         });
 
     // Later children are drawn over earlier ones. A question asked during a run must not be under the run's scrim.
@@ -110,4 +137,26 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             Assert.Equal(["title", "stage", Strings.BackupCancel], window.VisibleTexts());
             window.Close();
         });
+
+    private static ServiceProvider Services()
+    {
+        ServiceCollection services = [];
+        services.AddLogging();
+        services.AddEnigmaAvaloniaDesktop();
+        services.AddEnigmaHardCopyDesktop();
+
+        // Not the user's own preference file.
+        services.AddSingleton<IAppSettingsStore>(new FakeAppSettingsStore());
+
+        return services.BuildServiceProvider();
+    }
+
+    private static async Task<MainWindow> ShowAsync(ServiceProvider provider)
+    {
+        MainWindow window = provider.GetRequiredService<MainWindow>();
+        window.DataContext = provider.GetRequiredService<MainWindowViewModel>();
+        await window.ShowAsync();
+
+        return window;
+    }
 }

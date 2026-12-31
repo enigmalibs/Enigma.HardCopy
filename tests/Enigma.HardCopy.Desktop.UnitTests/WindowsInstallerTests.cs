@@ -65,6 +65,22 @@ public sealed class WindowsInstallerTests
     public void TheInstaller_PackagesWhatThePublishScriptPublishes()
         => Assert.Contains("& (Join-Path $PSScriptRoot 'publish.ps1')", Script);
 
+    /// <summary>
+    /// The clean deletes ignored files, and an Android keystore is one: a lost signing key cannot be replaced, and no
+    /// later APK could update the installed app.
+    /// </summary>
+    [Fact]
+    public void TheClean_KeepsTheAndroidSigningKeys()
+        => Assert.Contains("& git -C $root clean -dxf -e '*.keystore' -e '*.jks'", Script);
+
+    /// <summary>Windows PowerShell 5.1 reads a script without a byte-order mark in the ANSI code page.</summary>
+    /// <param name="script">The script, relative to the repository's root.</param>
+    [Theory]
+    [InlineData("packaging/windows/buildmsi.ps1")]
+    [InlineData("packaging/windows/publish.ps1")]
+    public void ThePowerShellScripts_AreAscii(string script)
+        => Assert.DoesNotContain(File.ReadAllBytes(RepositoryRoot.Combine(script)), value => value > 0x7F);
+
     [Fact]
     public void TheVendoredWorker_SitsBesideTheScript()
     {

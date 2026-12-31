@@ -70,11 +70,20 @@ public static class Strings
     /// <summary>How to scan, shown over the camera area.</summary>
     public static string ScanningHint => Get(nameof(ScanningHint));
 
+    /// <summary>The switch that shows the paper twice as large.</summary>
+    public static string ZoomSwitch => Get(nameof(ZoomSwitch));
+
+    /// <summary>The switch for the camera's light.</summary>
+    public static string LightSwitch => Get(nameof(LightSwitch));
+
     /// <summary>Why nothing scans when the permission was refused, and how to undo that.</summary>
     public static string CameraPermissionDenied => Get(nameof(CameraPermissionDenied));
 
     /// <summary>Why nothing scans when there is no usable camera.</summary>
     public static string CameraUnavailable => Get(nameof(CameraUnavailable));
+
+    /// <summary>Why a scan ended by itself, and that nothing is lost.</summary>
+    public static string CameraLost => Get(nameof(CameraLost));
 
     /// <summary>Announced when the last missing code arrives.</summary>
     public static string SessionComplete => Get(nameof(SessionComplete));

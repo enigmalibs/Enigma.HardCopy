@@ -174,6 +174,7 @@ public sealed class PageViewTests(HeadlessAvaloniaFixture<TestApp> ui)
     private RecoverViewModel Recovery() => new(
         _dialogs,
         NullLogger<RecoverViewModel>.Instance,
+        RecoverViewModelFixtures.Progress(),
         RecoverViewModelFixtures.Writer(_dialogs, _confirmations),
         Interaction());
 }
