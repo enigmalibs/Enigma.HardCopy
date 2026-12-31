@@ -67,9 +67,9 @@ Android refuses an update with a different signature. See [Recovering on Android
 
 ## Getting around
 
-The window has a navigation rail down its left edge: **Backup** and **Recover**, with **Settings** at the
-foot of it. Switching pages never disturbs the one you left — a chosen file, a half-fed recovery session and
-text you have typed are all still there when you come back.
+The window has a narrow rail of icons down its left edge: **Backup** and **Recover**, with **Settings** at the
+foot of it. Hover over an icon to see its name. Switching pages never disturbs the one you left — a chosen file,
+a half-fed recovery session and text you have typed are all still there when you come back.
 
 Long operations dim the window behind a card naming what is running and how far along it is. Every outcome —
 a PDF written, a recovery completed, a code rejected — is announced in a bar across the top of the window,

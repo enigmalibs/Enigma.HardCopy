@@ -1,6 +1,6 @@
 # FEATURE-9C5A — Small icon navigation rail
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-9c5a-small-rail`
 **Run:** feature/2026-12-31-packages-review-rail
