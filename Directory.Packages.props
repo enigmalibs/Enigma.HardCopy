@@ -31,10 +31,10 @@
 
   <!-- Hosting / logging — shared by both apps; the shared UI library needs only the logging abstractions. -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
   </ItemGroup>
 
   <!-- Desktop (Avalonia) — this is a version-coupled ecosystem: bump Avalonia, the Fluent theme,
@@ -62,9 +62,9 @@
          they are listed here to pin the versions rather than inherit them, exactly as
          Avalonia.Themes.Fluent and CommunityToolkit.Mvvm are. -->
     <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.4.0" />
-    <PackageVersion Include="Enigma.Icons" Version="1.0.0" />
-    <PackageVersion Include="Enigma.Icons.Phosphor" Version="1.0.0" />
-    <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.0.0" />
+    <PackageVersion Include="Enigma.Icons" Version="1.1.1" />
+    <PackageVersion Include="Enigma.Icons.Phosphor" Version="1.1.1" />
+    <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.1.1" />
   </ItemGroup>
 
   <!-- Android camera (src/Enigma.HardCopy.Recover.Android only): the CameraX bindings. One release line —

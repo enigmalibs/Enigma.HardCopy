@@ -1,6 +1,6 @@
 # FEATURE-A80A — All other packages to latest
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE (3 phases)
 **Branch:** `feature/feature-a80a-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-31-packages-review-rail
@@ -18,7 +18,7 @@ Every other NuGet package is at its latest stable version.
 
 ## PHASE01 — Icons and Microsoft.Extensions
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-a80a-phase01-icons-extensions`
 
 ### Steps
