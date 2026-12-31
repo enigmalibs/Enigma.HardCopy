@@ -313,6 +313,54 @@ public sealed class BackupViewModelTests
     }
 
     [Fact]
+    public async Task AFileThatMayNeedMorePagesThanABackupMayHave_IsWarnedAbout_NotRefused()
+    {
+        const string name = "big.bin";
+        int length = InputLimits.MaxPageCount * 16 * (int)ChunkSizePreset.Medium;
+        PageLayout layout = PageLayout.Estimate(length, name, EncodeOptions.FromPreset(ChunkSizePreset.Medium));
+        Assert.True(layout.PageCount > InputLimits.MaxPageCount, "the fixture is not large enough");
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create();
+        dialogs.FileToBackUp = new FakePickedFile(name, new byte[length]);
+        dialogs.PdfDestination = new FakeSaveTarget("out.pdf");
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.BackupEstimateTooManyPagesFormat,
+                layout.PageCount,
+                InputLimits.MaxPageCount),
+            viewModel.LargeInputWarning);
+        Assert.True(viewModel.GenerateCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Generate_WhenTheFileNeedsTooManyPages_WritesNothing_AndSaysHowManyABackupMayHave()
+    {
+        (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(
+            new FakePdfComposer { OnCompose = _ => throw new TooManyPagesException(1_234) });
+        FakeSaveTarget target = new("out.pdf");
+        dialogs.FileToBackUp = new FakePickedFile("secret.key", [1, 2, 3]);
+        dialogs.PdfDestination = target;
+
+        await viewModel.ChooseFileCommand.ExecuteAsync(null);
+        await viewModel.ChooseOutputCommand.ExecuteAsync(null);
+        await viewModel.GenerateCommand.ExecuteAsync(null);
+
+        Assert.Null(target.Written);
+        Assert.Equal(
+            StatusMessage.Error(string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.BackupTooManyPagesFormat,
+                1_234,
+                InputLimits.MaxPageCount)),
+            viewModel.Message);
+        Assert.True(viewModel.GenerateCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Generate_WhenACodeCannotBeReadBack_WritesNothing_AndSaysWhatToTry()
     {
         (BackupViewModel viewModel, FakeFileDialogService dialogs, _) = Create(

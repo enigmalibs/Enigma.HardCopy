@@ -323,7 +323,8 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\buildmsi.ps1
   any backup that sets it.)
 - A4 only.
 - English only.
-- Practical for kilobytes, not megabytes: roughly 12 KB per printed sheet at the default density.
+- Practical for kilobytes, not megabytes: roughly 12 KB per printed sheet at the default density, and at most 500
+  sheets per backup.
 - The Android app reads codes with the camera only: a code that will not scan cannot be typed in on the phone,
   and photos cannot be imported from the gallery — the desktop app does both. It runs on 64-bit phones
   (Android 7.0 or later) and is not published to any store.

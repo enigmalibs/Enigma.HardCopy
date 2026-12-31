@@ -342,6 +342,12 @@ public sealed class BackupViewModel : ObservableObject
             Message = StatusMessage.Error(
                 Format(Strings.BackupTooLargeFormat, ex.ChunkCount, HardCopyFormat.MaxChunkCount));
         }
+        catch (TooManyPagesException ex)
+        {
+            _logger.LogWarning(ex, "The chosen file needs more pages than a backup may have.");
+            Message = StatusMessage.Error(
+                Format(Strings.BackupTooManyPagesFormat, ex.PageCount, InputLimits.MaxPageCount));
+        }
         catch (UnreadableCodeException ex)
         {
             _logger.LogError(ex, "A QR symbol did not read back, so no PDF was made.");
@@ -420,9 +426,16 @@ public sealed class BackupViewModel : ObservableObject
                 EncodeOptions.FromPreset(SelectedChunkSize.Preset));
 
             EstimateText = Format(Strings.BackupEstimateFormat, layout.CodeCount, layout.PageCount);
-            LargeInputWarning = layout.PageCount >= LargeInputPageThreshold
-                ? Format(Strings.BackupLargeInputWarningFormat, layout.PageCount)
-                : null;
+            LargeInputWarning = layout.PageCount switch
+            {
+                // Not a refusal, for the same reason as below: this is the worst case.
+                > InputLimits.MaxPageCount => Format(
+                    Strings.BackupEstimateTooManyPagesFormat,
+                    layout.PageCount,
+                    InputLimits.MaxPageCount),
+                >= LargeInputPageThreshold => Format(Strings.BackupLargeInputWarningFormat, layout.PageCount),
+                _ => null,
+            };
         }
         catch (BackupTooLargeException ex)
         {

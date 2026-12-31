@@ -19,6 +19,7 @@ public interface IBackupPdfBuilder
     /// <returns>The PDF.</returns>
     /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     /// <exception cref="BackupTooLargeException">The file needs more codes than one backup holds.</exception>
+    /// <exception cref="TooManyPagesException">The backup needs more pages than are composed.</exception>
     /// <exception cref="UnreadableCodeException">A QR symbol does not read back as its code.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     Task<BackupPdf> BuildAsync(

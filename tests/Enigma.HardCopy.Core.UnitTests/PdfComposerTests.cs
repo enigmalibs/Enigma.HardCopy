@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -193,6 +194,38 @@ public sealed class PdfComposerTests
             () => composer.Compose(backup, null, Cancellation));
 
         Assert.Equal(spoiled, refused.CodeIndex);
+    }
+
+    // The document is made in memory, so its size has to end somewhere — before the work, not in the middle of it.
+    [Fact]
+    public async Task Compose_MorePagesThanTheLimit_IsRefused_BeforeAnythingIsRendered()
+    {
+        EncodedBackup backup = await EncodeAsync(ChunkSizePreset.Medium, Incompressible(1_024));
+        PageLayout one = PageLayout.ForBackup(backup);
+        int fits = one.CodesOnFirstPage + ((InputLimits.MaxPageCount - 1) * one.CodesPerPage);
+        int rendered = 0;
+        PdfComposer composer = new((_, _) =>
+        {
+            rendered++;
+
+            throw new InvalidDataException("The rendering began.");
+        });
+
+        TooManyPagesException refused = Assert.Throws<TooManyPagesException>(
+            () => composer.Compose(WithCodes(fits + 1), null, Cancellation));
+        Assert.Equal(InputLimits.MaxPageCount + 1, refused.PageCount);
+        Assert.Equal(0, rendered);
+
+        // The last page of the ream is still composed.
+        Assert.Throws<InvalidDataException>(() => composer.Compose(WithCodes(fits), null, Cancellation));
+        Assert.Equal(1, rendered);
+
+        EncodedBackup WithCodes(int count) => new()
+        {
+            BackupId = backup.BackupId,
+            Metadata = backup.Metadata,
+            Codes = [.. Enumerable.Repeat(backup.Codes[1], count)],
+        };
     }
 
     [Fact]

@@ -94,6 +94,11 @@ public sealed class PdfComposer : IPdfComposer
         options ??= PdfOptions.Default;
 
         PageLayout layout = PageLayout.ForBackup(backup, options);
+        if (layout.PageCount > InputLimits.MaxPageCount)
+        {
+            throw new TooManyPagesException(layout.PageCount);
+        }
+
         IReadOnlyList<QrSymbol> symbols = RenderSymbols(backup.Codes, options.Qr, cancellationToken);
         ReadBack(backup.Codes, symbols, cancellationToken);
 
