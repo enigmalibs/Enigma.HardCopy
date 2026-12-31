@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.Recover.Services;
@@ -84,6 +86,41 @@ public sealed class MainViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             await window.SettleAsync();
 
             Assert.Contains(session.CameraProblem, window.VisibleTexts());
+            window.Close();
+        });
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task TheCamerasSwitches_AreThere_WhenTheCameraHasThem(bool canZoom, bool hasLight)
+        => await ui.RunAsync(async () =>
+        {
+            _scanner.CanZoom = canZoom;
+            _scanner.HasLight = hasLight;
+            ScanSessionViewModel session = Create();
+            Window window = await new MainView { DataContext = session }.ShowAsync(412, 1200);
+
+            await session.StartScanningCommand.ExecuteAsync(null);
+            await window.SettleAsync();
+
+            IReadOnlyList<string> texts = window.VisibleTexts();
+            Assert.Equal(canZoom, texts.Contains(Strings.ZoomSwitch));
+            Assert.Equal(hasLight, texts.Contains(Strings.LightSwitch));
+
+            // A thumb has to hit them, and one alone takes the whole row.
+            List<ToggleButton> switches = [.. window.GetVisualDescendants().OfType<ToggleButton>().Where(x => x.IsEffectivelyVisible)];
+            Assert.All(switches, x => Assert.True(x.Bounds.Height >= 48));
+            Assert.All(switches, x => Assert.Equal(switches.Count == 1, x.Bounds.Width > 250));
+
+            foreach (ToggleButton toggle in switches)
+            {
+                toggle.IsChecked = true;
+            }
+
+            Assert.Equal(canZoom, _scanner.IsZoomed);
+            Assert.Equal(hasLight, _scanner.IsLit);
             window.Close();
         });
 

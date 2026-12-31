@@ -92,6 +92,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         _interaction = interaction;
         _logger = logger;
         Progress = new RecoveryProgress(RecoveryTexts.Wording, logger);
+        Switches = new CameraSwitchesViewModel(scanner);
 
         StartScanningCommand = new AsyncRelayCommand(OnStartScanningAsync, () => State is ScanState.Ready && !IsBusy);
         StartCheckCommand = new AsyncRelayCommand(OnStartCheckAsync, () => CanStartCheck && !IsBusy);
@@ -109,6 +110,9 @@ public sealed class ScanSessionViewModel : ObservableObject
 
     /// <summary>Gets the recovery itself: what is in, what is missing, and a rebuilt file that did not verify.</summary>
     public RecoveryProgress Progress { get; }
+
+    /// <summary>Gets the camera's zoom and light.</summary>
+    public CameraSwitchesViewModel Switches { get; }
 
     /// <summary>Gets where the session stands, from the camera's point of view.</summary>
     public ScanState State
@@ -324,6 +328,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         switch (result)
         {
             case CameraStartResult.Started:
+                Switches.Offer();
                 State = ScanState.Scanning;
                 break;
             case CameraStartResult.PermissionDenied:
@@ -345,6 +350,7 @@ public sealed class ScanSessionViewModel : ObservableObject
 
     private void StopCamera()
     {
+        Switches.Withdraw();
         _scanner.Stop();
 
         // After a pause, a code that was refused is worth saying so again: the user may be holding up what they think is

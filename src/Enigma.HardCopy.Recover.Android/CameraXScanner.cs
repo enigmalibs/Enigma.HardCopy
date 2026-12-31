@@ -42,7 +42,8 @@ namespace Enigma.HardCopy.Recover.Android;
 /// </para>
 /// <para>
 /// The camera is bound to the activity's lifecycle, so it pauses by itself when the app goes to the background and
-/// resumes when it returns. <see cref="CodesScanned"/> is raised on the UI thread, as the interface promises.
+/// resumes when it returns, with the zoom and the light it had. <see cref="CodesScanned"/> is raised on the UI thread, as
+/// the interface promises.
 /// </para>
 /// </remarks>
 internal sealed class CameraXScanner : ICameraScanner
@@ -56,6 +57,14 @@ internal sealed class CameraXScanner : ICameraScanner
     /// </summary>
     private static readonly Size _analysisResolution = new(1920, 1080);
 
+    /// <summary>
+    /// The closer view. The sensor of a current phone has at least twice the pixels a side that the analysis resolution takes
+    /// from it. Up to there a zoom crops the sensor, and the pixels it gains are real.
+    /// </summary>
+    private const float ZoomRatio = 2f;
+
+    private const float NoZoomRatio = 1f;
+
     private readonly ActivityTracker _activities;
     private readonly ILogger<CameraXScanner> _logger;
     private readonly FrameCodeReader _reader;
@@ -63,6 +72,7 @@ internal sealed class CameraXScanner : ICameraScanner
         ?? throw new InvalidOperationException("No executor could be created for the camera frames.");
 
     private ProcessCameraProvider? _provider;
+    private ICamera? _camera;
     private bool _running;
 
     // Reused across frames, by the analysis thread alone.
@@ -89,6 +99,12 @@ internal sealed class CameraXScanner : ICameraScanner
 
     /// <inheritdoc/>
     public event EventHandler<CameraFrameEventArgs>? FrameAvailable;
+
+    /// <inheritdoc/>
+    public bool CanZoom { get; private set; }
+
+    /// <inheritdoc/>
+    public bool HasLight { get; private set; }
 
     /// <inheritdoc/>
     public async Task<CameraStartResult> StartAsync(CancellationToken cancellationToken = default)
@@ -118,7 +134,7 @@ internal sealed class CameraXScanner : ICameraScanner
             }
 
             provider.UnbindAll();
-            provider.BindToLifecycle(activity, camera, CreateAnalysis());
+            Attach(provider.BindToLifecycle(activity, camera, CreateAnalysis()));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -135,6 +151,24 @@ internal sealed class CameraXScanner : ICameraScanner
     }
 
     /// <inheritdoc/>
+    public void SetZoom(bool isOn)
+    {
+        if (CanZoom)
+        {
+            Follow(_camera?.CameraControl?.SetZoomRatio(isOn ? ZoomRatio : NoZoomRatio), "zoom");
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SetLight(bool isOn)
+    {
+        if (HasLight)
+        {
+            Follow(_camera?.CameraControl?.EnableTorch(isOn), "light");
+        }
+    }
+
+    /// <inheritdoc/>
     public void Stop()
     {
         // First, so that no code goes out while the frames are being unbound.
@@ -145,7 +179,40 @@ internal sealed class CameraXScanner : ICameraScanner
         }
 
         _running = false;
+        Attach(null);
         _provider?.UnbindAll();
+    }
+
+    /// <summary>Takes over the camera that was bound, or none, and learns what it can do.</summary>
+    private void Attach(ICamera? camera)
+    {
+        _camera = camera;
+        CanZoom = camera?.CameraInfo?.ZoomState?.Value?.JavaCast<IZoomState>() is { } zoom && zoom.MaxZoomRatio >= ZoomRatio;
+        HasLight = camera?.CameraInfo?.HasFlashUnit is true;
+    }
+
+    /// <summary>Logs a request the camera did not carry out. The user sees that for themselves, and can switch again.</summary>
+    private void Follow(IListenableFuture? request, string what)
+    {
+        if (request is null || _activities.Current is not { } activity)
+        {
+            return;
+        }
+
+        request.AddListener(
+            new Runnable(() =>
+            {
+                try
+                {
+                    request.Get();
+                }
+                catch (Java.Lang.Exception ex)
+                {
+                    // Also how CameraX says that a newer request replaced this one, or that the camera closed meanwhile.
+                    _logger.LogDebug(ex, "The camera did not carry out a request for its {What}.", what);
+                }
+            }),
+            ContextCompat.GetMainExecutor(activity));
     }
 
     /// <summary>

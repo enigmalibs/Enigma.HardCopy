@@ -31,8 +31,24 @@ public sealed class UnavailableCameraScanner : ICameraScanner
     }
 
     /// <inheritdoc/>
+    public bool CanZoom => false;
+
+    /// <inheritdoc/>
+    public bool HasLight => false;
+
+    /// <inheritdoc/>
     public Task<CameraStartResult> StartAsync(CancellationToken cancellationToken = default)
         => Task.FromResult(CameraStartResult.Unavailable);
+
+    /// <inheritdoc/>
+    public void SetZoom(bool isOn)
+    {
+    }
+
+    /// <inheritdoc/>
+    public void SetLight(bool isOn)
+    {
+    }
 
     /// <inheritdoc/>
     public void Stop()

@@ -33,6 +33,17 @@ public interface ICameraScanner
     event EventHandler<CameraFrameEventArgs>? FrameAvailable;
 
     /// <summary>
+    /// Gets a value indicating whether the running camera can show the paper twice as large; <see langword="false"/> while
+    /// none runs.
+    /// </summary>
+    bool CanZoom { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the running camera has a light; <see langword="false"/> while none runs.
+    /// </summary>
+    bool HasLight { get; }
+
+    /// <summary>
     /// Starts the camera, asking the user for the permission first when it has not been granted.
     /// </summary>
     /// <param name="cancellationToken">A token to stop waiting for the camera.</param>
@@ -42,8 +53,26 @@ public interface ICameraScanner
     /// </returns>
     /// <remarks>
     /// Starting a camera that is already running changes nothing and reports <see cref="CameraStartResult.Started"/>.
+    /// Zoom and light are off after every start.
     /// </remarks>
     Task<CameraStartResult> StartAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Shows the paper twice as large, or at its normal size again. Does nothing when <see cref="CanZoom"/> is
+    /// <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// A dense code needs more pixels than a phone gives it at the distance its camera focuses at. Going closer blurs the
+    /// picture; this does not, and it takes effect in the frames that are read as well as in the preview.
+    /// </remarks>
+    /// <param name="isOn">Whether to show the closer view.</param>
+    void SetZoom(bool isOn);
+
+    /// <summary>
+    /// Switches the camera's light on or off. Does nothing when <see cref="HasLight"/> is <see langword="false"/>.
+    /// </summary>
+    /// <param name="isOn">Whether the light is to be on.</param>
+    void SetLight(bool isOn);
 
     /// <summary>
     /// Stops the camera. No code is reported after this returns. Stopping a camera that is not running does nothing.

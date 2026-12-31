@@ -115,7 +115,7 @@
     </Style>
 
     <!-- 48 device-independent pixels is the smallest target a thumb hits reliably (Android's own guideline). -->
-    <Style Selector="Button">
+    <Style Selector="Button, ToggleButton">
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="Padding" Value="16,10" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />

@@ -30,6 +30,18 @@ internal sealed class FakeCameraScanner : ICameraScanner
     /// <summary>Gets or sets a start that has not answered yet — a permission dialog on screen, say.</summary>
     internal TaskCompletionSource<CameraStartResult>? Pending { get; set; }
 
+    /// <inheritdoc/>
+    public bool CanZoom { get; set; }
+
+    /// <inheritdoc/>
+    public bool HasLight { get; set; }
+
+    /// <summary>Gets a value indicating whether the closer view was asked for.</summary>
+    internal bool IsZoomed { get; private set; }
+
+    /// <summary>Gets a value indicating whether the light was asked for.</summary>
+    internal bool IsLit { get; private set; }
+
     /// <summary>Gets a value indicating whether the camera is running.</summary>
     internal bool IsRunning { get; private set; }
 
@@ -57,6 +69,12 @@ internal sealed class FakeCameraScanner : ICameraScanner
 
         return Task.FromResult(NextStartResult);
     }
+
+    /// <inheritdoc/>
+    public void SetZoom(bool isOn) => IsZoomed = isOn;
+
+    /// <inheritdoc/>
+    public void SetLight(bool isOn) => IsLit = isOn;
 
     /// <inheritdoc/>
     public void Stop()

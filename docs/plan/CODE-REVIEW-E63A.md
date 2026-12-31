@@ -1,6 +1,6 @@
 # CODE-REVIEW-E63A — [High] Read camera-like frames
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** CODE-REVIEW (2 phases)
 **Branch:** `review/code-review-e63a-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-31-packages-review-rail
@@ -53,7 +53,7 @@ Locations, at `bd3052c`; earlier items of the run may have moved them:
 
 ## PHASE02 — Zoom and light on the phone
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-e63a-phase02-zoom-light`
 
 ### Steps

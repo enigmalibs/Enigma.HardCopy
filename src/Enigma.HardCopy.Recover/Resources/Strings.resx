@@ -108,6 +108,12 @@
   <data name="ScanningHint" xml:space="preserve">
     <value>Hold the phone over the printed codes, one page at a time — every code in view is read. Codes can come in any order, and a code read twice is ignored.</value>
   </data>
+  <data name="ZoomSwitch" xml:space="preserve">
+    <value>Zoom 2×</value>
+  </data>
+  <data name="LightSwitch" xml:space="preserve">
+    <value>Light</value>
+  </data>
   <data name="CameraPermissionDenied" xml:space="preserve">
     <value>The camera permission was refused, so nothing can be scanned. Tap the same button again to be asked once more — or, if Android no longer asks, allow the camera for HardCopy Recover in the system settings.</value>
   </data>
