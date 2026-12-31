@@ -94,7 +94,7 @@
 | - PHASE01        | What a camera-like frame needs               | DONE   | (in CODE-REVIEW-E63A.md)      |
 | - PHASE02        | Zoom and light on the phone                  | DONE   | (in CODE-REVIEW-E63A.md)      |
 | CODE-REVIEW-2E5A | [Medium] Log a failed clean-up               | DONE   | docs/plan/CODE-REVIEW-2E5A.md |
-| CODE-REVIEW-6F45 | [Medium] One bad image, not the import       | TODO   | docs/plan/CODE-REVIEW-6F45.md |
+| CODE-REVIEW-6F45 | [Medium] One bad image, not the import       | DONE   | docs/plan/CODE-REVIEW-6F45.md |
 | CODE-REVIEW-80B9 | [Medium] Read a frame before showing it      | TODO   | docs/plan/CODE-REVIEW-80B9.md |
 | CODE-REVIEW-D78C | [Medium] Notice a lost camera                | TODO   | docs/plan/CODE-REVIEW-D78C.md |
 | CODE-REVIEW-AD01 | [Medium] Decode what is printed              | TODO   | docs/plan/CODE-REVIEW-AD01.md |

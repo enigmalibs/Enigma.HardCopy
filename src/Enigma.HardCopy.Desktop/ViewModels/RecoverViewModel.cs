@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -331,13 +330,6 @@ public sealed class RecoverViewModel : ObservableObject
 
             Activity.Prepend([Summarize(image.Name, scan), .. scan.Results.Select(result => OutcomeMessages.Describe(result))]);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            // One unreadable file out of a batch must not abandon the rest: the user selected a folder full of
-            // scans, and the other pages still advance the recovery.
-            _logger.LogError(ex, "Reading the imported image {Image} failed.", image.Name);
-            Activity.Prepend([StatusMessage.Error(Format(Strings.RecoverImageFailedFormat, image.Name, FailureMessages.Describe(ex)))]);
-        }
         catch (InputTooLargeException ex)
         {
             _logger.LogWarning(ex, "The imported image {Image} is too large.", image.Name);
@@ -346,6 +338,14 @@ public sealed class RecoverViewModel : ObservableObject
                 image.Name,
                 InputLimits.MaxImageFileSizeInBytes / BytesPerMegabyte,
                 InputLimits.MaxImagePixelCount / PixelsPerMegapixel))]);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Every type, on purpose: what a decoder throws at a malformed picture is open-ended, and one that needs more
+            // memory than there is fails on a single large allocation. One bad file out of a batch must not abandon the
+            // rest: the user selected a folder full of scans, and the other pages still advance the recovery.
+            _logger.LogError(ex, "Reading the imported image {Image} failed.", image.Name);
+            Activity.Prepend([StatusMessage.Error(Format(Strings.RecoverImageFailedFormat, image.Name, FailureMessages.Describe(ex)))]);
         }
     }
 
