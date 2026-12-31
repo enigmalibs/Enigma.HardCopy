@@ -45,18 +45,44 @@ Locations, at `bd3052c`; earlier items of the run may have moved them:
 
 ## PHASE02 — Recover a file from the PDF
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-ad01-phase02-recover-from-pdf`
 
 ### Steps
 
 1. A test-only PDF renderer; the composed PDF at 300 dpi for the three densities, and the file recovered from those pages.
-2. Degraded pages: a few degrees of rotation, blur, JPEG at ordinary quality, 2.5 to 3 pixels per module.
+2. Degraded pages: moved to PHASE03, which makes them readable.
 
 ### Acceptance criteria
 
 - A file is recovered from the rendered PDF at every density.
 - The renderer is in no published artifact.
+- The build has no warning beyond the run's baseline, and the whole suite passes.
+
+## PHASE03 — Read a page at any resolution
+
+**Status:** TODO
+**Branch:** `review/code-review-ad01-phase03-any-resolution`
+
+Added while building PHASE02, whose renderer showed what the finding feared: a page that is printed and scanned perfectly does
+not always read. *Large* at 600 dpi gives 3 codes of 9, *Medium* at 450 dpi 2 of 9, and an ordinary 300 dpi scan, a little
+soft, about two thirds of a *Large* page.
+
+*Cause* — ZXing derives how many modules a symbol has from the measured width of one. A code of ours has up to 153, so an
+error of one per cent in that width gives an impossible number (151 instead of 153), and ZXing gives the symbol up.
+
+### Steps
+
+1. Take the symbols ZXing's detector locates, and try the legal sizes nearest to the measured one; the code's own error
+   correction tells which is right.
+2. Use it for imported images and for camera frames; measure the time a frame takes.
+3. Tests: perfect pages from 200 to 600 dpi; degraded pages: a few degrees of rotation, blur, noise, JPEG at ordinary quality,
+   2.5 to 3 pixels per module.
+
+### Acceptance criteria
+
+- Every code of a perfect page reads at 200, 250, 300, 350, 450 and 600 dpi, at every density.
+- Nothing that reads today stops reading, and no wrong text is returned, over the measured sheets and frames.
 - The build has no warning beyond the run's baseline, and the whole suite passes.
 
 ## Out of scope

@@ -99,7 +99,8 @@
 | CODE-REVIEW-D78C | [Medium] Notice a lost camera                | DONE        | docs/plan/CODE-REVIEW-D78C.md |
 | CODE-REVIEW-AD01 | [Medium] Decode what is printed              | IN PROGRESS | docs/plan/CODE-REVIEW-AD01.md |
 | - PHASE01        | Read each symbol back                        | DONE        | (in CODE-REVIEW-AD01.md)      |
-| - PHASE02        | Recover a file from the PDF                  | TODO        | (in CODE-REVIEW-AD01.md)      |
+| - PHASE02        | Recover a file from the PDF                  | DONE        | (in CODE-REVIEW-AD01.md)      |
+| - PHASE03        | Read a page at any resolution                | TODO        | (in CODE-REVIEW-AD01.md)      |
 | CODE-REVIEW-D28D | [Medium] Read a close-up photograph          | TODO        | docs/plan/CODE-REVIEW-D28D.md |
 | CODE-REVIEW-2696 | [Low] One file of shared styles              | TODO        | docs/plan/CODE-REVIEW-2696.md |
 | CODE-REVIEW-1A08 | [Low] Helpers log under their own name       | TODO        | docs/plan/CODE-REVIEW-1A08.md |
