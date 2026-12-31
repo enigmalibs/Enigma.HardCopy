@@ -85,15 +85,24 @@ public sealed class RecoverViewModelImportTests
         Assert.Equal(4, viewModel.Activity.Count);
     }
 
-    [Fact]
-    public async Task ImportImages_WhenOneFileCannotBeRead_ReportsItAndKeepsGoing()
+    /// <summary>What reading an image can end with: the file's faults, and a decoder's, which can be anything.</summary>
+    public static TheoryData<Exception> ReadFailures =>
+    [
+        new IOException("the scanner went away"),
+        new IndexOutOfRangeException("a malformed picture"),
+        new OutOfMemoryException(),
+    ];
+
+    [Theory]
+    [MemberData(nameof(ReadFailures), DisableDiscoveryEnumeration = true)]
+    public async Task ImportImages_WhenOneFileCannotBeRead_ReportsItAndKeepsGoing(Exception failure)
     {
         byte[] content = BackupFixtures.IncompressibleBytes(600);
         EncodedBackup backup = await BackupFixtures.EncodeAsync(content);
         (RecoverViewModel viewModel, FakeFileDialogService dialogs) = Create();
         dialogs.Images =
         [
-            FakePickedFile.Failing("page-1.png", new IOException("the scanner went away")),
+            FakePickedFile.Failing("page-1.png", failure),
             new FakePickedFile("page-2.png", BackupFixtures.RenderPng(backup.Codes[0])),
         ];
 

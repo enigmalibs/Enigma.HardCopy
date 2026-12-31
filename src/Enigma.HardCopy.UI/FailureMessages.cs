@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Enigma.HardCopy.UI.Resources;
+using Enigma.HardCopy.UI.Services;
 
 namespace Enigma.HardCopy.UI;
 
@@ -24,6 +25,8 @@ public static class FailureMessages
 
         return exception switch
         {
+            SaveCheckException { IsUnreadable: true } => UiStrings.FailureNotChecked,
+            SaveCheckException => UiStrings.FailureNotWhole,
             UnauthorizedAccessException => UiStrings.FailureAccessDenied,
             FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException => UiStrings.FailureNotFound,
             IOException { HResult: ErrorCodes.DiskFull or ErrorCodes.HandleDiskFull or ErrorCodes.UnixNoSpace }

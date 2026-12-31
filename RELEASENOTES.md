@@ -1,5 +1,88 @@
 # Enigma.HardCopy Release Notes
 
+## 1.7.0
+
+A release about one question: does a printed backup always read back? **Every code is now checked before it is printed, every
+saved file after it is written, and scans and photographs are read that were not before.** The format is untouched: every
+backup printed by 1.0 to 1.6 recovers, on the desktop and on the phone alike, for files of up to 256 MiB as in 1.6.0.
+
+### Backing up a file
+
+- **Every QR code is read back before the PDF is made.** If one does not read as what it should hold, no PDF is made and the
+  page says which code it was.
+- **A backup has at most 500 pages**, about 6 MB at the default density. A larger one is refused before the work starts, with
+  the number of pages it would need. The whole PDF is made in memory, about 2 GB at this limit.
+- The page estimate counts in a very long file name. At the *Small* density it could promise too few pages.
+
+### Recovering a file
+
+- **Scanned pages are read at any resolution.** At some resolutions even a perfect scan of a page missed codes, because the
+  size of a code was measured slightly wrong.
+- **Close-up photographs of a code are read more often**, in the desktop app.
+- **A saved file is read back and compared** with what was to be written, in both apps, before it is called saved. That goes
+  for the backup PDF too.
+- **One image that cannot be read no longer ends an import.** It is named in the activity list, and the import goes on.
+
+### HardCopy Recover (Android)
+
+- **Zoom 2× and Light**, two switches under the camera preview, on a phone whose camera has them. The zoom makes a small code
+  larger without going so close that the camera loses its focus.
+- **A camera that stops during a scan is noticed.** The app says so, keeps the codes read so far, and can go on scanning.
+- **Changing the font size or the language during a scan no longer stops the camera.**
+- **Smaller and softer codes are read** from the camera than before.
+- A code is read even if the preview cannot show its picture.
+
+### Appearance
+
+- **The navigation is a narrow rail of icons**, and the pages get the width. Hover over an icon to see its name.
+
+### Compatibility — the paper is unchanged
+
+- **The backup format is the same EHC1 format.** A PDF printed by 1.7 recovers with 1.0 to 1.6, and the other way round. The
+  recovery instructions printed on page 1 are unchanged.
+- **The limit of 500 pages is for printing only.** A thicker backup made by an earlier version still recovers.
+- **The settings file is unchanged** (`settings.json`, the appearance choice).
+- **The MSI upgrades 1.4.0 to 1.6.0 in place.** `Enigma.HardCopy.1.7.0.msi` carries the same upgrade code.
+- **HardCopy Recover installs as an update** over a release-signed 1.6.0. Its `versionCode` is now `10700`.
+
+### For developers
+
+- **The PDF is now part of the tests:** it is turned into page pictures, as a printer and a scanner would, and the file is
+  recovered from them. The decoder is also tested on pictures like a phone's camera and a scanner deliver.
+- **Core reads QR codes with a detector of its own** (`SymbolReader`), built on ZXing's.
+- The style classes both apps use are in `Enigma.HardCopy.UI`, and each helper logs under its own name.
+- **The suite grows** from 1,093 to 1,189 tests.
+- The code review behind this release is `docs/review/2026-12-31-solution.md`, with one record per finding in `docs/done/`.
+
+### Dependencies
+
+Every package is at its latest version, the ones held back in 1.6.0 included:
+
+- `Enigma.Avalonia.Desktop` 1.3.0 → 1.4.0; `Enigma.Icons`, `Enigma.Icons.Phosphor` and `Enigma.Icons.Avalonia` 1.0.0 → 1.1.1.
+- The Avalonia set 12.1.4 → 12.2.2.
+- `SkiaSharp` and `SkiaSharp.NativeAssets.Linux` 3.119.4 → 4.159.0, with `ZXing.Net.Bindings.SkiaSharp` 0.16.22 → 0.16.25.
+  Avalonia 12.2.2 is itself built on SkiaSharp 3.119.4 and asks for that version or later, so running it on 4 is this
+  project's own combination. The tests draw every page with it.
+- CameraX: `Xamarin.AndroidX.Camera.Camera2` 1.6.1 → 1.7.0.1, `.Core` and `.Lifecycle` 1.6.1 → 1.7.0. It needs AndroidX
+  Lifecycle 2.11, so three Lifecycle packages are now pinned to 2.11.1.
+- `Microsoft.Extensions.*` 10.0.14 → 11.0.1. The apps still run on .NET 10.
+- New, for the tests only and in neither app: `PDFtoImage` 6.1.0.
+
+No package in the solution has a known vulnerability, direct or transitive.
+
+### Known limitations
+
+- **Reading a printed page with a real phone has not been recorded yet.** The phone app was tested on an emulator, and the
+  reading of codes on computed pictures. `docs/android.md` says how to test a phone.
+- HardCopy Recover reports two codes that claim the same number, but cannot ask which one to keep. The desktop app can.
+- A save that fails while replacing an existing file loses that file: the system empties it before the first byte is written.
+- The desktop app does not end on a termination signal (`kill`), as in 1.6.0. Closing its window ends it.
+- The MSI is a 32-bit Windows Installer package, so it installs under `Program Files (x86)` on 64-bit Windows. The
+  application it installs is 64-bit.
+- The MSI is not signed.
+
+---
+
 ## 1.6.0
 
 A release about what happens when something goes wrong: a mistyped code, a save that fails, a camera that will not start.

@@ -12,6 +12,10 @@
          as a library, ships no native runtime of its own. The test host needs them to decode images
          (exercised from PHASE04 onward). -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <!-- Prints and scans the composed PDF. It asks for another build of the native library above, under the same file name:
+         excluded, so that the tests run on the one the application ships. -->
+    <PackageReference Include="PDFtoImage" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" ExcludeAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Enigma.HardCopy.Core/Enigma.HardCopy.Core.csproj" />

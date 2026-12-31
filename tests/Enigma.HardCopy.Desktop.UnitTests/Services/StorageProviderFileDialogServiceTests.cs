@@ -9,6 +9,7 @@ using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.TestSupport;
 using Enigma.HardCopy.UI.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Enigma.HardCopy.Desktop.UnitTests.Services;
@@ -116,7 +117,7 @@ public sealed class StorageProviderFileDialogServiceTests
             StorageProviderFile.Adapt([folder, new FakeStorageFile("page.png").File]).Select(file => file.Name));
     }
 
-    private StorageProviderFileDialogService Create() => new(_library);
+    private StorageProviderFileDialogService Create() => new(_library, NullLogger<StorageProviderSaveTarget>.Instance);
 
     /// <summary>A folder nobody may look into: Avalonia lets no user code implement the interface itself.</summary>
     internal class UntouchedFolder : DispatchProxy

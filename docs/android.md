@@ -48,8 +48,9 @@ Then build, install and keep the debugger-friendly Debug build in sync with:
 dotnet build src/Enigma.HardCopy.Recover.Android -t:Install -f net10.0-android
 ```
 
-and open **HardCopy Recover** from the emulator's launcher. An emulator cannot read printed codes; it proves the
-app starts, asks for the camera and shows the preview.
+and open **HardCopy Recover** from the emulator's launcher. Its simulated camera shows no printed code; it proves the
+app starts, asks for the camera and shows the preview. Started with `-camera-back imagefile:<picture.png>`, the emulator
+shows the camera a picture instead, and the app reads the codes on it. That tests everything but the lens and the paper.
 
 ## 4. Install on your phone
 
@@ -69,7 +70,7 @@ dotnet publish src/Enigma.HardCopy.Recover.Android -c Release -f net10.0-android
 ```
 
 The APK is `src/Enigma.HardCopy.Recover.Android/bin/Release/net10.0-android/publish/io.github.enigmalibs.hardcopy.recover-Signed.apk`
-(about 42 MB, for 64-bit ARM phones and x86_64 emulators). Install it with
+(about 38 MB, for 64-bit ARM phones and x86_64 emulators). Install it with
 `adb install <path-to-apk>`, or copy it to the phone and open it there — Android asks you to allow installing apps
 from that source.
 
@@ -154,7 +155,8 @@ nothing, so nothing is lost. The same is true the other way round, to go back to
 | A screenshot or screen recording of the app is black | Deliberate: the app blocks screen capture, because the screen shows the secret being recovered. |
 | *The camera permission was refused* and no prompt appears any more | Android stops asking after the permission was refused twice. Allow the camera in *Settings → Apps → HardCopy Recover → Permissions*. |
 | On an emulator, the first *Start scanning* takes up to a minute | CameraX waits for every camera the device claims, and an AVD without a front camera makes it retry its enumeration. Emulator-specific. |
-| A code does not read | Fill most of the preview with that one code, in even light, without glare from glossy paper. Very dense codes (the *Large* density) need the phone closer; a backup printed at *Small* density reads most easily. |
+| A code does not read | Hold the phone still, 15 to 20 cm above the paper, and switch on **Zoom 2×**. Going closer enlarges the code too, but many cameras no longer focus there. In poor light, switch on **Light**, and tilt the paper if it glares. Dense codes (*Medium* and *Large*) need this more than *Small* ones. |
+| There is no *Zoom 2×* or *Light* button | The camera has no such function. The buttons appear only for a camera that does. |
 | *Code N belongs to backup ABCD, but this session is recovering backup WXYZ* | A page from another backup is in the pile — or the first code scanned was the stray one. Tap **New session** and start with a page of the right backup. |
 
 ## 7. What was verified
@@ -182,7 +184,41 @@ emulator 36.5 with a `Pixel6_API36` x86_64 AVD whose back camera is *Emulated*):
     development build, it is refused with `INSTALL_FAILED_UPDATE_INCOMPATIBLE: … signatures do not match newer
     version`. Once that build is uninstalled, it installs and starts.
   - **Not run:** `publish-android.ps1` on Windows.
+- **How large a code has to be**, on computed 1920×1080 frames: a page of nine codes, turned, tilted, unevenly lit, noisy
+  and slightly out of focus, the phone pointed at the middle one. `ImageDecoderFrameTests` holds the decoder to it.
+  - **Observed:** at all three densities the code is read from 2.5 pixels per module when the frame is slightly soft (a
+    blur of 0.8 pixels), and from 3 when it is softer (1.2 pixels). *Read* means in some of the frames of a hand that
+    moves a little, not in each. At 2.5 pixels per module, the softer frames read nothing.
+  - **What that means on paper:** a module is printed 0.41 mm wide at *Medium* and 0.35 mm at *Small* and *Large*. A
+    camera that sees 20 cm of paper across its 1920 pixels, as a typical phone does from about 15 cm, gives them 4 and
+    3.4 pixels. That is enough for a sharp picture and leaves little to spare for a soft one.
+- **Zoom and light** (Android 16 emulator, its *Emulated* back camera, which has both): switching them changes the
+  camera's requests to a zoom of 2 and a burning light, they survive leaving the app and coming back, and both are off
+  after a pause. A camera without them shows no button.
 - **Not run here:** `dotnet workload install android` (already installed), the emulator with a window, USB
   deployment to a physical phone (`-p:AdbTarget=-d`), and installing the APK by opening it on a phone. **Decoding
   printed codes with a real phone camera has not been observed yet** — the decoder is covered by unit tests on
   camera-style frames, but a first real-phone recovery of a printed backup is the test that matters.
+
+## 8. The test that is still to be done
+
+**No printed code has been read with a real phone yet.** Everything above is computed frames and emulated cameras. Before
+relying on the phone app, do this once and fill in the table:
+
+1. In the desktop app, make a backup of the same 10 KB file at each density, and print the three of them, once on a laser
+   and once on an inkjet printer, at 100 % (*Actual size*).
+2. On each phone, in ordinary room light, scan each printout from about 15 cm: first without *Zoom 2×*, then, in a new
+   session, with it.
+3. Note how many codes were read within a minute, and whether the saved file's SHA-256 is the one on the paper.
+
+| Phone | Printer | Density | Codes read, no zoom | Codes read, *Zoom 2×* | SHA-256 matches |
+|---|---|---|---|---|---|
+| | laser | *Small* | | | |
+| | laser | *Medium* | | | |
+| | laser | *Large* | | | |
+| | inkjet | *Small* | | | |
+| | inkjet | *Medium* | | | |
+| | inkjet | *Large* | | | |
+
+Repeat the six rows for a second phone. A density that is not read with the zoom either is a limit to document here and in
+the README, or a reason to raise the analysis resolution in `CameraXScanner`.

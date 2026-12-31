@@ -23,12 +23,15 @@ namespace Enigma.HardCopy.Recover.Camera;
 public sealed class FrameCodeReader
 {
     private readonly Action<IReadOnlyList<string>> _deliver;
-    private readonly ILogger _logger;
+    private readonly ILogger<FrameCodeReader> _logger;
     private readonly Action<Action> _post;
     private readonly Func<byte[], int, int, int, IReadOnlyList<string>> _read;
 
     /// <summary>Whether codes still go out. Read on the UI thread, after a read that may have outlived the scan.</summary>
     private volatile bool _delivering;
+
+    /// <summary>Whether a frame that could not be read was logged since the last start. What fails for one, fails for all.</summary>
+    private volatile bool _isFailureLogged;
 
     /// <summary>1 while a frame is being read, 0 when idle.</summary>
     private int _reading;
@@ -40,7 +43,7 @@ public sealed class FrameCodeReader
     /// <param name="deliver">Takes the codes of a frame that has some. Called on the UI thread.</param>
     /// <param name="logger">Records a frame that could not be read; never a code's text.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    public FrameCodeReader(Action<IReadOnlyList<string>> deliver, ILogger logger)
+    public FrameCodeReader(Action<IReadOnlyList<string>> deliver, ILogger<FrameCodeReader> logger)
         : this(deliver, logger, static action => Dispatcher.UIThread.Post(action), ImageDecoder.ReadCodes)
     {
     }
@@ -53,7 +56,7 @@ public sealed class FrameCodeReader
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     internal FrameCodeReader(
         Action<IReadOnlyList<string>> deliver,
-        ILogger logger,
+        ILogger<FrameCodeReader> logger,
         Action<Action> post,
         Func<byte[], int, int, int, IReadOnlyList<string>> read)
     {
@@ -72,7 +75,11 @@ public sealed class FrameCodeReader
     internal Task LastRead { get; private set; } = Task.CompletedTask;
 
     /// <summary>Lets codes out from here on.</summary>
-    public void Start() => _delivering = true;
+    public void Start()
+    {
+        _isFailureLogged = false;
+        _delivering = true;
+    }
 
     /// <summary>Keeps every code in from here on, those of a frame that is being read included.</summary>
     public void Stop() => _delivering = false;
@@ -121,7 +128,11 @@ public sealed class FrameCodeReader
         catch (Exception ex)
         {
             // Nothing awaits this task; a failure must end here rather than vanish as an unobserved exception.
-            _logger.LogError(ex, "A camera frame could not be read.");
+            if (!_isFailureLogged)
+            {
+                _isFailureLogged = true;
+                _logger.LogError(ex, "A camera frame could not be read. Further ones are not logged in this scan.");
+            }
         }
         finally
         {

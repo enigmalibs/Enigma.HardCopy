@@ -62,6 +62,20 @@
             <controls:CameraPreview x:Name="Preview"
                                     Height="320"
                                     AutomationProperties.Name="{x:Static res:Strings.CameraPreviewName}" />
+            <!-- One column each, so that a camera with only one of the two gives it the whole width. -->
+            <UniformGrid Rows="1"
+                         ColumnSpacing="{StaticResource RowSpacing}"
+                         Margin="16,12,16,0"
+                         IsVisible="{Binding Switches.HasAny}">
+              <ToggleButton HorizontalAlignment="Stretch"
+                            IsVisible="{Binding Switches.CanZoom}"
+                            IsChecked="{Binding Switches.IsZoomed}"
+                            Content="{x:Static res:Strings.ZoomSwitch}" />
+              <ToggleButton HorizontalAlignment="Stretch"
+                            IsVisible="{Binding Switches.HasLight}"
+                            IsChecked="{Binding Switches.IsLit}"
+                            Content="{x:Static res:Strings.LightSwitch}" />
+            </UniformGrid>
             <TextBlock Classes="hint"
                        Margin="16,10"
                        Text="{x:Static res:Strings.ScanningHint}" />

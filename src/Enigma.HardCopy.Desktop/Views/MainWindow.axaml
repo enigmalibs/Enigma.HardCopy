@@ -14,6 +14,33 @@
         MinWidth="760" MinHeight="560"
         WindowStartupLocation="CenterScreen">
 
+  <Window.Resources>
+    <!-- The rail's items, as in Enigma.TextEditor: the icon alone, no label under it. The name the label would have shown
+         is what a screen reader says, and the tooltip (below). Keyed by type here, so it replaces the library's theme for
+         this window's rail only. -->
+    <ControlTheme x:Key="{x:Type nav:NavigationItem}" TargetType="nav:NavigationItem">
+      <Setter Property="Margin" Value="1" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Header, RelativeSource={RelativeSource Self}}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <PathIcon Data="{TemplateBinding IconData}"
+                    Width="20"
+                    Height="20"
+                    Margin="{TemplateBinding Margin}"
+                    HorizontalAlignment="Center"
+                    Foreground="{DynamicResource EnigmaForegroundBrush}" />
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+  </Window.Resources>
+
+  <Window.Styles>
+    <!-- On the whole cell rather than on the icon, which covers a quarter of it. -->
+    <Style Selector="nav|NavigationView /template/ ListBox ListBoxItem">
+      <Setter Property="ToolTip.Tip" Value="{Binding $self.((nav:NavigationItem)Content).Header}" />
+    </Style>
+  </Window.Styles>
+
   <!-- A Panel z-stacks its children, so the three service hosts come LAST and draw over the whole app. Their
        x:Names are what App.axaml.cs hands to RegisterHost, and each of those services throws from its first
        call if its host was never handed over.
@@ -33,7 +60,7 @@
                           FooterItems="{Binding Navigation.FooterItems}"
                           SelectedItem="{Binding Navigation.SelectedItem}"
                           Orientation="Vertical"
-                          PaneSize="90" />
+                          PaneSize="44" />
 
       <!-- The page itself, built by the navigation service's PageFactory with its ViewModel attached. -->
       <ContentControl Content="{Binding Navigation.CurrentPage}" />

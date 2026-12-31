@@ -18,6 +18,9 @@ internal sealed class FakeCameraScanner : ICameraScanner
     /// <remarks>The preview looks at frames and the session never does, so only <see cref="Deliver"/> raises it.</remarks>
     public event EventHandler<CameraFrameEventArgs>? FrameAvailable;
 
+    /// <inheritdoc/>
+    public event EventHandler? CameraLost;
+
     /// <summary>Gets a value indicating whether anybody looks at the frames.</summary>
     internal bool HasViewer => FrameAvailable is not null;
 
@@ -29,6 +32,18 @@ internal sealed class FakeCameraScanner : ICameraScanner
 
     /// <summary>Gets or sets a start that has not answered yet — a permission dialog on screen, say.</summary>
     internal TaskCompletionSource<CameraStartResult>? Pending { get; set; }
+
+    /// <inheritdoc/>
+    public bool CanZoom { get; set; }
+
+    /// <inheritdoc/>
+    public bool HasLight { get; set; }
+
+    /// <summary>Gets a value indicating whether the closer view was asked for.</summary>
+    internal bool IsZoomed { get; private set; }
+
+    /// <summary>Gets a value indicating whether the light was asked for.</summary>
+    internal bool IsLit { get; private set; }
 
     /// <summary>Gets a value indicating whether the camera is running.</summary>
     internal bool IsRunning { get; private set; }
@@ -59,10 +74,23 @@ internal sealed class FakeCameraScanner : ICameraScanner
     }
 
     /// <inheritdoc/>
+    public void SetZoom(bool isOn) => IsZoomed = isOn;
+
+    /// <inheritdoc/>
+    public void SetLight(bool isOn) => IsLit = isOn;
+
+    /// <inheritdoc/>
     public void Stop()
     {
         StopCount++;
         IsRunning = false;
+    }
+
+    /// <summary>Fails while running, as a camera does that the system takes away for good.</summary>
+    internal void Fail()
+    {
+        IsRunning = false;
+        CameraLost?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Hands out one frame's picture, whether or not the camera is running.</summary>

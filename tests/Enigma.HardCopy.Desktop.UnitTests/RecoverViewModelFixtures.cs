@@ -34,11 +34,16 @@ internal static class RecoverViewModelFixtures
         RecoverViewModel viewModel = new(
             dialogs,
             NullLogger<RecoverViewModel>.Instance,
+            Progress(),
             Writer(dialogs, confirmations),
             new PageInteraction(new FakeProgressOverlay(), new FakeNotificationService(), confirmations));
 
         return (viewModel, dialogs);
     }
+
+    /// <summary>A recovery of its own, in this application's words.</summary>
+    internal static RecoveryProgress Progress()
+        => new(RecoveryTexts.Wording, NullLogger<RecoveryProgress>.Instance);
 
     /// <summary>The shared writer, in this application's words, over the page's own doubles.</summary>
     internal static RecoveredFileWriter Writer(IRecoveredFileSaver saver, IConfirmationService confirmations)

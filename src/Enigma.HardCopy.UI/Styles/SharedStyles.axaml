@@ -1,0 +1,90 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- The visual vocabulary both applications share: classes for type, for blocks and for severity, over the brushes of the
+       control library's theme. They live here because this library builds dialogs with them. Each App.axaml includes this
+       file and then adds what is its own: sizes that differ between a window and a phone, and classes only it has.
+
+       An application that includes it merges Enigma.Avalonia.Desktop's theme, and defines MonospaceFontFamily: which
+       families have a fixed pitch depends on the system. -->
+
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Its size is the application's. -->
+  <Style Selector="TextBlock.h2">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.body">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.hint">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+  </Style>
+
+  <!-- :is(TextBlock) here and below, so that a SelectableTextBlock is styled too: hashes can be copied. -->
+  <Style Selector=":is(TextBlock).field">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,0,12,4" />
+  </Style>
+
+  <Style Selector=":is(TextBlock).value">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+  </Style>
+
+  <Style Selector=":is(TextBlock).mono">
+    <Setter Property="FontFamily" Value="{DynamicResource MonospaceFontFamily}" />
+  </Style>
+
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+
+  <Style Selector="Border.notice">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+  </Style>
+
+  <!-- The severity fills come as a Background/Border pair — the same pair the library's own InfoBar uses — so the border
+       takes Enigma…BorderBrush while the text inside takes the accent (Enigma…Brush).
+
+       Only a warning is drawn as a notice: it is about the state of the page. The outcome of an action goes to the info
+       bar. -->
+  <Style Selector="Border.notice.warning">
+    <Setter Property="Background" Value="{DynamicResource EnigmaWarningBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EnigmaWarningBorderBrush}" />
+  </Style>
+
+  <Style Selector="Border.notice.warning > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaWarningBrush}" />
+  </Style>
+
+  <Style Selector=":is(TextBlock).success">
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaSuccessBrush}" />
+  </Style>
+
+  <Style Selector=":is(TextBlock).warning">
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaWarningBrush}" />
+  </Style>
+
+  <Style Selector=":is(TextBlock).error">
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaErrorBrush}" />
+  </Style>
+
+</Styles>

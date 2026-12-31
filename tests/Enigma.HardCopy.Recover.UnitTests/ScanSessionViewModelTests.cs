@@ -298,6 +298,38 @@ public sealed class ScanSessionViewModelTests : ScanSessionTestBase
     }
 
     [Fact]
+    public async Task ACameraThatIsLost_IsExplained_KeepsTheCodes_AndCanBeStartedAgain()
+    {
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(2_000));
+        ScanSessionViewModel session = await ScanningSessionAsync();
+        _scanner.Show(backup.Codes[1]);
+
+        _scanner.Fail();
+        Assert.Equal(ScanState.Ready, session.State);
+        Assert.Equal(Strings.CameraLost, session.CameraProblem);
+        Assert.True(session.Progress.HasAnyCode);
+        Assert.True(session.StartScanningCommand.CanExecute(null));
+
+        await session.StartScanningCommand.ExecuteAsync(null);
+        Assert.Null(session.CameraProblem);
+        _scanner.Show([.. backup.Codes]);
+        Assert.Equal(ScanState.Complete, session.State);
+    }
+
+    // The user paused, or the last code came in, just before.
+    [Fact]
+    public async Task ACameraLostAfterTheScan_IsNoProblem()
+    {
+        ScanSessionViewModel session = await ScanningSessionAsync();
+        session.StopScanningCommand.Execute(null);
+
+        _scanner.Fail();
+
+        Assert.Null(session.CameraProblem);
+        Assert.Equal(ScanState.Ready, session.State);
+    }
+
+    [Fact]
     public async Task NewSession_WithNothingRead_DoesNotAsk_AndStartsTheCamera()
     {
         ScanSessionViewModel session = CreateSession();
@@ -369,6 +401,7 @@ public sealed class ScanSessionViewModelTests : ScanSessionTestBase
         => Assert.Throws<ArgumentNullException>(() => new ScanSessionViewModel(
             null!,
             _haptics,
+            Progress(),
             Writer(),
             new UserInteraction(_notifications, _confirmations),
             NullLogger<ScanSessionViewModel>.Instance));

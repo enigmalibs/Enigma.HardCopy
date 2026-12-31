@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -20,8 +22,12 @@ namespace Enigma.HardCopy.Core;
 /// UI, without composing a document.
 /// </para>
 /// <para>
-/// The work is CPU-bound: rendering the symbols dominates, and the token is honoured between them. A UI
-/// caller runs this on a background task.
+/// <b>Every symbol is read back before the document is made.</b> A paper backup is read on the day something else has
+/// failed, which is too late to learn that a symbol was never readable.
+/// </para>
+/// <para>
+/// The work is CPU-bound: rendering the symbols and reading them back dominates, and the token is honoured between them. A
+/// UI caller runs this on a background task.
 /// </para>
 /// </remarks>
 public sealed class PdfComposer : IPdfComposer
@@ -49,6 +55,8 @@ public sealed class PdfComposer : IPdfComposer
 
     private const string EllipsisSuffix = "…";
 
+    private readonly Func<string, QrRenderOptions, QrSymbol> _render;
+
     static PdfComposer()
     {
         // QuestPDF refuses to generate anything until a license type is declared. Doing it here rather than
@@ -62,6 +70,19 @@ public sealed class PdfComposer : IPdfComposer
         QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
     }
 
+    /// <summary>Initializes a new instance of the <see cref="PdfComposer"/> class.</summary>
+    public PdfComposer()
+        : this(QrRenderer.Render)
+    {
+    }
+
+    /// <summary>Initializes a new instance that takes its symbols from elsewhere, so that a test can spoil one.</summary>
+    /// <param name="render">Renders one code.</param>
+    internal PdfComposer(Func<string, QrRenderOptions, QrSymbol> render)
+    {
+        _render = render;
+    }
+
     /// <inheritdoc/>
     public byte[] Compose(
         EncodedBackup backup,
@@ -73,7 +94,13 @@ public sealed class PdfComposer : IPdfComposer
         options ??= PdfOptions.Default;
 
         PageLayout layout = PageLayout.ForBackup(backup, options);
+        if (layout.PageCount > InputLimits.MaxPageCount)
+        {
+            throw new TooManyPagesException(layout.PageCount);
+        }
+
         IReadOnlyList<QrSymbol> symbols = RenderSymbols(backup.Codes, options.Qr, cancellationToken);
+        ReadBack(backup.Codes, symbols, cancellationToken);
 
         return Document
             .Create(document => document.Page(page => ComposePage(page, backup, symbols, layout)))
@@ -81,7 +108,7 @@ public sealed class PdfComposer : IPdfComposer
             .GeneratePdf();
     }
 
-    private static IReadOnlyList<QrSymbol> RenderSymbols(
+    private IReadOnlyList<QrSymbol> RenderSymbols(
         IReadOnlyList<string> codes,
         QrRenderOptions options,
         CancellationToken cancellationToken)
@@ -90,10 +117,44 @@ public sealed class PdfComposer : IPdfComposer
         foreach (string code in codes)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            symbols.Add(QrRenderer.Render(code, options));
+            symbols.Add(_render(code, options));
         }
 
         return symbols;
+    }
+
+    /// <summary>Reads every symbol as a recovery would, and compares it with its code.</summary>
+    /// <remarks>
+    /// Reading takes several times as long as rendering, hence the threads: half of the processor, so that the rest of the
+    /// machine stays usable.
+    /// </remarks>
+    /// <exception cref="UnreadableCodeException">A symbol does not read as its code, and as nothing else.</exception>
+    private static void ReadBack(
+        IReadOnlyList<string> codes,
+        IReadOnlyList<QrSymbol> symbols,
+        CancellationToken cancellationToken)
+    {
+        ParallelOptions options = new()
+        {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2),
+        };
+
+        ParallelLoopResult result = Parallel.For(0, codes.Count, options, (index, loop) =>
+        {
+            using MemoryStream png = new(symbols[index].Png, writable: false);
+            if (!ImageDecoder.TryReadCodes(png, out IReadOnlyList<string>? read)
+                || read is not [string text]
+                || !string.Equals(text, codes[index], StringComparison.Ordinal))
+            {
+                loop.Break();
+            }
+        });
+
+        if (result.LowestBreakIteration is long unreadable)
+        {
+            throw new UnreadableCodeException((int)unreadable);
+        }
     }
 
     private static DocumentMetadata BuildMetadata(EncodedBackup backup) => new()

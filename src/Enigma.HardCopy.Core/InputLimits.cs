@@ -1,7 +1,8 @@
 namespace Enigma.HardCopy.Core;
 
 /// <summary>
-/// How much of what comes from outside — a file, an image, a size a code claims — is read before it is refused.
+/// How much of what comes from outside — a file, an image, a size a code claims — is read before it is refused, and how much
+/// is printed.
 /// </summary>
 /// <remarks>
 /// Everything here works in memory, so without a bound a disc image picked by mistake, or a tiny file whose header claims
@@ -15,9 +16,16 @@ public static class InputLimits
     /// </summary>
     /// <remarks>
     /// One limit for both directions: what a backup accepts, a recovery has to accept as well. An incompressible file
-    /// meets <see cref="HardCopyFormat.MaxChunkCount"/> long before this; only one that compresses well gets here.
+    /// meets <see cref="MaxPageCount"/> long before this; only one that compresses well gets here.
     /// </remarks>
     public const int MaxFileSizeInBytes = 256 * 1024 * 1024;
+
+    /// <summary>The most pages a backup is composed on: 500, a ream of paper.</summary>
+    /// <remarks>
+    /// About 6 MB at the default density. The whole document is made in memory: at this limit that takes a minute and about
+    /// 2 GB. A recovery knows no such limit.
+    /// </remarks>
+    public const int MaxPageCount = 500;
 
     /// <summary>The largest image file that is read: 256 MiB, more than an uncompressed A4 scan at 600 dpi.</summary>
     public const int MaxImageFileSizeInBytes = 256 * 1024 * 1024;

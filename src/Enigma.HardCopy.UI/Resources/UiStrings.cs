@@ -74,6 +74,12 @@ public static class UiStrings
     /// <summary>The reason of a failure: another program has the file open.</summary>
     public static string FailureInUse => Get(nameof(FailureInUse));
 
+    /// <summary>The reason when a saved file, read back, does not hold what was written.</summary>
+    public static string FailureNotWhole => Get(nameof(FailureNotWhole));
+
+    /// <summary>The reason when a saved file cannot be read back.</summary>
+    public static string FailureNotChecked => Get(nameof(FailureNotChecked));
+
     /// <summary>The reason of a failure that is none of the others.</summary>
     public static string FailureUnknown => Get(nameof(FailureUnknown));
 

@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Hosting;
@@ -6,7 +7,10 @@ using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
+using Enigma.HardCopy.TestSupport;
+using Enigma.HardCopy.UI.Recovery;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 using AppAbout = Enigma.HardCopy.Desktop.Services.IAboutDialogService;
 using AppConfirmations = Enigma.HardCopy.UI.Services.IConfirmationService;
@@ -153,6 +157,7 @@ public sealed class ServiceCollectionExtensionsTests
     public void AddEnigmaHardCopyDesktop_RegistersTheApplicationsOwnPickerService_OverTheLibrarys()
     {
         ServiceCollection services = [];
+        services.AddLogging();
         services.AddEnigmaAvaloniaDesktop();
         services.AddEnigmaHardCopyDesktop();
 
@@ -181,6 +186,33 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetRequiredService<BackupViewModel>());
         Assert.NotNull(provider.GetRequiredService<RecoverViewModel>());
         Assert.NotNull(provider.GetRequiredService<SettingsViewModel>());
+    }
+
+    /// <summary>
+    /// The page's recovery is its own object, and what it logs is found under its own name, not the page's.
+    /// </summary>
+    [Fact]
+    public async Task ThePagesRecovery_IsItsOwn_AndLogsUnderItsOwnName()
+    {
+        using RecordingLoggers loggers = new();
+        ServiceCollection services = [];
+        services.AddLogging(logging => logging.AddProvider(loggers));
+        services.AddEnigmaAvaloniaDesktop();
+        services.AddEnigmaHardCopyDesktop();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        RecoveryProgress progress = provider.GetRequiredService<RecoverViewModel>().Progress;
+        EncodedBackup backup = await BackupFixtures.EncodeAsync(BackupFixtures.IncompressibleBytes(600));
+
+        foreach (string code in backup.Codes)
+        {
+            progress.AddCode(code);
+        }
+
+        progress.Refresh();
+        await progress.AssembleAsync(TestContext.Current.CancellationToken);
+
+        Assert.NotSame(progress, provider.GetRequiredService<RecoveryProgress>());
+        Assert.Equal(typeof(RecoveryProgress).ToString(), Assert.Single(loggers.Entries).Category);
     }
 
     /// <summary>

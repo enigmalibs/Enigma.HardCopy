@@ -1,3 +1,4 @@
+using System;
 using Android.App;
 using Android.OS;
 using AndroidX.AppCompat.App;
@@ -15,6 +16,15 @@ namespace Enigma.HardCopy.Recover.Android;
 /// </remarks>
 internal sealed class ActivityTracker : Java.Lang.Object, global::Android.App.Application.IActivityLifecycleCallbacks
 {
+    /// <summary>
+    /// Occurs when an activity comes to the front: the same one again, or another one that Android made in its place because
+    /// the font size, the language or the like has changed.
+    /// </summary>
+    public event Action<AppCompatActivity>? Resumed;
+
+    /// <summary>Occurs when an activity is gone for good.</summary>
+    public event Action<Activity>? Destroyed;
+
     /// <summary>Gets the activity in front, or <see langword="null"/> when there is none.</summary>
     public AppCompatActivity? Current { get; private set; }
 
@@ -25,7 +35,14 @@ internal sealed class ActivityTracker : Java.Lang.Object, global::Android.App.Ap
     public void OnActivityStarted(Activity activity) => Track(activity);
 
     /// <inheritdoc/>
-    public void OnActivityResumed(Activity activity) => Track(activity);
+    public void OnActivityResumed(Activity activity)
+    {
+        Track(activity);
+        if (Current is { } current)
+        {
+            Resumed?.Invoke(current);
+        }
+    }
 
     /// <inheritdoc/>
     public void OnActivityPaused(Activity activity)
@@ -49,6 +66,8 @@ internal sealed class ActivityTracker : Java.Lang.Object, global::Android.App.Ap
         {
             Current = null;
         }
+
+        Destroyed?.Invoke(activity);
     }
 
     private void Track(Activity activity)

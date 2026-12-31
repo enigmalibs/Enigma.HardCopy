@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.TestSupport;
@@ -107,6 +109,64 @@ public sealed class ConfirmationServiceTests(HeadlessAvaloniaFixture<TestApp> ui
             Assert.True(host.IsOpen);
             await dialogs.HideAsync();
             Assert.False(await second);
+            window.Close();
+        });
+
+    // Dialogs share one host and take turns, so the one that is given up is not always the one on screen.
+    [Fact]
+    public async Task AQuestionCancelledBeforeItsTurn_IsNeverShown_AndLeavesTheOneOnScreen()
+        => await ui.RunAsync(async () =>
+        {
+            ContentDialog host = new();
+            ContentDialogService dialogs = new();
+            dialogs.RegisterHost(host);
+            Window window = await new Panel { Children = { host } }.ShowAsync();
+            ConfirmationService questions = new(dialogs, _discard);
+            using CancellationTokenSource cancellation = new();
+            Task<bool> onScreen = questions.ConfirmDiscardAsync(TestContext.Current.CancellationToken);
+            Task<bool> waiting = questions.ConfirmUnverifiedSaveAsync("aaa", "bbb", cancellation.Token);
+            await window.SettleAsync();
+
+            await cancellation.CancelAsync();
+            await window.SettleAsync();
+
+            Assert.True(host.IsOpen);
+            Assert.Equal("title", host.Title);
+            Assert.False(onScreen.IsCompleted);
+            await dialogs.HideAsync();
+            Assert.False(await onScreen);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+            await window.SettleAsync();
+            Assert.False(host.IsOpen);
+            window.Close();
+        });
+
+    // Enter presses the button that has the focus, so the focus has to be on the answer that loses nothing.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Enter_GivesTheSafeAnswer(bool unverifiedSave)
+        => await ui.RunAsync(async () =>
+        {
+            ContentDialog host = new();
+            ContentDialogService dialogs = new();
+            dialogs.RegisterHost(host);
+            Window window = await new Panel { Children = { host } }.ShowAsync();
+            ConfirmationService questions = new(dialogs, _discard);
+
+            Task<bool> question = unverifiedSave
+                ? questions.ConfirmUnverifiedSaveAsync("aaa", "bbb", TestContext.Current.CancellationToken)
+                : questions.ConfirmDiscardAsync(TestContext.Current.CancellationToken);
+            await window.SettleAsync();
+
+            Button focused = Assert.IsType<Button>(window.FocusManager?.GetFocusedElement());
+            Assert.Equal("PART_CloseButton", focused.Name);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            await window.SettleAsync();
+
+            Assert.False(host.IsOpen);
+            Assert.False(await question);
             window.Close();
         });
 
