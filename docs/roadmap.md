@@ -84,3 +84,27 @@
 | FEATURE-1F24     | Release 1.6.0                                | DONE   | docs/plan/FEATURE-1F24.md     |
 | - PHASE01        | Refresh the packages                         | DONE   | (in FEATURE-1F24.md)          |
 | - PHASE02        | Version, notes and README                    | DONE   | (in FEATURE-1F24.md)          |
+| FEATURE-4825     | Enigma.Avalonia.Desktop 1.4.0                | TODO   | docs/plan/FEATURE-4825.md     |
+| FEATURE-A80A     | All other packages to latest                 | TODO   | docs/plan/FEATURE-A80A.md     |
+| - PHASE01        | Icons and Microsoft.Extensions               | TODO   | (in FEATURE-A80A.md)          |
+| - PHASE02        | Avalonia 12.2.2 and SkiaSharp 4              | TODO   | (in FEATURE-A80A.md)          |
+| - PHASE03        | CameraX 1.7                                  | TODO   | (in FEATURE-A80A.md)          |
+| CODE-REVIEW-7C14 | [High] Check what a save wrote               | TODO   | docs/plan/CODE-REVIEW-7C14.md |
+| CODE-REVIEW-E63A | [High] Read camera-like frames               | TODO   | docs/plan/CODE-REVIEW-E63A.md |
+| - PHASE01        | A second pass for soft frames                | TODO   | (in CODE-REVIEW-E63A.md)      |
+| - PHASE02        | Zoom and light on the phone                  | TODO   | (in CODE-REVIEW-E63A.md)      |
+| CODE-REVIEW-2E5A | [Medium] Log a failed clean-up               | TODO   | docs/plan/CODE-REVIEW-2E5A.md |
+| CODE-REVIEW-6F45 | [Medium] One bad image, not the import       | TODO   | docs/plan/CODE-REVIEW-6F45.md |
+| CODE-REVIEW-80B9 | [Medium] Read a frame before showing it      | TODO   | docs/plan/CODE-REVIEW-80B9.md |
+| CODE-REVIEW-D78C | [Medium] Notice a lost camera                | TODO   | docs/plan/CODE-REVIEW-D78C.md |
+| CODE-REVIEW-AD01 | [Medium] Decode what is printed              | TODO   | docs/plan/CODE-REVIEW-AD01.md |
+| - PHASE01        | Read each symbol back                        | TODO   | (in CODE-REVIEW-AD01.md)      |
+| - PHASE02        | Recover a file from the PDF                  | TODO   | (in CODE-REVIEW-AD01.md)      |
+| CODE-REVIEW-D28D | [Medium] Read a close-up photograph          | TODO   | docs/plan/CODE-REVIEW-D28D.md |
+| CODE-REVIEW-2696 | [Low] One file of shared styles              | TODO   | docs/plan/CODE-REVIEW-2696.md |
+| CODE-REVIEW-1A08 | [Low] Helpers log under their own name       | TODO   | docs/plan/CODE-REVIEW-1A08.md |
+| CODE-REVIEW-AED4 | [Low] A token for AssembleAsync              | TODO   | docs/plan/CODE-REVIEW-AED4.md |
+| CODE-REVIEW-F963 | [Low] Metadata code in the estimate          | TODO   | docs/plan/CODE-REVIEW-F963.md |
+| CODE-REVIEW-22F0 | [Low] A limit of printed pages               | TODO   | docs/plan/CODE-REVIEW-22F0.md |
+| FEATURE-9C5A     | Small icon navigation rail                   | TODO   | docs/plan/FEATURE-9C5A.md     |
+| FEATURE-DD13     | Release 1.7.0                                | TODO   | docs/plan/FEATURE-DD13.md     |
