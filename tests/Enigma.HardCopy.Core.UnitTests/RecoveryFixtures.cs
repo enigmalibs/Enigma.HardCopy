@@ -352,6 +352,24 @@ internal static class RecoveryFixtures
         return new LuminanceFrame(pixels, width, height, width);
     }
 
+    /// <summary>Stores a frame as a phone stores a photograph, for an import rather than for the live camera.</summary>
+    internal static byte[] ToJpeg(LuminanceFrame frame)
+    {
+        SKImageInfo info = new(frame.Width, frame.Height, SKColorType.Gray8, SKAlphaType.Opaque);
+        GCHandle handle = GCHandle.Alloc(frame.Pixels, GCHandleType.Pinned);
+        try
+        {
+            using SKImage image = SKImage.FromPixelCopy(info, handle.AddrOfPinnedObject(), frame.RowStride);
+            using SKData jpeg = image.Encode(SKEncodedImageFormat.Jpeg, quality: 90);
+
+            return jpeg.ToArray();
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
     /// <summary>Blurs a frame the way a lens out of focus does, near enough: with a Gaussian, first along the rows, then down.</summary>
     internal static void Blur(byte[] pixels, int width, int height, float deviation)
     {

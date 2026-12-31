@@ -101,7 +101,7 @@
 | - PHASE01        | Read each symbol back                        | DONE   | (in CODE-REVIEW-AD01.md)      |
 | - PHASE02        | Recover a file from the PDF                  | DONE   | (in CODE-REVIEW-AD01.md)      |
 | - PHASE03        | Read a page at any resolution                | DONE   | (in CODE-REVIEW-AD01.md)      |
-| CODE-REVIEW-D28D | [Medium] Read a close-up photograph          | TODO   | docs/plan/CODE-REVIEW-D28D.md |
+| CODE-REVIEW-D28D | [Medium] Read a close-up photograph          | DONE   | docs/plan/CODE-REVIEW-D28D.md |
 | CODE-REVIEW-2696 | [Low] One file of shared styles              | TODO   | docs/plan/CODE-REVIEW-2696.md |
 | CODE-REVIEW-1A08 | [Low] Helpers log under their own name       | TODO   | docs/plan/CODE-REVIEW-1A08.md |
 | CODE-REVIEW-AED4 | [Low] A token for AssembleAsync              | TODO   | docs/plan/CODE-REVIEW-AED4.md |

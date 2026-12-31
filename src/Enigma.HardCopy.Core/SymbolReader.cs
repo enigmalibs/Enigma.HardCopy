@@ -49,6 +49,7 @@ internal sealed class SymbolReader : Detector
 
     private readonly BitMatrix _picture;
     private readonly Decoder _decoder = new();
+    private FinderPatternInfo? _bestMarks;
 
     private SymbolReader(BitMatrix picture)
         : base(picture)
@@ -59,31 +60,56 @@ internal sealed class SymbolReader : Detector
     /// <summary>Reads every symbol of a picture.</summary>
     /// <param name="source">The picture.</param>
     /// <returns>The text of each symbol, in the order they were found; empty when there is none.</returns>
+    /// <remarks>
+    /// When no symbol is read, the picture may be a close-up of one that ZXing.Net's search for several does not locate. Its
+    /// search for a single one, which settles for the three likeliest marks, then gets a turn.
+    /// </remarks>
     internal static IReadOnlyList<string> ReadAll(LuminanceSource source)
     {
         BitMatrix? picture = new HybridBinarizer(source).BlackMatrix;
-        FinderPatternInfo[]? candidates = picture is null
-            ? null
-            : new MultiFinderPatternFinder(picture, null).findMulti(_thorough);
-        if (picture is null || candidates is null)
+        if (picture is null)
         {
             return [];
         }
 
         SymbolReader reader = new(picture);
+        IReadOnlyList<string> texts = reader.ReadSeveral();
+
+        return texts.Count == 0 && reader.ReadOne() is { } text ? [text] : texts;
+    }
+
+    /// <summary>Takes the marks the search for a single symbol has settled for.</summary>
+    /// <returns><see langword="null"/>, because the marks are all that is wanted: ZXing.Net would go on to one size only.</returns>
+    protected override DetectorResult? processFinderPatternInfo(FinderPatternInfo info)
+    {
+        _bestMarks = info;
+
+        return null;
+    }
+
+    private string? ReadOne()
+    {
+        _bestMarks = null;
+        detect(_thorough);
+
+        return _bestMarks is null ? null : Read(_bestMarks);
+    }
+
+    private IReadOnlyList<string> ReadSeveral()
+    {
         List<string> texts = [];
 
         // Any three marks that could be a symbol are a candidate, so on a full page most of them belong to several symbols.
         // Once a symbol has been read, its marks are spoken for.
         HashSet<ResultPoint> taken = [];
-        foreach (FinderPatternInfo marks in candidates)
+        foreach (FinderPatternInfo marks in new MultiFinderPatternFinder(_picture, null).findMulti(_thorough) ?? [])
         {
             if (taken.Contains(marks.TopLeft) || taken.Contains(marks.TopRight) || taken.Contains(marks.BottomLeft))
             {
                 continue;
             }
 
-            if (reader.Read(marks) is { } text)
+            if (Read(marks) is { } text)
             {
                 texts.Add(text);
                 taken.Add(marks.TopLeft);
