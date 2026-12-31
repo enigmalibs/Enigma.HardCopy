@@ -1,6 +1,6 @@
 # FEATURE-4825 — Enigma.Avalonia.Desktop 1.4.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-4825-enigma-avalonia-desktop`
 **Run:** feature/2026-12-31-packages-review-rail

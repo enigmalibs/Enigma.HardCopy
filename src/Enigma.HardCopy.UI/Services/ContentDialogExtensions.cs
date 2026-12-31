@@ -13,6 +13,10 @@ public static class ContentDialogExtensions
     extension(IContentDialogService dialogs)
     {
         /// <summary>Shows a dialog until the user answers, or until it is cancelled.</summary>
+        /// <remarks>
+        /// While another dialog is on screen this one waits for its turn. Cancelled by then, it is never shown, and the
+        /// caller hears of it when that turn comes.
+        /// </remarks>
         /// <param name="configure">Fills the dialog in.</param>
         /// <param name="cancellationToken">A token that keeps the dialog from being shown, or closes it when it is open.</param>
         /// <returns>How the user left the dialog.</returns>
@@ -23,9 +27,16 @@ public static class ContentDialogExtensions
             ArgumentNullException.ThrowIfNull(configure);
             cancellationToken.ThrowIfCancellationRequested();
 
-            // Read and written on the UI thread only. Every dialog shares one host, so a late cancellation must not close
-            // the next one.
-            bool isOpen = true;
+            // Read and written on the UI thread only. Every dialog shares one host, so a cancellation closes what is on it
+            // only while that is this dialog: not the one it waits for, and not the next one.
+            bool isOpen = false;
+
+            void Configure(ContentDialog dialog)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                isOpen = true;
+                configure(dialog);
+            }
 
             void Hide()
             {
@@ -39,7 +50,7 @@ public static class ContentDialogExtensions
                 = cancellationToken.Register(() => Dispatcher.UIThread.Post(Hide));
             try
             {
-                DialogResult result = await dialogs.ShowAsync(configure);
+                DialogResult result = await dialogs.ShowAsync(Configure);
                 cancellationToken.ThrowIfCancellationRequested();
 
                 return result;

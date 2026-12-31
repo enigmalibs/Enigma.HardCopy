@@ -84,7 +84,7 @@
 | FEATURE-1F24     | Release 1.6.0                                | DONE   | docs/plan/FEATURE-1F24.md     |
 | - PHASE01        | Refresh the packages                         | DONE   | (in FEATURE-1F24.md)          |
 | - PHASE02        | Version, notes and README                    | DONE   | (in FEATURE-1F24.md)          |
-| FEATURE-4825     | Enigma.Avalonia.Desktop 1.4.0                | TODO   | docs/plan/FEATURE-4825.md     |
+| FEATURE-4825     | Enigma.Avalonia.Desktop 1.4.0                | DONE   | docs/plan/FEATURE-4825.md     |
 | FEATURE-A80A     | All other packages to latest                 | TODO   | docs/plan/FEATURE-A80A.md     |
 | - PHASE01        | Icons and Microsoft.Extensions               | TODO   | (in FEATURE-A80A.md)          |
 | - PHASE02        | Avalonia 12.2.2 and SkiaSharp 4              | TODO   | (in FEATURE-A80A.md)          |
