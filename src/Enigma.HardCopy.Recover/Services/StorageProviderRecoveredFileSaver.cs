@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Recover.Resources;
 using Enigma.HardCopy.UI.Services;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.HardCopy.Recover.Services;
 
@@ -26,15 +27,19 @@ namespace Enigma.HardCopy.Recover.Services;
 internal sealed class StorageProviderRecoveredFileSaver : IRecoveredFileSaver
 {
     private readonly IFileDialogService _dialogs;
+    private readonly ILogger<StorageProviderSaveTarget> _targetLogger;
 
     /// <summary>Initializes a new instance of the <see cref="StorageProviderRecoveredFileSaver"/> class.</summary>
     /// <param name="dialogs">The library's picker service, whose storage provider the app hands over at startup.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="dialogs"/> is <see langword="null"/>.</exception>
-    public StorageProviderRecoveredFileSaver(IFileDialogService dialogs)
+    /// <param name="targetLogger">The log of the files it hands out.</param>
+    /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
+    public StorageProviderRecoveredFileSaver(IFileDialogService dialogs, ILogger<StorageProviderSaveTarget> targetLogger)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(targetLogger);
 
         _dialogs = dialogs;
+        _targetLogger = targetLogger;
     }
 
     /// <inheritdoc/>
@@ -52,7 +57,7 @@ internal sealed class StorageProviderRecoveredFileSaver : IRecoveredFileSaver
             FileTypeChoices = [AnyFileType],
         });
 
-        return file is null ? null : new StorageProviderSaveTarget(file);
+        return file is null ? null : new StorageProviderSaveTarget(file, _targetLogger);
     }
 
     private static FilePickerFileType AnyFileType => new(Strings.SavePickerFileType)

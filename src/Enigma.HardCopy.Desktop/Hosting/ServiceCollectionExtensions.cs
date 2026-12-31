@@ -52,7 +52,9 @@ public static class ServiceCollectionExtensions
             // picker service into the IPickedFile / ISaveTarget shapes the ViewModels are tested against.
             services.AddSingleton<MainWindow>();
             services.AddSingleton(provider =>
-                new StorageProviderFileDialogService(provider.GetRequiredService<LibraryFileDialogs>()));
+                new StorageProviderFileDialogService(
+                    provider.GetRequiredService<LibraryFileDialogs>(),
+                    provider.GetRequiredService<ILogger<StorageProviderSaveTarget>>()));
             services.AddSingleton<IFileDialogService>(
                 provider => provider.GetRequiredService<StorageProviderFileDialogService>());
             services.AddSingleton<IRecoveredFileSaver>(

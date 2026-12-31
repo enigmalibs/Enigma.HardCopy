@@ -1,6 +1,6 @@
 # CODE-REVIEW-2E5A — [Medium] Log a failed clean-up
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-2e5a-log-failed-cleanup`
 **Run:** feature/2026-12-31-packages-review-rail

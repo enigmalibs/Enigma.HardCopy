@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.UI.Services;
+using Microsoft.Extensions.Logging;
 using LibraryFileDialogs = Enigma.Avalonia.Desktop.Services.IFileDialogService;
 
 namespace Enigma.HardCopy.Desktop.Services;
@@ -29,12 +30,15 @@ namespace Enigma.HardCopy.Desktop.Services;
 internal sealed class StorageProviderFileDialogService : IFileDialogService, IRecoveredFileSaver
 {
     private readonly LibraryFileDialogs _dialogs;
+    private readonly ILogger<StorageProviderSaveTarget> _targetLogger;
 
-    internal StorageProviderFileDialogService(LibraryFileDialogs dialogs)
+    internal StorageProviderFileDialogService(LibraryFileDialogs dialogs, ILogger<StorageProviderSaveTarget> targetLogger)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(targetLogger);
 
         _dialogs = dialogs;
+        _targetLogger = targetLogger;
     }
 
     /// <inheritdoc/>
@@ -82,7 +86,7 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService, IRe
             FileTypeChoices = [PdfFileType],
         });
 
-        return file is null ? null : new StorageProviderSaveTarget(file);
+        return file is null ? null : new StorageProviderSaveTarget(file, _targetLogger);
     }
 
     /// <inheritdoc/>
@@ -99,7 +103,7 @@ internal sealed class StorageProviderFileDialogService : IFileDialogService, IRe
             ShowOverwritePrompt = true,
         });
 
-        return file is null ? null : new StorageProviderSaveTarget(file);
+        return file is null ? null : new StorageProviderSaveTarget(file, _targetLogger);
     }
 
     /// <summary>

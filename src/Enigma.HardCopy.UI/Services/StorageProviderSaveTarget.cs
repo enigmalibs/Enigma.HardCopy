@@ -1,9 +1,9 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.HardCopy.UI.Services;
 
@@ -20,15 +20,19 @@ public sealed class StorageProviderSaveTarget : ISaveTarget
     private const int CheckBufferSize = 81920;
 
     private readonly IStorageFile _file;
+    private readonly ILogger<StorageProviderSaveTarget> _logger;
 
     /// <summary>Initializes a new instance of the <see cref="StorageProviderSaveTarget"/> class.</summary>
     /// <param name="file">The file the user chose — on Android, a document provider's URI.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="file"/> is <see langword="null"/>.</exception>
-    public StorageProviderSaveTarget(IStorageFile file)
+    /// <param name="logger">Records a partly written file that could not be deleted; never its name.</param>
+    /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
+    public StorageProviderSaveTarget(IStorageFile file, ILogger<StorageProviderSaveTarget> logger)
     {
         ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _file = file;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -128,7 +132,7 @@ public sealed class StorageProviderSaveTarget : ISaveTarget
         catch (Exception ex)
         {
             // A drive that was unplugged, a provider that went away. The type only: a message may name the file.
-            Trace.TraceWarning($"A partly written file could not be deleted: {ex.GetType().Name}.");
+            _logger.LogWarning("A partly written file could not be deleted: {ExceptionType}.", ex.GetType().Name);
         }
     }
 }

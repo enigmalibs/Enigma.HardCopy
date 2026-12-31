@@ -9,6 +9,7 @@ using Enigma.HardCopy.UI.Recovery;
 using Enigma.HardCopy.UI.Resources;
 using Enigma.HardCopy.UI.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Enigma.HardCopy.UI.UnitTests.Recovery;
@@ -170,7 +171,7 @@ public sealed class RecoveredFileWriterTests
             SuggestedName = suggestedFileName;
 
             return Failure is null
-                ? Task.FromResult<ISaveTarget?>(File is null ? null : new StorageProviderSaveTarget(File.File))
+                ? Task.FromResult<ISaveTarget?>(File is null ? null : new StorageProviderSaveTarget(File.File, NullLogger<StorageProviderSaveTarget>.Instance))
                 : Task.FromException<ISaveTarget?>(Failure);
         }
     }

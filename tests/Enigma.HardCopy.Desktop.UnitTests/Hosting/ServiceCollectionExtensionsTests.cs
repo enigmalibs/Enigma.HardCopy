@@ -153,6 +153,7 @@ public sealed class ServiceCollectionExtensionsTests
     public void AddEnigmaHardCopyDesktop_RegistersTheApplicationsOwnPickerService_OverTheLibrarys()
     {
         ServiceCollection services = [];
+        services.AddLogging();
         services.AddEnigmaAvaloniaDesktop();
         services.AddEnigmaHardCopyDesktop();
 
