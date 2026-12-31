@@ -104,7 +104,7 @@
 | CODE-REVIEW-D28D | [Medium] Read a close-up photograph          | DONE   | docs/plan/CODE-REVIEW-D28D.md |
 | CODE-REVIEW-2696 | [Low] One file of shared styles              | DONE   | docs/plan/CODE-REVIEW-2696.md |
 | CODE-REVIEW-1A08 | [Low] Helpers log under their own name       | DONE   | docs/plan/CODE-REVIEW-1A08.md |
-| CODE-REVIEW-AED4 | [Low] A token for AssembleAsync              | TODO   | docs/plan/CODE-REVIEW-AED4.md |
+| CODE-REVIEW-AED4 | [Low] A token for AssembleAsync              | DONE   | docs/plan/CODE-REVIEW-AED4.md |
 | CODE-REVIEW-F963 | [Low] Metadata code in the estimate          | TODO   | docs/plan/CODE-REVIEW-F963.md |
 | CODE-REVIEW-22F0 | [Low] A limit of printed pages               | TODO   | docs/plan/CODE-REVIEW-22F0.md |
 | FEATURE-9C5A     | Small icon navigation rail                   | TODO   | docs/plan/FEATURE-9C5A.md     |

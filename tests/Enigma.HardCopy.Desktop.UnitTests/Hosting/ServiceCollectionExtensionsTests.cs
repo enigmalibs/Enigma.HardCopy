@@ -209,7 +209,7 @@ public sealed class ServiceCollectionExtensionsTests
         }
 
         progress.Refresh();
-        await progress.AssembleAsync();
+        await progress.AssembleAsync(TestContext.Current.CancellationToken);
 
         Assert.NotSame(progress, provider.GetRequiredService<RecoveryProgress>());
         Assert.Equal(typeof(RecoveryProgress).ToString(), Assert.Single(loggers.Entries).Category);

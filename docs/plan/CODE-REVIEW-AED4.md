@@ -1,6 +1,6 @@
 # CODE-REVIEW-AED4 — [Low] A token for AssembleAsync
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-aed4-assemble-token`
 **Run:** feature/2026-12-31-packages-review-rail

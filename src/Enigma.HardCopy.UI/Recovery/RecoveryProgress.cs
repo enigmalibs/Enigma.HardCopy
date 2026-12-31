@@ -198,10 +198,14 @@ public sealed class RecoveryProgress : ObservableObject
     /// Rebuilds the file and checks its hash, off the UI thread: decompressing and hashing a large backup would freeze
     /// the page.
     /// </summary>
+    /// <param name="cancellationToken">
+    /// A token that keeps the rebuild from starting. One that has started runs to its end, which is a moment away.
+    /// </param>
     /// <returns>The rebuilt file, or why there is none. Nothing of it is kept here.</returns>
-    public async Task<AssemblyResult> AssembleAsync()
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public async Task<AssemblyResult> AssembleAsync(CancellationToken cancellationToken = default)
     {
-        AssemblyResult result = await Task.Run(_session.TryAssemble);
+        AssemblyResult result = await Task.Run(_session.TryAssemble, cancellationToken);
 
         // A verified file settles whatever conflict was still open.
         Refresh();

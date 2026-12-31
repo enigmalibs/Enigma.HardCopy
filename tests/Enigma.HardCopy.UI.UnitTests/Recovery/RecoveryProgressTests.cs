@@ -32,7 +32,7 @@ public sealed class RecoveryProgressTests
         EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
         Add([verified ? backup.Codes[0] : RecoveryFixtures.WrongHashCode(backup), .. backup.Codes.Skip(1)]);
 
-        AssemblyResult result = await _progress.AssembleAsync();
+        AssemblyResult result = await _progress.AssembleAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(verified, result.HashVerified);
         (LogLevel level, string message) = Assert.Single(_logger.Entries);
@@ -48,7 +48,7 @@ public sealed class RecoveryProgressTests
         EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
         Add(backup.Codes[0]);
 
-        await _progress.AssembleAsync();
+        await _progress.AssembleAsync(TestContext.Current.CancellationToken);
 
         Assert.Empty(_logger.Entries);
     }
@@ -139,7 +139,7 @@ public sealed class RecoveryProgressTests
         EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
         Add([.. backup.Codes]);
 
-        AssemblyResult result = await _progress.AssembleAsync();
+        AssemblyResult result = await _progress.AssembleAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.HashVerified);
         Assert.Equal(RecoveryFixtures.Content, result.Content);
@@ -152,7 +152,7 @@ public sealed class RecoveryProgressTests
     {
         EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
         Add([RecoveryFixtures.WrongHashCode(backup), .. backup.Codes.Skip(1)]);
-        AssemblyResult result = await _progress.AssembleAsync();
+        AssemblyResult result = await _progress.AssembleAsync(TestContext.Current.CancellationToken);
         List<string?> changed = [];
         _progress.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -177,7 +177,7 @@ public sealed class RecoveryProgressTests
 
         _progress.KeepFirstCode();
         Assert.Null(_progress.ConflictingIndex);
-        Assert.Equal(AssemblyOutcome.HashMismatch, (await _progress.AssembleAsync()).Outcome);
+        Assert.Equal(AssemblyOutcome.HashMismatch, (await _progress.AssembleAsync(TestContext.Current.CancellationToken)).Outcome);
 
         // Neither does anything once there is nothing to settle.
         _progress.UseNewCode();
@@ -190,7 +190,7 @@ public sealed class RecoveryProgressTests
     {
         EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
         Add([RecoveryFixtures.WrongHashCode(backup), .. backup.Codes.Skip(1)]);
-        _progress.HoldUnverified(await _progress.AssembleAsync());
+        _progress.HoldUnverified(await _progress.AssembleAsync(TestContext.Current.CancellationToken));
 
         _progress.Reset();
 
@@ -214,6 +214,23 @@ public sealed class RecoveryProgressTests
 
         Assert.Equal(1, scan.AcceptedCount);
         Assert.True(_progress.HasMetadata);
+    }
+
+    [Fact]
+    public async Task Assemble_CancelledFirst_ChangesNothing()
+    {
+        EncodedBackup backup = await RecoveryFixtures.EncodeAsync();
+        Add([.. backup.Codes]);
+        List<string?> changes = [];
+        _progress.PropertyChanged += (_, change) => changes.Add(change.PropertyName);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _progress.AssembleAsync(new CancellationToken(canceled: true)));
+        Assert.Empty(changes);
+        Assert.Empty(_logger.Entries);
+
+        AssemblyResult result = await _progress.AssembleAsync(TestContext.Current.CancellationToken);
+        Assert.True(result.HashVerified);
     }
 
     private void Add(params string[] codes)
