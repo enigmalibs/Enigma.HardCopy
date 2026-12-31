@@ -70,14 +70,16 @@
        camera-camera2 pins camera-core to its own patch range, so the three move together. CameraX is the
        AndroidX camera library Google recommends over raw Camera2; its frames are decoded in-process by ZXing
        through Core, so no barcode SDK and no Play Services are involved.
-       1.6.1, not the newer 1.6.1.1 to 1.7.0: those move AndroidX Lifecycle to 2.11, while Avalonia.Android 12.1.4, like
-       12.1.1 before it, pins its Lifecycle packages to the 2.10 line (NU1608). Bump CameraX
-       together with the Avalonia group, once Avalonia's AndroidX set has moved. -->
-
+       CameraX 1.7 is built on AndroidX Lifecycle 2.11, and Avalonia.Android 12.2.2 still pins parts of the 2.10
+       line (NU1608). The three Lifecycle packages below put all of it on 2.11.1. Drop them, here and in the project,
+       once an Avalonia.Android has moved to 2.11 itself. -->
   <ItemGroup>
-    <PackageVersion Include="Xamarin.AndroidX.Camera.Camera2" Version="1.6.1" />
-    <PackageVersion Include="Xamarin.AndroidX.Camera.Core" Version="1.6.1" />
-    <PackageVersion Include="Xamarin.AndroidX.Camera.Lifecycle" Version="1.6.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Camera.Camera2" Version="1.7.0.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Camera.Core" Version="1.7.0" />
+    <PackageVersion Include="Xamarin.AndroidX.Camera.Lifecycle" Version="1.7.0" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.Process" Version="2.11.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.Runtime" Version="2.11.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState" Version="2.11.1" />
   </ItemGroup>
 
   <!-- Tests (MTP-native: xunit.v3 only; Microsoft.Testing.Extensions.CodeCoverage for coverage).

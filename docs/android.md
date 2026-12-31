@@ -69,7 +69,7 @@ dotnet publish src/Enigma.HardCopy.Recover.Android -c Release -f net10.0-android
 ```
 
 The APK is `src/Enigma.HardCopy.Recover.Android/bin/Release/net10.0-android/publish/io.github.enigmalibs.hardcopy.recover-Signed.apk`
-(about 42 MB, for 64-bit ARM phones and x86_64 emulators). Install it with
+(about 38 MB, for 64-bit ARM phones and x86_64 emulators). Install it with
 `adb install <path-to-apk>`, or copy it to the phone and open it there — Android asks you to allow installing apps
 from that source.
 

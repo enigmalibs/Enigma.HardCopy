@@ -1,6 +1,6 @@
 # FEATURE-A80A — All other packages to latest
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE (3 phases)
 **Branch:** `feature/feature-a80a-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-31-packages-review-rail
@@ -51,7 +51,7 @@ Every other NuGet package is at its latest stable version.
 
 ## PHASE03 — CameraX 1.7
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-a80a-phase03-camerax`
 
 ### Steps

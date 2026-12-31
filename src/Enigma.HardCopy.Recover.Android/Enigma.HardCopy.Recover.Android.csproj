@@ -39,6 +39,10 @@
     <PackageReference Include="Xamarin.AndroidX.Camera.Camera2" />
     <PackageReference Include="Xamarin.AndroidX.Camera.Core" />
     <PackageReference Include="Xamarin.AndroidX.Camera.Lifecycle" />
+    <!-- Not used here: they lift what Avalonia.Android pins to the line CameraX needs (Directory.Packages.props). -->
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Enigma.HardCopy.Recover/Enigma.HardCopy.Recover.csproj" />
