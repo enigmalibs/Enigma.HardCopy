@@ -71,14 +71,14 @@ public sealed class ImageDecoderFrameTests
     // frame cuts through. All of it is small, turned, tilted, a little soft and noisy. A live camera offers a new frame
     // several times a second, so a share of the frames is enough; none at all is what a user cannot get past.
     [Theory]
-    [InlineData(ChunkSizePreset.Small, 3, 0.8f)]
-    [InlineData(ChunkSizePreset.Small, 4, 1.2f)]
+    [InlineData(ChunkSizePreset.Small, 2.5f, 0.8f)]
+    [InlineData(ChunkSizePreset.Small, 3, 1.2f)]
     [InlineData(ChunkSizePreset.Small, 6, 1.2f)]
-    [InlineData(ChunkSizePreset.Medium, 3, 0.8f)]
-    [InlineData(ChunkSizePreset.Medium, 4, 1.2f)]
+    [InlineData(ChunkSizePreset.Medium, 2.5f, 0.8f)]
+    [InlineData(ChunkSizePreset.Medium, 3, 1.2f)]
     [InlineData(ChunkSizePreset.Medium, 6, 1.2f)]
-    [InlineData(ChunkSizePreset.Large, 3, 0.8f)]
-    [InlineData(ChunkSizePreset.Large, 4, 1.2f)]
+    [InlineData(ChunkSizePreset.Large, 2.5f, 0.8f)]
+    [InlineData(ChunkSizePreset.Large, 3, 1.2f)]
     [InlineData(ChunkSizePreset.Large, 6, 1.2f)]
     public async Task ReadCodes_APageUnderAPhone_ReadsTheCodeItIsPointedAt(
         ChunkSizePreset density,

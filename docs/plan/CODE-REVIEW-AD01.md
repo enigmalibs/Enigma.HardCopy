@@ -1,6 +1,6 @@
 # CODE-REVIEW-AD01 — [Medium] Decode what is printed
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** CODE-REVIEW (2 phases)
 **Branch:** `review/code-review-ad01-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-31-packages-review-rail
@@ -61,7 +61,7 @@ Locations, at `bd3052c`; earlier items of the run may have moved them:
 
 ## PHASE03 — Read a page at any resolution
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-ad01-phase03-any-resolution`
 
 Added while building PHASE02, whose renderer showed what the finding feared: a page that is printed and scanned perfectly does

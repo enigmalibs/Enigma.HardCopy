@@ -5,6 +5,7 @@ using System.IO;
 using SkiaSharp;
 using ZXing;
 using ZXing.Common;
+using ZXing.SkiaSharp;
 
 namespace Enigma.HardCopy.Core;
 
@@ -147,56 +148,42 @@ public static class ImageDecoder
             height,
             reverseHoriz: false);
 
-        BarcodeReaderGeneric reader = CreateFrameReader();
-        Result[]? results = reader.DecodeMultiple(frame);
-        if (results is { Length: > 0 })
+        IReadOnlyList<string> codes = SymbolReader.ReadAll(frame);
+        if (codes.Count > 0)
         {
-            List<string> codes = new(results.Length);
-            foreach (Result result in results)
-            {
-                codes.Add(result.Text);
-            }
-
             return codes;
         }
 
-        Result? single = reader.Decode(frame);
+        Result? single = CreateFrameReader().Decode(frame);
 
         return single is null ? [] : [single.Text];
     }
 
     private static IReadOnlyList<string> ReadCodes(SKBitmap bitmap)
     {
-        Result[]? results = CreateReader(pureBarcode: false).DecodeMultiple(bitmap);
-        if (results is { Length: > 0 })
+        IReadOnlyList<string> codes = SymbolReader.ReadAll(new SKBitmapLuminanceSource(bitmap));
+        if (codes.Count > 0)
         {
-            List<string> codes = new(results.Length);
-            foreach (Result result in results)
-            {
-                codes.Add(result.Text);
-            }
-
             return codes;
         }
 
         // Nothing on the page — or the image is a single cropped symbol, which the multi-symbol detector
         // cannot locate. See the type's remarks.
-        Result? single = CreateReader(pureBarcode: true).Decode(bitmap);
+        Result? single = CreatePureReader().Decode(bitmap);
 
         return single is null ? [] : [single.Text];
     }
 
     /// <summary>
-    /// Builds a reader restricted to QR codes. <c>TryHarder</c> is on because an imported image is a scan or
-    /// a photograph — rotated, skewed, unevenly lit — and the extra passes it buys are worth far more than
-    /// the milliseconds they cost when the alternative is telling the user to re-scan a page.
+    /// Builds the reader for an image that is one QR symbol and nothing else, upright and undistorted: a rendered or an
+    /// exported one.
     /// </summary>
-    private static ZXing.SkiaSharp.BarcodeReader CreateReader(bool pureBarcode) => new()
+    private static ZXing.SkiaSharp.BarcodeReader CreatePureReader() => new()
     {
         Options = new DecodingOptions
         {
             PossibleFormats = [BarcodeFormat.QR_CODE],
-            PureBarcode = pureBarcode,
+            PureBarcode = true,
             TryHarder = true,
         },
     };

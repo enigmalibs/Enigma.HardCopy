@@ -353,7 +353,7 @@ internal static class RecoveryFixtures
     }
 
     /// <summary>Blurs a frame the way a lens out of focus does, near enough: with a Gaussian, first along the rows, then down.</summary>
-    private static void Blur(byte[] pixels, int width, int height, float deviation)
+    internal static void Blur(byte[] pixels, int width, int height, float deviation)
     {
         int reach = (int)MathF.Ceiling(3 * deviation);
         float[] weights = [.. Enumerable.Range(-reach, (2 * reach) + 1)

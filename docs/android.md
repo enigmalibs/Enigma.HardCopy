@@ -186,8 +186,8 @@ emulator 36.5 with a `Pixel6_API36` x86_64 AVD whose back camera is *Emulated*):
   - **Not run:** `publish-android.ps1` on Windows.
 - **How large a code has to be**, on computed 1920×1080 frames: a page of nine codes, turned, tilted, unevenly lit, noisy
   and slightly out of focus, the phone pointed at the middle one. `ImageDecoderFrameTests` holds the decoder to it.
-  - **Observed:** at all three densities the code is read from 3 pixels per module when the frame is slightly soft (a
-    blur of 0.8 pixels), and from 4 when it is softer (1.2 pixels). *Read* means in some of the frames of a hand that
+  - **Observed:** at all three densities the code is read from 2.5 pixels per module when the frame is slightly soft (a
+    blur of 0.8 pixels), and from 3 when it is softer (1.2 pixels). *Read* means in some of the frames of a hand that
     moves a little, not in each. At 2.5 pixels per module, the softer frames read nothing.
   - **What that means on paper:** a module is printed 0.41 mm wide at *Medium* and 0.35 mm at *Small* and *Large*. A
     camera that sees 20 cm of paper across its 1920 pixels, as a typical phone does from about 15 cm, gives them 4 and
