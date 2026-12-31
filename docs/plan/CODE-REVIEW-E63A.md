@@ -1,6 +1,6 @@
 # CODE-REVIEW-E63A — [High] Read camera-like frames
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** CODE-REVIEW (2 phases)
 **Branch:** `review/code-review-e63a-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-31-packages-review-rail
@@ -31,9 +31,12 @@ Locations, at `bd3052c`; earlier items of the run may have moved them:
 - Measured before planning, on synthetic 1920×1080 frames (rotated, tilted, blurred, noisy, unevenly lit; 8 per case): at 4 pixels per module, what the review computes for 15 cm, slightly blurred frames of the default density read 1 to 2 times in 8; at 6 pixels, 6 to 7 times.
 - Reading the middle of the frame again at twice the size raises 4 pixels per module to about 5 in 8. Sharpening makes it worse.
 
-## PHASE01 — A second pass for soft frames
+## PHASE01 — What a camera-like frame needs
 
-**Status:** TODO
+> Planned as *A second pass for soft frames*. The pass was built, measured and taken out again: see
+> `docs/done/CODE-REVIEW-E63A-PHASE01.md`. The fixtures, the tests and the recorded sizes are what is left of it.
+
+**Status:** DONE
 **Branch:** `review/code-review-e63a-phase01-soft-frames`
 
 ### Steps

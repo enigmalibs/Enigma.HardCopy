@@ -48,8 +48,9 @@ Then build, install and keep the debugger-friendly Debug build in sync with:
 dotnet build src/Enigma.HardCopy.Recover.Android -t:Install -f net10.0-android
 ```
 
-and open **HardCopy Recover** from the emulator's launcher. An emulator cannot read printed codes; it proves the
-app starts, asks for the camera and shows the preview.
+and open **HardCopy Recover** from the emulator's launcher. Its simulated camera shows no printed code; it proves the
+app starts, asks for the camera and shows the preview. Started with `-camera-back imagefile:<picture.png>`, the emulator
+shows the camera a picture instead, and the app reads the codes on it. That tests everything but the lens and the paper.
 
 ## 4. Install on your phone
 
@@ -182,6 +183,14 @@ emulator 36.5 with a `Pixel6_API36` x86_64 AVD whose back camera is *Emulated*):
     development build, it is refused with `INSTALL_FAILED_UPDATE_INCOMPATIBLE: … signatures do not match newer
     version`. Once that build is uninstalled, it installs and starts.
   - **Not run:** `publish-android.ps1` on Windows.
+- **How large a code has to be**, on computed 1920×1080 frames: a page of nine codes, turned, tilted, unevenly lit, noisy
+  and slightly out of focus, the phone pointed at the middle one. `ImageDecoderFrameTests` holds the decoder to it.
+  - **Observed:** at all three densities the code is read from 3 pixels per module when the frame is slightly soft (a
+    blur of 0.8 pixels), and from 4 when it is softer (1.2 pixels). *Read* means in some of the frames of a hand that
+    moves a little, not in each. At 2.5 pixels per module, the softer frames read nothing.
+  - **What that means on paper:** a module is printed 0.41 mm wide at *Medium* and 0.35 mm at *Small* and *Large*. A
+    camera that sees 20 cm of paper across its 1920 pixels, as a typical phone does from about 15 cm, gives them 4 and
+    3.4 pixels. That is enough for a sharp picture and leaves little to spare for a soft one.
 - **Not run here:** `dotnet workload install android` (already installed), the emulator with a window, USB
   deployment to a physical phone (`-p:AdbTarget=-d`), and installing the APK by opening it on a phone. **Decoding
   printed codes with a real phone camera has not been observed yet** — the decoder is covered by unit tests on

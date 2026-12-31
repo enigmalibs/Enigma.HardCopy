@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -281,6 +282,111 @@ internal static class RecoveryFixtures
         }
 
         return new LuminanceFrame(pixels, width, height, stride);
+    }
+
+    /// <summary>
+    /// A symbol or a page as a phone's camera delivers it: small, turned, tilted, slightly out of focus, lit from one side
+    /// and noisy. Its middle is the middle of the frame, and what does not fit is cut off. The same arguments give the same
+    /// frame.
+    /// </summary>
+    /// <param name="paper">The rendered symbol or page.</param>
+    /// <param name="renderedPixelsPerModule">How large a module is in it.</param>
+    /// <param name="pixelsPerModule">How large the camera sees a module.</param>
+    /// <param name="degrees">How far the phone is turned.</param>
+    /// <param name="tilt">How far it is tilted; 0.1 makes one side of the frame about a tenth larger than the middle.</param>
+    /// <param name="blur">The blur's standard deviation, in pixels.</param>
+    /// <param name="width">The frame's width.</param>
+    /// <param name="height">The frame's height.</param>
+    /// <returns>The frame.</returns>
+    internal static LuminanceFrame Photograph(
+        byte[] paper,
+        int renderedPixelsPerModule,
+        float pixelsPerModule,
+        float degrees,
+        float tilt,
+        float blur,
+        int width = 1920,
+        int height = 1080)
+    {
+        const double noise = 12;
+
+        using SKImage image = SKImage.FromEncodedData(paper);
+        float scale = pixelsPerModule / renderedPixelsPerModule;
+        SKMatrix perspective = SKMatrix.Identity;
+        perspective.Persp0 = tilt / width;
+        perspective.Persp1 = tilt / (2 * width);
+
+        using SKSurface surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Gray8, SKAlphaType.Opaque));
+        surface.Canvas.Clear(SKColors.White);
+        surface.Canvas.SetMatrix(SKMatrix.CreateTranslation(-image.Width / 2f, -image.Height / 2f)
+            .PostConcat(SKMatrix.CreateScale(scale, scale))
+            .PostConcat(SKMatrix.CreateRotationDegrees(degrees))
+            .PostConcat(perspective)
+            .PostConcat(SKMatrix.CreateTranslation(width / 2f, height / 2f)));
+        surface.Canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+
+        byte[] pixels = new byte[width * height];
+        GCHandle handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            using SKImage photograph = surface.Snapshot();
+            Assert.True(photograph.ReadPixels(photograph.Info, handle.AddrOfPinnedObject(), width, 0, 0));
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        // Not with Skia's blur: it rounds small ones, and draws 0.8 and 1.1 pixels alike.
+        Blur(pixels, width, height, blur);
+
+        Random random = new(width);
+        for (int index = 0; index < pixels.Length; index++)
+        {
+            double ink = 25 + (pixels[index] * 200 / 255.0);
+            double light = 0.75 + (0.25 * (index % width) / width);
+            double grain = (random.NextDouble() + random.NextDouble() - 1) * noise;
+            pixels[index] = (byte)Math.Clamp((ink * light) + grain, byte.MinValue, byte.MaxValue);
+        }
+
+        return new LuminanceFrame(pixels, width, height, width);
+    }
+
+    /// <summary>Blurs a frame the way a lens out of focus does, near enough: with a Gaussian, first along the rows, then down.</summary>
+    private static void Blur(byte[] pixels, int width, int height, float deviation)
+    {
+        int reach = (int)MathF.Ceiling(3 * deviation);
+        float[] weights = [.. Enumerable.Range(-reach, (2 * reach) + 1)
+            .Select(offset => MathF.Exp(-(offset * offset) / (2 * deviation * deviation)))];
+        float total = weights.Sum();
+        float[] across = new float[pixels.Length];
+
+        Parallel.For(0, height, y =>
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float sum = 0;
+                for (int offset = -reach; offset <= reach; offset++)
+                {
+                    sum += weights[offset + reach] * pixels[(y * width) + Math.Clamp(x + offset, 0, width - 1)];
+                }
+
+                across[(y * width) + x] = sum / total;
+            }
+        });
+        Parallel.For(0, height, y =>
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float sum = 0;
+                for (int offset = -reach; offset <= reach; offset++)
+                {
+                    sum += weights[offset + reach] * across[(Math.Clamp(y + offset, 0, height - 1) * width) + x];
+                }
+
+                pixels[(y * width) + x] = (byte)MathF.Round(sum / total);
+            }
+        });
     }
 
     /// <summary>A PNG whose header claims a picture of the given size, with next to nothing behind it.</summary>

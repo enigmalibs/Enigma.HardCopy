@@ -67,6 +67,52 @@ public sealed class ImageDecoderFrameTests
         Assert.Equal([backup.Codes[1]], codes);
     }
 
+    // What a phone held over a printed page sees: the code it is pointed at, and around it others that the edge of the
+    // frame cuts through. All of it is small, turned, tilted, a little soft and noisy. A live camera offers a new frame
+    // several times a second, so a share of the frames is enough; none at all is what a user cannot get past.
+    [Theory]
+    [InlineData(ChunkSizePreset.Small, 3, 0.8f)]
+    [InlineData(ChunkSizePreset.Small, 4, 1.2f)]
+    [InlineData(ChunkSizePreset.Small, 6, 1.2f)]
+    [InlineData(ChunkSizePreset.Medium, 3, 0.8f)]
+    [InlineData(ChunkSizePreset.Medium, 4, 1.2f)]
+    [InlineData(ChunkSizePreset.Medium, 6, 1.2f)]
+    [InlineData(ChunkSizePreset.Large, 3, 0.8f)]
+    [InlineData(ChunkSizePreset.Large, 4, 1.2f)]
+    [InlineData(ChunkSizePreset.Large, 6, 1.2f)]
+    public async Task ReadCodes_APageUnderAPhone_ReadsTheCodeItIsPointedAt(
+        ChunkSizePreset density,
+        float pixelsPerModule,
+        float blur)
+    {
+        const int renderedPixelsPerModule = 8;
+        const int middle = 4;
+        const int enough = 2;
+        (float Degrees, float Tilt)[] hand =
+            [(-8, 0.06f), (-5, 0.12f), (-3, 0.09f), (-1, 0.04f), (2, 0.13f), (4, 0.05f), (6, 0.11f), (9, 0.08f)];
+
+        EncodedBackup backup = await RecoveryFixtures.EncodeAsync(
+            RecoveryFixtures.Incompressible(16_000),
+            options: EncodeOptions.FromPreset(density));
+        List<string> page = backup.Codes.Skip(1).Take(9).ToList();
+        Assert.Equal(9, page.Count);
+        byte[] paper = RecoveryFixtures.RenderPage(page, columns: 3, renderedPixelsPerModule);
+
+        // A frame takes far longer to make than to read, so no more are made than it takes.
+        int read = hand
+            .Where(pose => ReadCodes(RecoveryFixtures.Photograph(
+                paper,
+                renderedPixelsPerModule,
+                pixelsPerModule,
+                pose.Degrees,
+                pose.Tilt,
+                blur)).Contains(page[middle]))
+            .Take(enough)
+            .Count();
+
+        Assert.True(read == enough, $"The code was read in only {read} of {hand.Length} frames.");
+    }
+
     [Fact]
     public void ReadCodes_ABlankFrame_FindsNothing()
     {
