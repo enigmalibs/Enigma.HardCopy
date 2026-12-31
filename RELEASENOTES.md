@@ -51,7 +51,10 @@ backup printed by 1.0 to 1.6 recovers, on the desktop and on the phone alike, fo
   recovered from them. The decoder is also tested on pictures like a phone's camera and a scanner deliver.
 - **Core reads QR codes with a detector of its own** (`SymbolReader`), built on ZXing's.
 - The style classes both apps use are in `Enigma.HardCopy.UI`, and each helper logs under its own name.
-- **The suite grows** from 1,093 to 1,189 tests.
+- **The signed APK has one command per system**, `packaging/android/android-signed-apk.sh`, `.ps1` or `.bat`, in place of
+  `scripts/publish-android.*`. It starts from a cleaned tree, asks for the password, and can sign with the debug key.
+- **`packaging/windows/buildmsi.ps1` no longer deletes an Android signing key** kept in the working tree.
+- **The suite grows** from 1,093 to 1,201 tests.
 - The code review behind this release is `docs/review/2026-12-31-solution.md`, with one record per finding in `docs/done/`.
 
 ### Dependencies
