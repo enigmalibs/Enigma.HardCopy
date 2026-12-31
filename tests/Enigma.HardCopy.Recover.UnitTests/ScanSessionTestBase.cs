@@ -35,9 +35,14 @@ public abstract class ScanSessionTestBase
     private protected ScanSessionViewModel CreateSession() => new(
         _scanner,
         _haptics,
+        Progress(),
         Writer(),
         new UserInteraction(_notifications, _confirmations),
         NullLogger<ScanSessionViewModel>.Instance);
+
+    /// <summary>A recovery of its own, in this application's words.</summary>
+    private protected static RecoveryProgress Progress()
+        => new(RecoveryTexts.Wording, NullLogger<RecoveryProgress>.Instance);
 
     /// <summary>The shared writer, in this application's words, over the test's own doubles.</summary>
     private protected RecoveredFileWriter Writer()

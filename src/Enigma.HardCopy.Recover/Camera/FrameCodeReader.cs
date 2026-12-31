@@ -23,7 +23,7 @@ namespace Enigma.HardCopy.Recover.Camera;
 public sealed class FrameCodeReader
 {
     private readonly Action<IReadOnlyList<string>> _deliver;
-    private readonly ILogger _logger;
+    private readonly ILogger<FrameCodeReader> _logger;
     private readonly Action<Action> _post;
     private readonly Func<byte[], int, int, int, IReadOnlyList<string>> _read;
 
@@ -43,7 +43,7 @@ public sealed class FrameCodeReader
     /// <param name="deliver">Takes the codes of a frame that has some. Called on the UI thread.</param>
     /// <param name="logger">Records a frame that could not be read; never a code's text.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    public FrameCodeReader(Action<IReadOnlyList<string>> deliver, ILogger logger)
+    public FrameCodeReader(Action<IReadOnlyList<string>> deliver, ILogger<FrameCodeReader> logger)
         : this(deliver, logger, static action => Dispatcher.UIThread.Post(action), ImageDecoder.ReadCodes)
     {
     }
@@ -56,7 +56,7 @@ public sealed class FrameCodeReader
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     internal FrameCodeReader(
         Action<IReadOnlyList<string>> deliver,
-        ILogger logger,
+        ILogger<FrameCodeReader> logger,
         Action<Action> post,
         Func<byte[], int, int, int, IReadOnlyList<string>> read)
     {

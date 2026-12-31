@@ -32,7 +32,7 @@ public sealed class RecoveryProgress : ObservableObject
     public const int MaxListedMissingRanges = 8;
 
     private readonly RecoveryWording _wording;
-    private readonly ILogger _logger;
+    private readonly ILogger<RecoveryProgress> _logger;
 
     private RecoverySession _session = new();
     private RecoveryStatus _status;
@@ -41,7 +41,7 @@ public sealed class RecoveryProgress : ObservableObject
     /// <param name="wording">The application's own words.</param>
     /// <param name="logger">Records each file that is rebuilt: counts and the verdict, never a name, a hash or a code.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    public RecoveryProgress(RecoveryWording wording, ILogger logger)
+    public RecoveryProgress(RecoveryWording wording, ILogger<RecoveryProgress> logger)
     {
         ArgumentNullException.ThrowIfNull(wording);
         ArgumentNullException.ThrowIfNull(logger);

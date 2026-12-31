@@ -64,6 +64,7 @@ public sealed class RecoverViewModel : ObservableObject
     /// <summary>Initializes a new instance of the <see cref="RecoverViewModel"/> class.</summary>
     /// <param name="dialogs">Asks the user for the images to import.</param>
     /// <param name="logger">Records failures for diagnosis; the user sees the friendly message instead.</param>
+    /// <param name="progress">The recovery itself. The page owns it: no other object may use the same one.</param>
     /// <param name="writer">Saves the recovered file, and asks first when it did not verify.</param>
     /// <param name="interaction">
     /// Puts a long run behind the modal card and each outcome in the info bar, and asks before the codes read so far are
@@ -73,17 +74,19 @@ public sealed class RecoverViewModel : ObservableObject
     public RecoverViewModel(
         IFileDialogService dialogs,
         ILogger<RecoverViewModel> logger,
+        RecoveryProgress progress,
         RecoveredFileWriter writer,
         IPageInteraction interaction)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(progress);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(interaction);
 
         _dialogs = dialogs;
         _logger = logger;
-        Progress = new RecoveryProgress(RecoveryTexts.Wording, logger);
+        Progress = progress;
         _writer = writer;
         _interaction = interaction;
 

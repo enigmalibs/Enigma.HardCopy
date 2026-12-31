@@ -67,6 +67,7 @@ public sealed class ScanSessionViewModel : ObservableObject
     /// <summary>Initializes a new instance of the <see cref="ScanSessionViewModel"/> class.</summary>
     /// <param name="scanner">The camera.</param>
     /// <param name="haptics">The tick in the user's hand for each code.</param>
+    /// <param name="progress">The recovery itself. The page owns it: no other object may use the same one.</param>
     /// <param name="writer">Saves the recovered file, and asks first when it did not verify.</param>
     /// <param name="interaction">
     /// Carries what the user must not miss to the info bar, and asks before the codes read so far are thrown away.
@@ -76,12 +77,14 @@ public sealed class ScanSessionViewModel : ObservableObject
     public ScanSessionViewModel(
         ICameraScanner scanner,
         IHapticFeedback haptics,
+        RecoveryProgress progress,
         RecoveredFileWriter writer,
         IUserInteraction interaction,
         ILogger<ScanSessionViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(scanner);
         ArgumentNullException.ThrowIfNull(haptics);
+        ArgumentNullException.ThrowIfNull(progress);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(interaction);
         ArgumentNullException.ThrowIfNull(logger);
@@ -91,7 +94,7 @@ public sealed class ScanSessionViewModel : ObservableObject
         _writer = writer;
         _interaction = interaction;
         _logger = logger;
-        Progress = new RecoveryProgress(RecoveryTexts.Wording, logger);
+        Progress = progress;
         Switches = new CameraSwitchesViewModel(scanner);
 
         StartScanningCommand = new AsyncRelayCommand(OnStartScanningAsync, () => State is ScanState.Ready && !IsBusy);

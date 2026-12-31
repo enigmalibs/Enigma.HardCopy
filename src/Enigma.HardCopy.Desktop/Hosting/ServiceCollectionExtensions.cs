@@ -60,6 +60,9 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IRecoveredFileSaver>(
                 provider => provider.GetRequiredService<StorageProviderFileDialogService>());
             services.AddSingleton(_ => RecoveryTexts.Wording);
+
+            // One recovery belongs to the ViewModel that gets it, so nobody else may be handed the same one.
+            services.AddTransient<RecoveryProgress>();
             services.AddSingleton<RecoveredFileWriter>();
 
             // The three shell seams the pages report through, the one interface they see of them, and the About dialog. Each wraps one of the

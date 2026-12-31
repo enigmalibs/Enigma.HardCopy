@@ -401,6 +401,7 @@ public sealed class ScanSessionViewModelTests : ScanSessionTestBase
         => Assert.Throws<ArgumentNullException>(() => new ScanSessionViewModel(
             null!,
             _haptics,
+            Progress(),
             Writer(),
             new UserInteraction(_notifications, _confirmations),
             NullLogger<ScanSessionViewModel>.Instance));

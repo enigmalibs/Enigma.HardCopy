@@ -100,19 +100,22 @@ internal sealed class CameraXScanner : ICameraScanner
 
     /// <summary>Initializes a new instance of the <see cref="CameraXScanner"/> class.</summary>
     /// <param name="activities">Knows the activity the camera binds to and asks permission through.</param>
-    /// <param name="logger">Records why a camera could not start; never a code's text.</param>
+    /// <param name="loggers">
+    /// Makes this class's logger, which records why a camera could not start, and those of the classes that take its frames.
+    /// None is told a code's text.
+    /// </param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    public CameraXScanner(ActivityTracker activities, ILogger<CameraXScanner> logger)
+    public CameraXScanner(ActivityTracker activities, ILoggerFactory loggers)
     {
         ArgumentNullException.ThrowIfNull(activities);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggers);
 
         _activities = activities;
-        _logger = logger;
+        _logger = loggers.CreateLogger<CameraXScanner>();
         _frames = new CameraFrameHandler(
             codes => CodesScanned?.Invoke(this, new CodesScannedEventArgs(codes)),
             frame => FrameAvailable?.Invoke(this, new CameraFrameEventArgs(frame)),
-            logger);
+            loggers);
 
         // Both live as long as the process, so the subscription never needs undoing.
         _activities.Resumed += OnActivityResumed;

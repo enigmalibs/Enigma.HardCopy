@@ -251,6 +251,7 @@ public sealed class RecoverViewModelShellTests
         RecoverViewModel viewModel = new(
             dialogs,
             NullLogger<RecoverViewModel>.Instance,
+            RecoverViewModelFixtures.Progress(),
             RecoverViewModelFixtures.Writer(dialogs, confirmations),
             new PageInteraction(overlay, notifications, confirmations));
 

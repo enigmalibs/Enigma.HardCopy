@@ -24,7 +24,7 @@ public sealed class CameraFrameHandler
 {
     private readonly FrameCodeReader _reader;
     private readonly Action<YuvFrame> _show;
-    private readonly ILogger _logger;
+    private readonly ILogger<CameraFrameHandler> _logger;
 
     private volatile bool _isPictureFailureLogged;
     private volatile bool _isFrameFailureLogged;
@@ -32,10 +32,15 @@ public sealed class CameraFrameHandler
     /// <summary>Initializes a new instance of the <see cref="CameraFrameHandler"/> class.</summary>
     /// <param name="deliver">Takes the codes of a frame that has some. Called on the UI thread.</param>
     /// <param name="show">Takes the picture of every frame. Called on the camera's thread.</param>
-    /// <param name="logger">Records a frame that could not be used; never a code's text.</param>
+    /// <param name="loggers">
+    /// Makes this class's logger and its reader's: they record a frame that could not be used, never a code's text.
+    /// </param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    public CameraFrameHandler(Action<IReadOnlyList<string>> deliver, Action<YuvFrame> show, ILogger logger)
-        : this(new FrameCodeReader(deliver, logger), show, logger)
+    public CameraFrameHandler(Action<IReadOnlyList<string>> deliver, Action<YuvFrame> show, ILoggerFactory loggers)
+        : this(
+            new FrameCodeReader(deliver, loggers.CreateLogger<FrameCodeReader>()),
+            show,
+            loggers.CreateLogger<CameraFrameHandler>())
     {
     }
 
@@ -44,7 +49,7 @@ public sealed class CameraFrameHandler
     /// <param name="show">Takes the picture of every frame.</param>
     /// <param name="logger">Records a frame that could not be used.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    internal CameraFrameHandler(FrameCodeReader reader, Action<YuvFrame> show, ILogger logger)
+    internal CameraFrameHandler(FrameCodeReader reader, Action<YuvFrame> show, ILogger<CameraFrameHandler> logger)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(show);

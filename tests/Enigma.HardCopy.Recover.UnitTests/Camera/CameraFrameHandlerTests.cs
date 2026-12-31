@@ -16,6 +16,7 @@ namespace Enigma.HardCopy.Recover.UnitTests.Camera;
 public sealed class CameraFrameHandlerTests
 {
     private readonly RecordingLogger<CameraFrameHandler> _logger = new();
+    private readonly RecordingLogger<FrameCodeReader> _readerLogger = new();
     private readonly List<string> _delivered = [];
     private readonly FrameCodeReader _reader;
 
@@ -26,7 +27,7 @@ public sealed class CameraFrameHandlerTests
     {
         _reader = new FrameCodeReader(
             _delivered.AddRange,
-            _logger,
+            _readerLogger,
             static action => action(),
             (frame, _, _, _) => _decode(frame));
     }
@@ -89,7 +90,8 @@ public sealed class CameraFrameHandlerTests
         await TakeAsync(handler, 2);
 
         Assert.Equal(2, shown);
-        Assert.Single(_logger.Entries);
+        Assert.Single(_readerLogger.Entries);
+        Assert.Empty(_logger.Entries);
     }
 
     [Fact]
@@ -105,6 +107,19 @@ public sealed class CameraFrameHandlerTests
         handler.Start();
         handler.ReportLostFrame(new InvalidOperationException("a frame without planes"));
         Assert.Equal(2, _logger.Entries.Count);
+    }
+
+    // A log line names the class to look at: the camera builds these two, but the lines are theirs.
+    [Fact]
+    public void TheHandlerAndItsReader_LogUnderTheirOwnNames()
+    {
+        using RecordingLoggers loggers = new();
+        CameraFrameHandler handler = new(static _ => { }, static _ => { }, loggers);
+
+        handler.ReportLostFrame(new InvalidOperationException("a frame without planes"));
+
+        Assert.Equal([typeof(FrameCodeReader).ToString(), typeof(CameraFrameHandler).ToString()], loggers.Categories);
+        Assert.Equal(typeof(CameraFrameHandler).ToString(), Assert.Single(loggers.Entries).Category);
     }
 
     private CameraFrameHandler Create(Action<YuvFrame> show) => new(_reader, show, _logger);

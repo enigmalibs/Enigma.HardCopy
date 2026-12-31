@@ -131,6 +131,7 @@ public sealed class MainViewTests(HeadlessAvaloniaFixture<TestApp> ui)
         return new ScanSessionViewModel(
             _scanner,
             new RecordingHapticFeedback(),
+            new RecoveryProgress(RecoveryTexts.Wording, NullLogger<RecoveryProgress>.Instance),
             new RecoveredFileWriter(
                 new FakeRecoveredFileSaver(),
                 confirmations,
