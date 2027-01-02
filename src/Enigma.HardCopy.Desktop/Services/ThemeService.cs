@@ -35,6 +35,29 @@ internal sealed class ThemeService : IThemeService
     }
 
     /// <inheritdoc/>
+    public event EventHandler? Changed
+    {
+        add
+        {
+            if (Application.Current is Application application)
+            {
+                application.ActualThemeVariantChanged += value;
+            }
+        }
+
+        remove
+        {
+            if (Application.Current is Application application)
+            {
+                application.ActualThemeVariantChanged -= value;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool IsDark => Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
+
+    /// <inheritdoc/>
     public void Apply(AppTheme theme)
     {
         if (Application.Current is not Application application)

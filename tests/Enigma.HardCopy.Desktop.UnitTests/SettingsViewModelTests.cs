@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Desktop.Diagnostics;
+using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
@@ -24,7 +26,7 @@ public sealed class SettingsViewModelTests
     public void Themes_AreSystemThenLightThenDark_WithTheirLabels()
     {
         Assert.Collection(
-            new SettingsViewModel(new FakeThemeService(), new FakeAppSettingsStore(), new FakeAboutDialogService()).Themes,
+            new SettingsViewModel(new FakeThemeService(), new CurrentSettings(new FakeAppSettingsStore()), new FakeAboutDialogService()).Themes,
             option => Assert.Equal(AppTheme.System, option.Theme),
             option => Assert.Equal(AppTheme.Light, option.Theme),
             option => Assert.Equal(AppTheme.Dark, option.Theme));
@@ -38,7 +40,7 @@ public sealed class SettingsViewModelTests
     {
         FakeAppSettingsStore store = new(new AppSettings { Theme = stored });
 
-        SettingsViewModel viewModel = new(new FakeThemeService(), store, new FakeAboutDialogService());
+        SettingsViewModel viewModel = new(new FakeThemeService(), new CurrentSettings(store), new FakeAboutDialogService());
 
         Assert.Equal(stored, viewModel.SelectedTheme.Theme);
     }
@@ -53,7 +55,7 @@ public sealed class SettingsViewModelTests
         FakeThemeService theme = new();
         FakeAppSettingsStore store = new(new AppSettings { Theme = AppTheme.Dark });
 
-        _ = new SettingsViewModel(theme, store, new FakeAboutDialogService());
+        _ = new SettingsViewModel(theme, new CurrentSettings(store), new FakeAboutDialogService());
 
         Assert.Empty(theme.Applied);
         Assert.Empty(store.Saved);
@@ -64,7 +66,7 @@ public sealed class SettingsViewModelTests
     {
         FakeAppSettingsStore store = new(new AppSettings { Theme = (AppTheme)9 });
 
-        SettingsViewModel viewModel = new(new FakeThemeService(), store, new FakeAboutDialogService());
+        SettingsViewModel viewModel = new(new FakeThemeService(), new CurrentSettings(store), new FakeAboutDialogService());
 
         Assert.Equal(AppTheme.System, viewModel.SelectedTheme.Theme);
     }
@@ -79,7 +81,7 @@ public sealed class SettingsViewModelTests
         AppTheme other = chosen == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark;
         FakeThemeService theme = new();
         FakeAppSettingsStore store = new(new AppSettings { Theme = other });
-        SettingsViewModel viewModel = new(theme, store, new FakeAboutDialogService());
+        SettingsViewModel viewModel = new(theme, new CurrentSettings(store), new FakeAboutDialogService());
 
         viewModel.SelectedTheme = ThemeOption.For(chosen);
 
@@ -89,12 +91,25 @@ public sealed class SettingsViewModelTests
         Assert.Equal(AppSettings.CurrentFormatVersion, saved.FormatVersion);
     }
 
+    /// <summary>The file holds more than the theme, and the theme is changed from two places.</summary>
+    [Fact]
+    public void SelectedTheme_KeepsTheShellsSettings()
+    {
+        ShellSettings shell = new() { NavigationSide = NavigationSide.Right, ShowTitle = false };
+        FakeAppSettingsStore store = new(new AppSettings { Shell = shell });
+        SettingsViewModel viewModel = new(new FakeThemeService(), new CurrentSettings(store), new FakeAboutDialogService());
+
+        viewModel.SelectedTheme = ThemeOption.For(AppTheme.Dark);
+
+        Assert.Equal(new AppSettings { Theme = AppTheme.Dark, Shell = shell }, Assert.Single(store.Saved));
+    }
+
     [Fact]
     public void SelectedTheme_ReSelectingTheSameOne_ChangesNothing()
     {
         FakeThemeService theme = new();
         FakeAppSettingsStore store = new(new AppSettings { Theme = AppTheme.Dark });
-        SettingsViewModel viewModel = new(theme, store, new FakeAboutDialogService());
+        SettingsViewModel viewModel = new(theme, new CurrentSettings(store), new FakeAboutDialogService());
 
         viewModel.SelectedTheme = ThemeOption.For(AppTheme.Dark);
 
@@ -108,7 +123,7 @@ public sealed class SettingsViewModelTests
     {
         FakeThemeService theme = new();
         FakeAppSettingsStore store = new(new AppSettings { Theme = AppTheme.Light });
-        SettingsViewModel viewModel = new(theme, store, new FakeAboutDialogService());
+        SettingsViewModel viewModel = new(theme, new CurrentSettings(store), new FakeAboutDialogService());
 
         viewModel.SelectedTheme = null!;
 
@@ -121,12 +136,46 @@ public sealed class SettingsViewModelTests
     public void SelectedTheme_RaisesPropertyChanged_SoTheSelectorFollows()
     {
         List<string?> changed = [];
-        SettingsViewModel viewModel = new(new FakeThemeService(), new FakeAppSettingsStore(), new FakeAboutDialogService());
+        SettingsViewModel viewModel = new(new FakeThemeService(), new CurrentSettings(new FakeAppSettingsStore()), new FakeAboutDialogService());
         viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         viewModel.SelectedTheme = ThemeOption.For(AppTheme.Dark);
 
-        Assert.Equal([nameof(SettingsViewModel.SelectedTheme)], changed);
+        Assert.Single(changed, nameof(SettingsViewModel.SelectedTheme));
+    }
+
+    [Fact]
+    public void SwitchTheme_ChoosesTheOtherOneThanOnScreen_AndKeepsIt()
+    {
+        FakeThemeService theme = new() { SystemIsDark = true };
+        FakeAppSettingsStore store = new();
+        SettingsViewModel viewModel = new(theme, new CurrentSettings(store), new FakeAboutDialogService());
+
+        viewModel.SwitchThemeCommand.Execute(null);
+        Assert.Equal(AppTheme.Light, viewModel.SelectedTheme.Theme);
+
+        viewModel.SwitchThemeCommand.Execute(null);
+        Assert.Equal(AppTheme.Dark, viewModel.SelectedTheme.Theme);
+
+        Assert.Equal([AppTheme.Light, AppTheme.Dark], theme.Applied);
+        Assert.Equal([AppTheme.Light, AppTheme.Dark], store.Saved.Select(saved => saved.Theme));
+    }
+
+    /// <summary>The system may change its theme while the application follows it, and the button then offers the other one.</summary>
+    [Fact]
+    public void SwitchThemeText_NamesTheThemeAClickBrings_AlsoWhenTheSystemChanges()
+    {
+        FakeThemeService theme = new();
+        SettingsViewModel viewModel = new(theme, new CurrentSettings(new FakeAppSettingsStore()), new FakeAboutDialogService());
+        List<string?> changed = [];
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.Equal((false, Strings.TitleBarDarkTheme), (viewModel.IsDarkTheme, viewModel.SwitchThemeText));
+
+        theme.SystemIsDark = true;
+
+        Assert.Equal((true, Strings.TitleBarLightTheme), (viewModel.IsDarkTheme, viewModel.SwitchThemeText));
+        Assert.Equal([nameof(SettingsViewModel.IsDarkTheme), nameof(SettingsViewModel.SwitchThemeText)], changed);
     }
 
     [Fact]
@@ -134,7 +183,7 @@ public sealed class SettingsViewModelTests
     {
         FakeThemeService theme = new();
         FakeAppSettingsStore store = new();
-        SettingsViewModel viewModel = new(theme, store, new FakeAboutDialogService());
+        SettingsViewModel viewModel = new(theme, new CurrentSettings(store), new FakeAboutDialogService());
 
         viewModel.SelectedTheme = ThemeOption.For(AppTheme.Dark);
         viewModel.SelectedTheme = ThemeOption.For(AppTheme.Dark);
@@ -149,18 +198,18 @@ public sealed class SettingsViewModelTests
     public void Constructor_RejectsMissingDependencies()
     {
         Assert.Throws<ArgumentNullException>(
-            () => new SettingsViewModel(null!, new FakeAppSettingsStore(), new FakeAboutDialogService()));
+            () => new SettingsViewModel(null!, new CurrentSettings(new FakeAppSettingsStore()), new FakeAboutDialogService()));
         Assert.Throws<ArgumentNullException>(
             () => new SettingsViewModel(new FakeThemeService(), null!, new FakeAboutDialogService()));
         Assert.Throws<ArgumentNullException>(
-            () => new SettingsViewModel(new FakeThemeService(), new FakeAppSettingsStore(), null!));
+            () => new SettingsViewModel(new FakeThemeService(), new CurrentSettings(new FakeAppSettingsStore()), null!));
     }
 
     [Fact]
     public async Task OpenAboutCommand_ShowsTheAboutDialogOnce()
     {
         FakeAboutDialogService about = new();
-        SettingsViewModel viewModel = new(new FakeThemeService(), new FakeAppSettingsStore(), about);
+        SettingsViewModel viewModel = new(new FakeThemeService(), new CurrentSettings(new FakeAppSettingsStore()), about);
 
         await viewModel.OpenAboutCommand.ExecuteAsync(null);
 
@@ -170,7 +219,7 @@ public sealed class SettingsViewModelTests
     [Fact]
     public void AboutNote_NamesTheProductAndTheRunningVersion()
     {
-        SettingsViewModel viewModel = new(new FakeThemeService(), new FakeAppSettingsStore(), new FakeAboutDialogService());
+        SettingsViewModel viewModel = new(new FakeThemeService(), new CurrentSettings(new FakeAppSettingsStore()), new FakeAboutDialogService());
 
         Assert.Equal($"{ProductInformation.DisplayName}, version {ProductInformation.Version}.", viewModel.AboutNote);
     }

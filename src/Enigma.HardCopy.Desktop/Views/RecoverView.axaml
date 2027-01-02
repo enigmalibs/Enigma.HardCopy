@@ -19,7 +19,7 @@
        three-hundred-entry log cannot be replaced by a one-line banner. -->
 
   <UserControl.Styles>
-    <!-- The code box's height, reached through the editor's text presenter.
+    <!-- The code box's least height, reached through the editor's text presenter.
 
          The library's BaseEditor template sizes its input area from the text and honours neither MinLines nor
          the control's own MinHeight — both were tried, and both only pad the control around an unchanged
@@ -30,6 +30,22 @@
          the box goes back to its natural size — smaller, never broken. -->
     <Style Selector="editors|MultiLineTextEditor.mono /template/ TextPresenter#PART_TextPresenter">
       <Setter Property="MinHeight" Value="110" />
+    </Style>
+
+    <!-- And its greatest. The template gives the frame whatever height the text asks for, so a limit on the control cuts
+         a long paste, its button with it, and nothing scrolls. The limit is the frame's instead. With the focus the
+         frame is 2 higher, for its border grows into its margin: the box as a whole stays as it is. -->
+    <Style Selector="editors|MultiLineTextEditor.mono /template/ Border#PART_Border">
+      <Setter Property="MaxHeight" Value="198" />
+    </Style>
+    <Style Selector="editors|MultiLineTextEditor.mono:focus-within /template/ Border#PART_Border">
+      <Setter Property="MaxHeight" Value="200" />
+    </Style>
+
+    <!-- A code is one line of up to several thousand characters. The template lets its text scroll sideways, with no bar to
+         show it, and text that can do that never wraps. -->
+    <Style Selector="editors|MultiLineTextEditor.mono /template/ ScrollViewer">
+      <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
   </UserControl.Styles>
 
@@ -69,9 +85,7 @@
               <editors:MultiLineTextEditor Classes="mono"
                                            Title="{x:Static res:Strings.RecoverManualCodesTitle}"
                                            Text="{Binding ManualEntry}"
-                                           PlaceholderText="{x:Static res:Strings.RecoverManualPlaceholder}"
-                                           MinHeight="110"
-                                           MaxHeight="220">
+                                           PlaceholderText="{x:Static res:Strings.RecoverManualPlaceholder}">
                 <editors:MultiLineTextEditor.ActionContent>
                   <!-- The font of every other button: this one sits inside the code box and would inherit its own. -->
                   <Button Command="{Binding AddCodesCommand}"
