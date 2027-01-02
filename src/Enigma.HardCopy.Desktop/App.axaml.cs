@@ -90,7 +90,7 @@ public partial class App : Application
     /// </remarks>
     private static void ApplyStoredTheme(IServiceProvider services)
     {
-        AppSettings settings = services.GetRequiredService<IAppSettingsStore>().Load();
+        AppSettings settings = services.GetRequiredService<CurrentSettings>().Value;
 
         services.GetRequiredService<AppTheming>().Apply(settings.Theme);
         DesktopHost.LogStarted(services.GetRequiredService<ILogger<App>>(), settings.Theme);

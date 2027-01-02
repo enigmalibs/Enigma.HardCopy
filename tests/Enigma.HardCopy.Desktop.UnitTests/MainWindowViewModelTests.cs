@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
@@ -137,7 +138,7 @@ public sealed class MainWindowViewModelTests
             SettingsIcon);
 
     private static SettingsViewModel Settings()
-        => new(new FakeThemeService(), new FakeAppSettingsStore(), new FakeAboutDialogService());
+        => new(new FakeThemeService(), new CurrentSettings(new FakeAppSettingsStore()), new FakeAboutDialogService());
 
     private sealed class StubPage : UserControl;
 

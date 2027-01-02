@@ -211,6 +211,68 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             window.Close();
         });
 
+    [Fact]
+    public async Task TheWindow_StartsAsItsSettingsSay()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services(new ShellSettings
+            {
+                ShowIcon = false,
+                ShowTitle = false,
+                ShowThemeButton = false,
+                ShowAboutButton = false,
+                ShowSettingsButton = false,
+                NavigationSide = NavigationSide.Right,
+                NavigationDisplay = NavigationDisplay.LargeIconAndTitle,
+                CornerRadius = 0,
+            });
+            MainWindow window = await ShowAsync(provider);
+
+            NavigationView rail = Assert.IsType<NavigationView>(window.NavigationBar);
+            Assert.Equal(NavigationDisplayMode.LargeIconWithTitleBelow, rail.DisplayMode);
+            Assert.Equal(window.Bounds.Width, PlaceOf(rail, window).Right);
+            Assert.Equal(default, window.CornerRadius);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Image>(), image => image.IsEffectivelyVisible);
+            Assert.DoesNotContain(Strings.AppTitle, window.VisibleTexts());
+            Assert.DoesNotContain(
+                window.GetVisualDescendants().OfType<ShellTitleBarButton>(),
+                button => button.IsEffectivelyVisible);
+            window.Close();
+        });
+
+    [Fact]
+    public async Task TheWindow_FollowsItsSettings_WhileItRuns()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+            ShellSettingsViewModel shell = provider.GetRequiredService<SettingsViewModel>().Shell;
+            NavigationView rail = Assert.IsType<NavigationView>(window.NavigationBar);
+            TextBlock title = window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.AppTitle);
+            double besideTheIcon = PlaceOf(title, window).Left;
+
+            shell.ShowIcon = false;
+            shell.NavigationSide = NavigationSide.Bottom;
+            shell.NavigationDisplay = NavigationDisplay.SmallIconAndTitle;
+            shell.CornerRadius = 12;
+            await window.SettleAsync();
+
+            // The icon leaves no gap behind: the title takes its place.
+            Assert.Equal(12, PlaceOf(title, window).Left);
+            Assert.Equal(window.Bounds.Height, PlaceOf(rail, window).Bottom);
+            Assert.Equal(window.Bounds.Width, PlaceOf(rail, window).Width);
+            Assert.Contains(Strings.NavRecover, window.VisibleTexts());
+            Assert.Equal(new CornerRadius(12), window.CornerRadius);
+
+            shell.ShowIcon = true;
+            shell.NavigationSide = NavigationSide.Left;
+            await window.SettleAsync();
+
+            Assert.Equal(besideTheIcon, PlaceOf(title, window).Left);
+            Assert.Equal(new Point(0, window.TitleBarHeight), PlaceOf(rail, window).Position);
+            window.Close();
+        });
+
     // A question asked during a run must not be under the run's scrim: it is the one that answers to a click.
     [Fact]
     public async Task ADialog_IsOverTheOverlay_AndABannerOverBoth()
@@ -293,7 +355,7 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             window.Close();
         });
 
-    private static ServiceProvider Services()
+    private static ServiceProvider Services(ShellSettings? shell = null)
     {
         ServiceCollection services = [];
         services.AddLogging();
@@ -301,7 +363,7 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
         services.AddEnigmaHardCopyDesktop();
 
         // Not the user's own preference file.
-        services.AddSingleton<IAppSettingsStore>(new FakeAppSettingsStore());
+        services.AddSingleton<IAppSettingsStore>(new FakeAppSettingsStore(new AppSettings { Shell = shell ?? new ShellSettings() }));
 
         return services.BuildServiceProvider();
     }

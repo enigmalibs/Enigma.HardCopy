@@ -48,7 +48,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>Initializes a new instance of the <see cref="MainWindowViewModel"/> class.</summary>
     /// <param name="services">Resolves each page and its ViewModel when the rail navigates.</param>
     /// <param name="navigation">Owns the rail's items, its selection and the page showing.</param>
-    /// <param name="settings">The settings page's ViewModel, which two buttons of the title bar share.</param>
+    /// <param name="settings">The settings page's ViewModel, which the window and two buttons of its title bar share.</param>
     /// <param name="backupIcon">The backup page's rail icon.</param>
     /// <param name="recoverIcon">The recovery page's rail icon.</param>
     /// <param name="settingsIcon">The settings page's rail icon.</param>
@@ -108,7 +108,10 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>Gets the navigation state the shell binds to: the rail's items, its selection and the page showing.</summary>
     public INavigationService Navigation { get; }
 
-    /// <summary>Gets the ViewModel the title bar's theme button and About button are bound to.</summary>
+    /// <summary>
+    /// Gets the ViewModel the title bar's theme button and About button are bound to, and the window itself for what it
+    /// shows around the page.
+    /// </summary>
     public SettingsViewModel Settings { get; }
 
     /// <summary>Gets the command that shows the settings page, as its entry on the rail does.</summary>

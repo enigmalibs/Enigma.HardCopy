@@ -115,7 +115,7 @@
 | - PHASE01        | Enigma.Avalonia.Desktop 1.6.0                | DONE        | (in FEATURE-E7C3.md)          |
 | - PHASE02        | Shell window and navigation bar              | DONE        | (in FEATURE-E7C3.md)          |
 | - PHASE03        | Title bar buttons                            | DONE        | (in FEATURE-E7C3.md)          |
-| - PHASE04        | Shell settings, stored and applied           | TODO        | (in FEATURE-E7C3.md)          |
+| - PHASE04        | Shell settings, stored and applied           | DONE        | (in FEATURE-E7C3.md)          |
 | - PHASE05        | Shell section on the settings page           | TODO        | (in FEATURE-E7C3.md)          |
 | FEATURE-ADDB     | Text fields as Enigma editors                | TODO        | docs/plan/FEATURE-ADDB.md     |
 | FEATURE-5A52     | Release 1.8.0                                | TODO        | docs/plan/FEATURE-5A52.md     |

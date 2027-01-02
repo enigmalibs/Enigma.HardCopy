@@ -88,12 +88,13 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IErrorDialog>(provider => provider.GetRequiredService<ErrorDialog>());
             services.AddSingleton<IUnhandledErrorReporter, UnhandledErrorReporter>();
 
-            // The preference file and the variant it selects. The store is built by hand because its path is
+            // The preference file, the settings in use that are read from it, and the variant they select. The store is built by hand because its path is
             // a plain string the container has no way to supply — and passing it in is what lets a test point
             // the same class at a temporary file.
             services.AddSingleton<IAppSettingsStore>(provider => new AppSettingsStore(
                 provider.GetRequiredService<ILogger<AppSettingsStore>>(),
                 AppSettingsStore.DefaultFilePath));
+            services.AddSingleton<CurrentSettings>();
             services.AddSingleton<IThemeService, ThemeService>();
 
             // Pages: the view fresh each time, the ViewModel kept.

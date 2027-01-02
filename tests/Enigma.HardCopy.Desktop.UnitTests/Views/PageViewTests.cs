@@ -11,6 +11,7 @@ using Avalonia.Layout;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Services;
+using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
@@ -154,7 +155,7 @@ public sealed class PageViewTests(HeadlessAvaloniaFixture<TestApp> ui)
     public async Task TheSettingsPage_OffersTheThemes()
         => await ui.RunAsync(async () =>
         {
-            SettingsViewModel viewModel = new(new FakeThemeService(), new FakeAppSettingsStore(), new FakeAboutDialogService());
+            SettingsViewModel viewModel = new(new FakeThemeService(), new CurrentSettings(new FakeAppSettingsStore()), new FakeAboutDialogService());
 
             Window window = await new SettingsView { DataContext = viewModel }.ShowAsync();
 

@@ -1,6 +1,6 @@
 using System;
 using Avalonia;
-using Avalonia.Controls;
+using Avalonia.Data;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.HardCopy.Desktop.ViewModels;
@@ -38,9 +38,15 @@ public partial class MainWindow : ShellWindow
             this.AddNavigationBar(options =>
             {
                 options.Service = viewModel.Navigation;
-                options.Placement = Dock.Left;
-                options.DisplayMode = NavigationDisplayMode.SmallIconWithTooltip;
+                options.View.Bind(
+                    NavigationView.DisplayModeProperty,
+                    CompiledBinding.Create((MainWindowViewModel shell) => shell.Settings.Shell.NavigationBarDisplayMode));
             });
+
+            // After the bar is added, which sets the side once.
+            Bind(
+                NavigationBarPlacementProperty,
+                CompiledBinding.Create((MainWindowViewModel shell) => shell.Settings.Shell.NavigationBarPlacement));
         }
     }
 }

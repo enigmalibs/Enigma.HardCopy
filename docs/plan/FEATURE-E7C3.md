@@ -69,7 +69,7 @@ The desktop app runs in the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0. Its 
 
 ## PHASE04 — Shell settings, stored and applied
 
-**Status:** TODO
+**Status:** DONE
 
 1. `AppSettings`: icon, title, the three buttons, side and display of the navigation bar, corner radius, with defaults and validation.
 2. One holder of the settings in use, which changes one of them without losing the others.

@@ -9,7 +9,9 @@
                    x:DataType="vm:MainWindowViewModel"
                    Icon="/Assets/app.ico"
                    Title="{Binding Title}"
-                   CornerRadius="6"
+                   Classes.iconless="{Binding !Settings.Shell.ShowIcon}"
+                   IsTitleVisible="{Binding Settings.Shell.ShowTitle}"
+                   CornerRadius="{Binding Settings.Shell.WindowCornerRadius}"
                    Width="1040" Height="800"
                    MinWidth="760" MinHeight="600"
                    WindowStartupLocation="CenterScreen">
@@ -25,6 +27,11 @@
     <!-- The rail shows an entry's name as a tooltip, which a screen reader does not read. -->
     <Style Selector="nav|NavigationItem">
       <Setter Property="AutomationProperties.Name" Value="{Binding $self.Header}" />
+    </Style>
+
+    <!-- The icon's place goes with the icon: it has a margin of its own. -->
+    <Style Selector="shell|ShellWindow.iconless /template/ ContentPresenter#PART_TitleBarIcon">
+      <Setter Property="IsVisible" Value="False" />
     </Style>
 
     <!-- Overlay, then dialog, then banner, deliberately NOT the order of the shell's own template: the overlay's scrim
@@ -52,6 +59,7 @@
     <StackPanel Orientation="Horizontal">
       <!-- The icon of the theme a click brings, as the tooltip says. -->
       <shell:ShellTitleBarButton Command="{Binding Settings.SwitchThemeCommand}"
+                                 IsVisible="{Binding Settings.Shell.ShowThemeButton}"
                                  ToolTip.Tip="{Binding Settings.SwitchThemeText}"
                                  AutomationProperties.Name="{Binding Settings.SwitchThemeText}">
         <Panel>
@@ -61,12 +69,14 @@
       </shell:ShellTitleBarButton>
 
       <shell:ShellTitleBarButton Command="{Binding Settings.OpenAboutCommand}"
+                                 IsVisible="{Binding Settings.Shell.ShowAboutButton}"
                                  ToolTip.Tip="{x:Static res:Strings.SettingsAboutButton}"
                                  AutomationProperties.Name="{x:Static res:Strings.SettingsAboutButton}">
         <ei:Icon Kind="Info" Size="16" />
       </shell:ShellTitleBarButton>
 
       <shell:ShellTitleBarButton Command="{Binding ShowSettingsCommand}"
+                                 IsVisible="{Binding Settings.Shell.ShowSettingsButton}"
                                  ToolTip.Tip="{x:Static res:Strings.NavSettings}"
                                  AutomationProperties.Name="{x:Static res:Strings.NavSettings}">
         <ei:Icon Kind="Gear" Size="16" />

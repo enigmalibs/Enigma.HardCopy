@@ -121,6 +121,7 @@ public sealed class ServiceCollectionExtensionsTests
     [InlineData(typeof(AppErrorSeam), ServiceLifetime.Singleton)]
     [InlineData(typeof(AppErrorReporter), ServiceLifetime.Singleton)]
     [InlineData(typeof(IAppSettingsStore), ServiceLifetime.Singleton)]
+    [InlineData(typeof(CurrentSettings), ServiceLifetime.Singleton)]
     [InlineData(typeof(AppTheming), ServiceLifetime.Singleton)]
     [InlineData(typeof(MainWindow), ServiceLifetime.Singleton)]
     [InlineData(typeof(MainWindowViewModel), ServiceLifetime.Singleton)]
