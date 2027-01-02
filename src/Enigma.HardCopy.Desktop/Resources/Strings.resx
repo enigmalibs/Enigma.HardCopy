@@ -419,6 +419,66 @@
   <data name="SettingsThemeDark" xml:space="preserve">
     <value>Dark</value>
   </data>
+  <data name="SettingsShellLabel" xml:space="preserve">
+    <value>Shell</value>
+  </data>
+  <data name="SettingsShellNote" xml:space="preserve">
+    <value>What the window has around the page, and where. Kept between runs.</value>
+  </data>
+  <data name="SettingsNavigationSide" xml:space="preserve">
+    <value>Navigation bar</value>
+  </data>
+  <data name="SettingsSideLeft" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="SettingsSideRight" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="SettingsSideTop" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="SettingsSideBottom" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="SettingsNavigationDisplay" xml:space="preserve">
+    <value>Navigation bar entries</value>
+  </data>
+  <data name="SettingsNavigationDisplayNote" xml:space="preserve">
+    <value>Without titles, hover over an icon to see its name.</value>
+  </data>
+  <data name="SettingsDisplaySmallIcon" xml:space="preserve">
+    <value>Small icons</value>
+  </data>
+  <data name="SettingsDisplaySmallIconAndTitle" xml:space="preserve">
+    <value>Small icons and titles</value>
+  </data>
+  <data name="SettingsDisplayLargeIcon" xml:space="preserve">
+    <value>Large icons</value>
+  </data>
+  <data name="SettingsDisplayLargeIconAndTitle" xml:space="preserve">
+    <value>Large icons and titles</value>
+  </data>
+  <data name="SettingsShowIcon" xml:space="preserve">
+    <value>Icon in the title bar</value>
+  </data>
+  <data name="SettingsShowTitle" xml:space="preserve">
+    <value>Title in the title bar</value>
+  </data>
+  <data name="SettingsShowThemeButton" xml:space="preserve">
+    <value>Theme button in the title bar</value>
+  </data>
+  <data name="SettingsShowAboutButton" xml:space="preserve">
+    <value>About button in the title bar</value>
+  </data>
+  <data name="SettingsShowSettingsButton" xml:space="preserve">
+    <value>Settings button in the title bar</value>
+  </data>
+  <data name="SettingsCornerRadius" xml:space="preserve">
+    <value>Rounded corners</value>
+  </data>
+  <data name="SettingsCornerRadiusNote" xml:space="preserve">
+    <value>From 0, which is square, to 16. A maximized window is always square.</value>
+  </data>
   <data name="SettingsAboutLabel" xml:space="preserve">
     <value>About</value>
   </data>

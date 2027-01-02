@@ -273,6 +273,68 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             window.Close();
         });
 
+    [Fact]
+    public async Task TheShellSection_ChangesTheWindow_AndStoresEachChange()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+            FakeAppSettingsStore store = Assert.IsType<FakeAppSettingsStore>(provider.GetRequiredService<IAppSettingsStore>());
+            Click(window, Strings.NavSettings);
+            await window.SettleAsync();
+            NavigationView rail = Assert.IsType<NavigationView>(window.NavigationBar);
+
+            Control<ComboBox>(Strings.SettingsNavigationSide).SelectedIndex = (int)NavigationSide.Right;
+            Control<ComboBox>(Strings.SettingsNavigationDisplay).SelectedIndex = (int)NavigationDisplay.LargeIcon;
+            Control<NumericUpDown>(Strings.SettingsCornerRadius).Value = 10;
+            string[] switches =
+            [
+                Strings.SettingsShowIcon,
+                Strings.SettingsShowTitle,
+                Strings.SettingsShowThemeButton,
+                Strings.SettingsShowAboutButton,
+                Strings.SettingsShowSettingsButton,
+            ];
+            foreach (string name in switches)
+            {
+                ToggleSwitch toggle = Control<ToggleSwitch>(name);
+                Assert.True(toggle.IsChecked);
+                toggle.IsChecked = false;
+            }
+
+            await window.SettleAsync();
+
+            Assert.Equal(window.Bounds.Width, PlaceOf(rail, window).Right);
+            Assert.Equal(NavigationDisplayMode.LargeIconWithTooltip, rail.DisplayMode);
+            Assert.Equal(new CornerRadius(10), window.CornerRadius);
+            Assert.DoesNotContain(Strings.AppTitle, window.VisibleTexts());
+            Assert.DoesNotContain(
+                window.GetVisualDescendants().OfType<ShellTitleBarButton>(),
+                button => button.IsEffectivelyVisible);
+
+            // The page is still there, and each change was written once, with those before it.
+            Assert.IsType<SettingsView>(window.Content);
+            Assert.Equal(3 + switches.Length, store.Saved.Count);
+            Assert.Equal(
+                new ShellSettings
+                {
+                    ShowIcon = false,
+                    ShowTitle = false,
+                    ShowThemeButton = false,
+                    ShowAboutButton = false,
+                    ShowSettingsButton = false,
+                    NavigationSide = NavigationSide.Right,
+                    NavigationDisplay = NavigationDisplay.LargeIcon,
+                    CornerRadius = 10,
+                },
+                store.Saved[^1].Shell);
+            window.Close();
+
+            TControl Control<TControl>(string name)
+                where TControl : Control
+                => window.GetVisualDescendants().OfType<TControl>().Single(control => AutomationProperties.GetName(control) == name);
+        });
+
     // A question asked during a run must not be under the run's scrim: it is the one that answers to a click.
     [Fact]
     public async Task ADialog_IsOverTheOverlay_AndABannerOverBoth()

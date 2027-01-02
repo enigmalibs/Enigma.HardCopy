@@ -350,6 +350,66 @@ public static class Strings
     /// <summary>The appearance choice that is always dark.</summary>
     public static string SettingsThemeDark => Get(nameof(SettingsThemeDark));
 
+    /// <summary>The label of the shell section.</summary>
+    public static string SettingsShellLabel => Get(nameof(SettingsShellLabel));
+
+    /// <summary>The sentence describing what the shell section is about.</summary>
+    public static string SettingsShellNote => Get(nameof(SettingsShellNote));
+
+    /// <summary>The label of the row for the side the navigation bar is on.</summary>
+    public static string SettingsNavigationSide => Get(nameof(SettingsNavigationSide));
+
+    /// <summary>The navigation bar on the left.</summary>
+    public static string SettingsSideLeft => Get(nameof(SettingsSideLeft));
+
+    /// <summary>The navigation bar on the right.</summary>
+    public static string SettingsSideRight => Get(nameof(SettingsSideRight));
+
+    /// <summary>The navigation bar above the page.</summary>
+    public static string SettingsSideTop => Get(nameof(SettingsSideTop));
+
+    /// <summary>The navigation bar under the page.</summary>
+    public static string SettingsSideBottom => Get(nameof(SettingsSideBottom));
+
+    /// <summary>The label of the row for the look of the navigation bar.</summary>
+    public static string SettingsNavigationDisplay => Get(nameof(SettingsNavigationDisplay));
+
+    /// <summary>What becomes of the titles that are not shown.</summary>
+    public static string SettingsNavigationDisplayNote => Get(nameof(SettingsNavigationDisplayNote));
+
+    /// <summary>Entries that are small icons alone.</summary>
+    public static string SettingsDisplaySmallIcon => Get(nameof(SettingsDisplaySmallIcon));
+
+    /// <summary>Entries that are small icons with titles.</summary>
+    public static string SettingsDisplaySmallIconAndTitle => Get(nameof(SettingsDisplaySmallIconAndTitle));
+
+    /// <summary>Entries that are large icons alone.</summary>
+    public static string SettingsDisplayLargeIcon => Get(nameof(SettingsDisplayLargeIcon));
+
+    /// <summary>Entries that are large icons with titles.</summary>
+    public static string SettingsDisplayLargeIconAndTitle => Get(nameof(SettingsDisplayLargeIconAndTitle));
+
+    /// <summary>The label of the switch for the icon.</summary>
+    public static string SettingsShowIcon => Get(nameof(SettingsShowIcon));
+
+    /// <summary>The label of the switch for the title.</summary>
+    public static string SettingsShowTitle => Get(nameof(SettingsShowTitle));
+
+    /// <summary>The label of the switch for the theme button.</summary>
+    public static string SettingsShowThemeButton => Get(nameof(SettingsShowThemeButton));
+
+    /// <summary>The label of the switch for the About button.</summary>
+    public static string SettingsShowAboutButton => Get(nameof(SettingsShowAboutButton));
+
+    /// <summary>The label of the switch for the settings button.</summary>
+    public static string SettingsShowSettingsButton => Get(nameof(SettingsShowSettingsButton));
+
+    /// <summary>The label of the row for the corners.</summary>
+    public static string SettingsCornerRadius => Get(nameof(SettingsCornerRadius));
+
+    /// <summary>What the numbers of the corners mean.</summary>
+    public static string SettingsCornerRadiusNote => Get(nameof(SettingsCornerRadiusNote));
+
     /// <summary>The label of the about row.</summary>
     public static string SettingsAboutLabel => Get(nameof(SettingsAboutLabel));
 

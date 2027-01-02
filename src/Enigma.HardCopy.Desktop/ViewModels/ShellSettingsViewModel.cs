@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
+using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Settings;
 
 namespace Enigma.HardCopy.Desktop.ViewModels;
@@ -66,6 +69,51 @@ public sealed class ShellSettingsViewModel : ObservableObject
         set => Change(Shell with { ShowSettingsButton = value });
     }
 
+    /// <summary>Gets the sides on offer, starting with the default.</summary>
+    public IReadOnlyList<SettingOption<NavigationSide>> NavigationSides { get; } =
+    [
+        new(NavigationSide.Left, Strings.SettingsSideLeft),
+        new(NavigationSide.Right, Strings.SettingsSideRight),
+        new(NavigationSide.Top, Strings.SettingsSideTop),
+        new(NavigationSide.Bottom, Strings.SettingsSideBottom),
+    ];
+
+    /// <summary>Gets the looks of the navigation bar on offer, starting with the default.</summary>
+    public IReadOnlyList<SettingOption<NavigationDisplay>> NavigationDisplays { get; } =
+    [
+        new(NavigationDisplay.SmallIcon, Strings.SettingsDisplaySmallIcon),
+        new(NavigationDisplay.SmallIconAndTitle, Strings.SettingsDisplaySmallIconAndTitle),
+        new(NavigationDisplay.LargeIcon, Strings.SettingsDisplayLargeIcon),
+        new(NavigationDisplay.LargeIconAndTitle, Strings.SettingsDisplayLargeIconAndTitle),
+    ];
+
+    /// <summary>Gets or sets the option that stands for <see cref="NavigationSide"/>.</summary>
+    public SettingOption<NavigationSide> SelectedNavigationSide
+    {
+        get => NavigationSides.First(option => option.Value == NavigationSide);
+        set
+        {
+            // A selector can hand back null while its items are being replaced. That is not a choice.
+            if (value is not null)
+            {
+                NavigationSide = value.Value;
+            }
+        }
+    }
+
+    /// <summary>Gets or sets the option that stands for <see cref="NavigationDisplay"/>.</summary>
+    public SettingOption<NavigationDisplay> SelectedNavigationDisplay
+    {
+        get => NavigationDisplays.First(option => option.Value == NavigationDisplay);
+        set
+        {
+            if (value is not null)
+            {
+                NavigationDisplay = value.Value;
+            }
+        }
+    }
+
     /// <summary>Gets or sets the side of the page the navigation bar is on.</summary>
     public NavigationSide NavigationSide
     {
@@ -86,6 +134,31 @@ public sealed class ShellSettingsViewModel : ObservableObject
         get => Shell.CornerRadius;
         set => Change(Shell with { CornerRadius = value });
     }
+
+    /// <summary>
+    /// Gets or sets <see cref="CornerRadius"/> as a number field takes it. The field is empty while a number is being typed
+    /// over, which changes nothing.
+    /// </summary>
+    public decimal? CornerRadiusNumber
+    {
+        get => CornerRadius;
+        set
+        {
+            if (value is { } number)
+            {
+                CornerRadius = (int)number;
+            }
+        }
+    }
+
+    /// <summary>Gets the greatest number the field takes.</summary>
+    public decimal MaxCornerRadius => ShellSettings.MaxCornerRadius;
+
+    /// <summary>
+    /// Gets a value indicating whether <see cref="CornerRadius"/> changes anything here. On Linux the application draws the
+    /// frame of its window; elsewhere the system does, with corners of its own.
+    /// </summary>
+    public bool OffersCornerRadius { get; } = OperatingSystem.IsLinux();
 
     /// <summary>Gets <see cref="NavigationSide"/> as the window takes it.</summary>
     public Dock NavigationBarPlacement => NavigationSide switch

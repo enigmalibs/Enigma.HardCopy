@@ -1,6 +1,6 @@
 # FEATURE-E7C3 — Enigma shell window
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -83,7 +83,7 @@ The desktop app runs in the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0. Its 
 
 ## PHASE05 — Shell section on the settings page
 
-**Status:** TODO
+**Status:** DONE
 
 1. A *Shell* card with a row for each setting, applied at once and saved.
 2. The row of the corners on Linux only.

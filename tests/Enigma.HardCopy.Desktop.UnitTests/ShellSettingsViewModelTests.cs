@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
@@ -83,6 +84,36 @@ public sealed class ShellSettingsViewModelTests
 
         Assert.Equal([string.Empty], changed);
     }
+
+    /// <summary>A value without an option would leave its selector empty.</summary>
+    [Fact]
+    public void TheSelectors_OfferEveryValue_StartingWithTheDefault()
+    {
+        ShellSettingsViewModel shell = Create(new ShellSettings());
+
+        Assert.Equal(Enum.GetValues<NavigationSide>(), shell.NavigationSides.Select(option => option.Value));
+        Assert.Equal(Enum.GetValues<NavigationDisplay>(), shell.NavigationDisplays.Select(option => option.Value));
+        Assert.Same(shell.NavigationSides[0], shell.SelectedNavigationSide);
+        Assert.Same(shell.NavigationDisplays[0], shell.SelectedNavigationDisplay);
+        Assert.Equal(shell.NavigationSides[0].Label, shell.NavigationSides[0].ToString());
+    }
+
+    [Fact]
+    public void AnEmptyControl_IsNotAChoice()
+    {
+        ShellSettingsViewModel shell = Create(new ShellSettings());
+
+        shell.SelectedNavigationSide = null!;
+        shell.SelectedNavigationDisplay = null!;
+        shell.CornerRadiusNumber = null;
+
+        Assert.Equal(6, shell.CornerRadiusNumber);
+        Assert.Empty(_store.Saved);
+    }
+
+    [Fact]
+    public void TheCornerRadius_IsOfferedWhereItIsUsed()
+        => Assert.Equal(OperatingSystem.IsLinux(), Create(new ShellSettings()).OffersCornerRadius);
 
     private ShellSettingsViewModel Create(ShellSettings shell)
     {
