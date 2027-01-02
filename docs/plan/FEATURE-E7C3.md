@@ -1,6 +1,6 @@
 # FEATURE-E7C3 — Enigma shell window
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -26,7 +26,7 @@ The desktop app runs in the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0. Its 
 
 ## PHASE01 — Enigma.Avalonia.Desktop 1.6.0
 
-**Status:** TODO
+**Status:** DONE
 
 1. `Directory.Packages.props`: 1.4.0 → 1.6.0, and the comment above it.
 2. `MainWindow.axaml`: the rail's `SmallIconWithTooltip` in place of the window's own item theme and tooltip style.

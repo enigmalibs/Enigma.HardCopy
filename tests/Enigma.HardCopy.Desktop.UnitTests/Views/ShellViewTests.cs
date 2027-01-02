@@ -61,7 +61,7 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             string[] names = [Strings.NavBackup, Strings.NavRecover, Strings.NavSettings];
 
             Assert.Equal(44, rail.Bounds.Width);
-            Assert.Empty(rail.GetVisualDescendants().OfType<TextBlock>());
+            Assert.DoesNotContain(rail.GetVisualDescendants().OfType<TextBlock>(), label => label.IsEffectivelyVisible);
 
             ListBoxItem[] cells = [.. rail
                 .GetVisualDescendants()
