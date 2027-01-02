@@ -2,6 +2,7 @@ using System;
 using Avalonia.Controls;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Desktop.Resources;
@@ -11,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Enigma.HardCopy.Desktop.ViewModels;
 
 /// <summary>
-/// ViewModel of the application shell: the window title, and the navigation rail the pages hang off — the two
-/// the application is for in the list, and settings in the footer.
+/// ViewModel of the application shell: the window title, the buttons of the title bar, and the navigation rail the pages
+/// hang off — the two the application is for in the list, and settings in the footer.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -42,10 +43,12 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 public sealed class MainWindowViewModel : ObservableObject
 {
     private readonly IServiceProvider _services;
+    private readonly NavigationItem _settingsItem;
 
     /// <summary>Initializes a new instance of the <see cref="MainWindowViewModel"/> class.</summary>
     /// <param name="services">Resolves each page and its ViewModel when the rail navigates.</param>
     /// <param name="navigation">Owns the rail's items, its selection and the page showing.</param>
+    /// <param name="settings">The settings page's ViewModel, which the window and two buttons of its title bar share.</param>
     /// <param name="backupIcon">The backup page's rail icon.</param>
     /// <param name="recoverIcon">The recovery page's rail icon.</param>
     /// <param name="settingsIcon">The settings page's rail icon.</param>
@@ -53,18 +56,22 @@ public sealed class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(
         IServiceProvider services,
         INavigationService navigation,
+        SettingsViewModel settings,
         Geometry backupIcon,
         Geometry recoverIcon,
         Geometry settingsIcon)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(backupIcon);
         ArgumentNullException.ThrowIfNull(recoverIcon);
         ArgumentNullException.ThrowIfNull(settingsIcon);
 
         _services = services;
         Navigation = navigation;
+        Settings = settings;
+        ShowSettingsCommand = new RelayCommand(OnShowSettings);
         Navigation.PageFactory = CreatePage;
 
         Navigation.Items.Add(new NavigationItem
@@ -85,13 +92,14 @@ public sealed class MainWindowViewModel : ObservableObject
 
         // Settings goes in the footer rather than the list: it is not one of the two things this application
         // is for, and the rail's footer is where a page that serves the app rather than the work belongs.
-        Navigation.FooterItems.Add(new NavigationItem
+        _settingsItem = new NavigationItem
         {
             Header = Strings.NavSettings,
             IconData = settingsIcon,
             PageType = typeof(SettingsView),
             PageViewModelType = typeof(SettingsViewModel),
-        });
+        };
+        Navigation.FooterItems.Add(_settingsItem);
     }
 
     /// <summary>Gets the window title.</summary>
@@ -99,6 +107,17 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>Gets the navigation state the shell binds to: the rail's items, its selection and the page showing.</summary>
     public INavigationService Navigation { get; }
+
+    /// <summary>
+    /// Gets the ViewModel the title bar's theme button and About button are bound to, and the window itself for what it
+    /// shows around the page.
+    /// </summary>
+    public SettingsViewModel Settings { get; }
+
+    /// <summary>Gets the command that shows the settings page, as its entry on the rail does.</summary>
+    public RelayCommand ShowSettingsCommand { get; }
+
+    private void OnShowSettings() => Navigation.SelectedItem = _settingsItem;
 
     /// <summary>
     /// Builds the page a rail item stands for, with the ViewModel it is bound to already attached.

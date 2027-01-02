@@ -54,13 +54,13 @@
     <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <!-- The house control library and its icon packs. Enigma.Avalonia.Desktop 1.4.0 needs Avalonia and
+    <!-- The house control library and its icon packs. Enigma.Avalonia.Desktop 1.6.0 needs Avalonia and
          Avalonia.Themes.Fluent >= 12.1.4 and CommunityToolkit.Mvvm >= 8.4.2, so the group above never goes
          below that. Enigma.Icons.Avalonia needs Avalonia >= 12.1.0.
          Enigma.Icons and Enigma.Icons.Phosphor arrive transitively through Enigma.Icons.Avalonia;
          they are listed here to pin the versions rather than inherit them, exactly as
          Avalonia.Themes.Fluent and CommunityToolkit.Mvvm are. -->
-    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.4.0" />
+    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.6.0" />
     <PackageVersion Include="Enigma.Icons" Version="1.1.1" />
     <PackageVersion Include="Enigma.Icons.Phosphor" Version="1.1.1" />
     <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.1.1" />

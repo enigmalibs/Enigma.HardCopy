@@ -96,11 +96,13 @@ public sealed class AppSettingsStore : IAppSettingsStore
                 return new AppSettings();
             }
 
-            if (!Enum.IsDefined(settings.Theme))
+            if (!Enum.IsDefined(settings.Theme)
+                || !Enum.IsDefined(settings.Shell.NavigationSide)
+                || !Enum.IsDefined(settings.Shell.NavigationDisplay))
             {
-                // A theme written as a number the enum does not have: the string converter accepts numbers
-                // as well as names, so this is the one malformed value that does not throw on its own.
-                _logger.LogWarning("{Path} names a theme this version does not have; the defaults are used.", _filePath);
+                // A choice written as a number its enum does not have: the string converter accepts numbers as well
+                // as names, so this is the one malformed value that does not throw on its own.
+                _logger.LogWarning("{Path} names a choice this version does not have; the defaults are used.", _filePath);
 
                 return new AppSettings();
             }

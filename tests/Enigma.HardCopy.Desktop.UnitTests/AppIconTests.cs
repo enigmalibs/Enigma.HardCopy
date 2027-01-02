@@ -9,7 +9,7 @@ namespace Enigma.HardCopy.Desktop.UnitTests;
 
 /// <summary>
 /// Pins the application icon to the branding set: the ten-frame <c>app.ico</c> the executable and the window
-/// carry, the 256-pixel PNG the About dialog shows, the Linux installer's PNGs, and the copy of the icon written
+/// carry, the PNGs the title bar and the About dialog show, the Linux installer's PNGs, and the copy of the icon written
 /// beside the executable. Every PNG is one of the icon's own frames, so the copies cannot drift apart.
 /// </summary>
 /// <remarks>
@@ -65,6 +65,14 @@ public sealed class AppIconTests
         byte[] png = File.ReadAllBytes(RepositoryRoot.Combine("src/Enigma.HardCopy.Desktop/Assets/app-256.png"));
 
         Assert.Equal(IcoFrame(256), png);
+    }
+
+    [Fact]
+    public void TheTitleBarsPng_IsTheIcosOwn40Frame_ByteForByte()
+    {
+        byte[] png = File.ReadAllBytes(RepositoryRoot.Combine("src/Enigma.HardCopy.Desktop/Assets/app-40.png"));
+
+        Assert.Equal(IcoFrame(40), png);
     }
 
     /// <summary>

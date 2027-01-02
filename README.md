@@ -14,10 +14,10 @@ control library, with icons from `Enigma.Icons.Phosphor` — plus **HardCopy Rec
 recovers a backup by scanning its codes with the phone's camera and stores nothing on the phone (see
 [Recovering on Android](#recovering-on-android)).
 
-> **What's new in 1.7.0** — **every code is read back before it is printed**, scans are read **at any resolution**, a saved
-> file is **checked before it is called saved**, and the phone app has a **zoom and a light**. 1.6.0 made a mistyped code
-> number harmless. **The format is untouched — backups printed by 1.0 to 1.6 still recover**, for files of up to 256 MiB. See
-> [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 1.8.0** — the desktop app has a **new window**: a title bar with the theme, About and settings at hand, and
+> a **Shell** section in the settings to arrange it. Long codes typed by hand **wrap and scroll**. 1.7.0 made sure that a
+> backup reads before it is printed. **The format is untouched — backups printed by 1.0 to 1.7 still recover**, for files of
+> up to 256 MiB. See [RELEASENOTES.md](RELEASENOTES.md).
 
 ## Why paper
 
@@ -34,13 +34,13 @@ required on the machine that runs it**.
 
 | Platform | Archive | Run |
 |---|---|---|
-| Windows (x64) | `Enigma.HardCopy-1.7.0-win-x64.zip` | `Enigma.HardCopy.Desktop.exe` |
-| Linux (x64) | `Enigma.HardCopy-1.7.0-linux-x64.zip` | `./Enigma.HardCopy.Desktop` |
+| Windows (x64) | `Enigma.HardCopy-1.8.0-win-x64.zip` | `Enigma.HardCopy.Desktop.exe` |
+| Linux (x64) | `Enigma.HardCopy-1.8.0-linux-x64.zip` | `./Enigma.HardCopy.Desktop` |
 
 On Linux, if the archive was produced on Windows the executable bit does not survive the zip — run
 `chmod +x Enigma.HardCopy.Desktop` once after unpacking.
 
-On Windows there is also an installer, `Enigma.HardCopy.1.7.0.msi`: it installs **Enigma HardCopy** for all users,
+On Windows there is also an installer, `Enigma.HardCopy.1.8.0.msi`: it installs **Enigma HardCopy** for all users,
 with a shortcut on the desktop and one in the Start menu, and a later MSI upgrades it in place. Unlike the archive,
 the installed application needs the .NET 10 runtime. See *Building the Windows installer*.
 
@@ -60,15 +60,16 @@ It writes `~/.local/share/enigma-hardcopy` (the application), `~/.local/bin/enig
 `XDG_BIN_HOME`. Run it again to upgrade in place. `packaging/linux/uninstall.sh` removes exactly that, and never
 your settings in `~/.config/Enigma.HardCopy`.
 
-The Android app, **HardCopy Recover**, is a single APK: `Enigma.HardCopy.Recover-1.7.0.apk` (Android 7.0 or later,
+The Android app, **HardCopy Recover**, is a single APK: `Enigma.HardCopy.Recover-1.8.0.apk` (Android 7.0 or later,
 64-bit). Open it on the phone and allow installing apps from that source, or `adb install` it. It is signed with
 the project's release key: if a build made from source is already on the phone, uninstall that first, since
 Android refuses an update with a different signature. See [Recovering on Android](#recovering-on-android).
 
 ## Getting around
 
-The window has a narrow rail of icons down its left edge: **Backup** and **Recover**, with **Settings** at the
-foot of it. Hover over an icon to see its name. Switching pages never disturbs the one you left — a chosen file,
+The window has a narrow navigation bar of icons down its left edge: **Backup** and **Recover**, with **Settings**
+at the foot of it. Hover over an icon to see its name. The title bar has three buttons of its own: one switches
+between the light and the dark theme, one opens the About dialog, and one leads to the settings. Switching pages never disturbs the one you left — a chosen file,
 a half-fed recovery session and text you have typed are all still there when you come back.
 
 Long operations dim the window behind a card naming what is running and how far along it is. Every outcome —
@@ -80,7 +81,7 @@ application keeps running; its collapsed *Details* hold what to paste into a bug
 
 ## Backing up a file
 
-Open the **Backup** page from the rail.
+Open the **Backup** page from the navigation bar.
 
 1. **Choose the file.** Its size and SHA-256 appear immediately. Compare that hash against your own
    (`sha256sum <file>`, or `Get-FileHash <file>` on Windows) if you want to be sure the right bytes
@@ -103,7 +104,7 @@ carries the recovery instructions described below.
 
 ## Recovering a file
 
-Open the **Recover** page from the rail. Both routes below feed **one** recovery session, so they can be
+Open the **Recover** page from the navigation bar. Both routes below feed **one** recovery session, so they can be
 mixed freely: scan what scans, type in what does not. Codes may arrive in any order, and duplicates are
 harmless.
 
@@ -186,21 +187,34 @@ the check from finishing, and **Still missing** names it; reprint that page, or 
 
 ## Settings
 
-The **Settings** page, at the foot of the rail, holds one choice: **Appearance** — *Follow the system*,
-*Light* or *Dark*. It takes effect the moment you pick it and is remembered between runs. New installations
-follow the system.
+The **Settings** page, at the foot of the navigation bar or behind the gear in the title bar, holds how the app
+looks. Each choice takes effect the moment you make it and is remembered between runs.
 
-Below it, the **About** row names the running version; its *About Enigma HardCopy* button opens the About
+**Appearance** is *Follow the system*, *Light* or *Dark*. New installations follow the system. The theme button in
+the title bar chooses *Light* or *Dark*; to follow the system again, choose it here.
+
+**Shell** is what the window has around the page:
+
+| Setting | Choices | At first |
+|---|---|---|
+| Navigation bar | Left, right, top or bottom | Left |
+| Navigation bar entries | Small or large icons, with or without titles | Small icons |
+| Icon, title, and each of the three buttons of the title bar | Shown or not | Shown |
+| Rounded corners | 0 (square) to 16 | 6 |
+
+The corners are there on Linux only. Windows and macOS draw the frame of the window themselves.
+
+At the end, the **About** row names the running version; its *About Enigma HardCopy* button opens the About
 dialog — the version, the build's short commit (selectable, for a bug report) and the copyright.
 
-The choice is kept in a small JSON file, written only once you make one:
+The choices are kept in a small JSON file, written only once you make one:
 
 | Platform | Path |
 |---|---|
 | Windows | `%APPDATA%\Enigma.HardCopy\settings.json` |
 | Linux | `~/.config/Enigma.HardCopy/settings.json` |
 
-Delete it and the app goes back to following the system. Nothing in it can stop the app starting: a file
+Delete it and the app goes back to how it first was. Nothing in it can stop the app starting: a file
 that is missing, damaged or written by a later version is reported in the log and replaced by the defaults.
 
 The barcode density is deliberately *not* remembered — it is a per-backup decision, and a remembered *Large*

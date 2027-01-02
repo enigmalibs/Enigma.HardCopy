@@ -12,8 +12,8 @@ using Enigma.HardCopy.Desktop.Settings;
 namespace Enigma.HardCopy.Desktop.ViewModels;
 
 /// <summary>
-/// The settings page: the appearance of the application — the one preference it keeps — and the way to its About
-/// dialog.
+/// The settings page: the appearance of the application, what the window has around the page, and the way to the About
+/// dialog. The buttons of the title bar for the theme and for that dialog are this ViewModel's too.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,43 +23,53 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 /// </para>
 /// <para>
 /// Choosing a variant does two things, in this order and exactly once each: it repaints the application
-/// through <see cref="IThemeService"/>, and it writes the choice through <see cref="IAppSettingsStore"/>. The
+/// through <see cref="IThemeService"/>, and it writes the choice through <see cref="CurrentSettings"/>. The
 /// stored choice is read once here, into the backing field rather than through the property, because
 /// <c>App</c> has already applied it before the window was shown — going through the setter would repaint
-/// what is already painted and rewrite the file on every first visit to this page.
+/// what is already painted and rewrite the file at every start.
+/// </para>
+/// <para>
+/// The title bar's button makes the same choice by the same property, so the selector on the page and the button are
+/// never of two minds.
 /// </para>
 /// </remarks>
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly IThemeService _theme;
-    private readonly IAppSettingsStore _store;
+    private readonly CurrentSettings _settings;
     private readonly IAboutDialogService _about;
 
     /// <summary>Initializes a new instance of the <see cref="SettingsViewModel"/> class.</summary>
     /// <param name="theme">Repaints the application when the choice changes.</param>
-    /// <param name="store">Holds the choice between runs.</param>
+    /// <param name="settings">The settings in use, which keeps the choice between runs.</param>
     /// <param name="about">Shows the About dialog from the about row.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    public SettingsViewModel(IThemeService theme, IAppSettingsStore store, IAboutDialogService about)
+    public SettingsViewModel(IThemeService theme, CurrentSettings settings, IAboutDialogService about)
     {
         ArgumentNullException.ThrowIfNull(theme);
-        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(about);
 
         _theme = theme;
-        _store = store;
+        _settings = settings;
         _about = about;
 
+        Shell = new ShellSettingsViewModel(settings);
         OpenAboutCommand = new AsyncRelayCommand(_about.ShowAsync);
+        SwitchThemeCommand = new RelayCommand(OnSwitchTheme);
 
         // A page that throws while being built is a blank window, so a stored value outside the enum falls
         // back here as well — the store already guards its own file, this guards the contract.
-        AppTheme stored = store.Load().Theme;
+        AppTheme stored = settings.Value.Theme;
         SelectedTheme = Enum.IsDefined(stored) ? ThemeOption.For(stored) : ThemeOption.Default;
 
         // Last: what was stored is already applied, and only a choice made from here on is worth a repaint and a write.
         PropertyChanged += OnThemeChosen;
+        _theme.Changed += OnThemeOnScreenChanged;
     }
+
+    /// <summary>Gets what the window has around the page.</summary>
+    public ShellSettingsViewModel Shell { get; }
 
     /// <summary>Gets the about row's description: the product's name and the version of the running build.</summary>
     public string AboutNote { get; } = string.Format(
@@ -70,6 +80,18 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>Gets the command that opens the About dialog.</summary>
     public AsyncRelayCommand OpenAboutCommand { get; }
+
+    /// <summary>
+    /// Gets the command that chooses the light variant while the dark one is on screen, and the other way round. Following
+    /// the system ends with it, and is chosen again on the page.
+    /// </summary>
+    public RelayCommand SwitchThemeCommand { get; }
+
+    /// <summary>Gets a value indicating whether the dark variant is on screen, chosen or the system's.</summary>
+    public bool IsDarkTheme => _theme.IsDark;
+
+    /// <summary>Gets what <see cref="SwitchThemeCommand"/> does now, in words.</summary>
+    public string SwitchThemeText => IsDarkTheme ? Strings.TitleBarLightTheme : Strings.TitleBarDarkTheme;
 
     /// <summary>Gets the variants on offer.</summary>
     public IReadOnlyList<ThemeOption> Themes => ThemeOption.All;
@@ -88,6 +110,14 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    private void OnSwitchTheme() => SelectedTheme = ThemeOption.For(IsDarkTheme ? AppTheme.Light : AppTheme.Dark);
+
+    private void OnThemeOnScreenChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(SwitchThemeText));
+    }
+
     private void OnThemeChosen(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(SelectedTheme))
@@ -96,6 +126,6 @@ public sealed class SettingsViewModel : ObservableObject
         }
 
         _theme.Apply(SelectedTheme.Theme);
-        _store.Save(new AppSettings { Theme = SelectedTheme.Theme });
+        _settings.Change(settings => settings with { Theme = SelectedTheme.Theme });
     }
 }

@@ -9,8 +9,25 @@
 
   <!-- The one page of this application built the way the library's settings cards are meant to be used: a
        stack of labelled rows, each an icon, a header, a description and its control — no surrounding
-       Border.card, because here the card IS the row. There is one preference, and the intro says why; the
-       about row below it is not a preference, only the way to the About dialog. -->
+       Border.card, because here the card IS the row. Nothing about a backup is here, and the intro says why; the
+       about row at the end is not a preference, only the way to the About dialog. -->
+
+  <UserControl.Styles>
+    <!-- The name of a row inside the shell's card. -->
+    <Style Selector="TextBlock.setting">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The row says what the switch is for, and the switch whether it is on: no words of its own. The margin takes back
+         the gap it keeps for them, so that it ends where the other controls do. -->
+    <Style Selector="ToggleSwitch">
+      <Setter Property="OnContent" Value="{x:Null}" />
+      <Setter Property="OffContent" Value="{x:Null}" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Margin" Value="0,0,-12,0" />
+    </Style>
+  </UserControl.Styles>
 
   <ScrollViewer>
     <StackPanel Classes="page">
@@ -35,8 +52,88 @@
         </ComboBox>
       </controls:SettingsCard>
 
-      <!-- The About dialog every Enigma app shares (icon, name, version, build, copyright) opens from here: the
-           rail holds the pages, and this application has no menu to put it on. -->
+      <!-- What the window has around the page. Each row applies at once, for the same reason. -->
+      <controls:SettingsCardExpander Header="{x:Static res:Strings.SettingsShellLabel}"
+                                     Description="{x:Static res:Strings.SettingsShellNote}"
+                                     IconData="{ei:IconGeometry AppWindow}"
+                                     IsExpanded="True">
+        <StackPanel Spacing="{StaticResource CardSpacing}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="setting" Text="{x:Static res:Strings.SettingsNavigationSide}" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Shell.NavigationSides}"
+                      SelectedItem="{Binding Shell.SelectedNavigationSide}"
+                      MinWidth="220"
+                      AutomationProperties.Name="{x:Static res:Strings.SettingsNavigationSide}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="setting" Text="{x:Static res:Strings.SettingsNavigationDisplay}" />
+              <TextBlock Classes="hint" Text="{x:Static res:Strings.SettingsNavigationDisplayNote}" />
+            </StackPanel>
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Shell.NavigationDisplays}"
+                      SelectedItem="{Binding Shell.SelectedNavigationDisplay}"
+                      MinWidth="220"
+                      AutomationProperties.Name="{x:Static res:Strings.SettingsNavigationDisplay}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="setting" Text="{x:Static res:Strings.SettingsShowIcon}" />
+            <ToggleSwitch Grid.Column="1"
+                          IsChecked="{Binding Shell.ShowIcon}"
+                          AutomationProperties.Name="{x:Static res:Strings.SettingsShowIcon}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="setting" Text="{x:Static res:Strings.SettingsShowTitle}" />
+            <ToggleSwitch Grid.Column="1"
+                          IsChecked="{Binding Shell.ShowTitle}"
+                          AutomationProperties.Name="{x:Static res:Strings.SettingsShowTitle}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="setting" Text="{x:Static res:Strings.SettingsShowThemeButton}" />
+            <ToggleSwitch Grid.Column="1"
+                          IsChecked="{Binding Shell.ShowThemeButton}"
+                          AutomationProperties.Name="{x:Static res:Strings.SettingsShowThemeButton}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="setting" Text="{x:Static res:Strings.SettingsShowAboutButton}" />
+            <ToggleSwitch Grid.Column="1"
+                          IsChecked="{Binding Shell.ShowAboutButton}"
+                          AutomationProperties.Name="{x:Static res:Strings.SettingsShowAboutButton}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="setting" Text="{x:Static res:Strings.SettingsShowSettingsButton}" />
+            <ToggleSwitch Grid.Column="1"
+                          IsChecked="{Binding Shell.ShowSettingsButton}"
+                          AutomationProperties.Name="{x:Static res:Strings.SettingsShowSettingsButton}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding Shell.OffersCornerRadius}">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="setting" Text="{x:Static res:Strings.SettingsCornerRadius}" />
+              <TextBlock Classes="hint" Text="{x:Static res:Strings.SettingsCornerRadiusNote}" />
+            </StackPanel>
+            <NumericUpDown Grid.Column="1"
+                           Minimum="0"
+                           Maximum="{Binding Shell.MaxCornerRadius}"
+                           Value="{Binding Shell.CornerRadiusNumber}"
+                           ClipValueToMinMax="True"
+                           Increment="1"
+                           FormatString="0"
+                           MinWidth="120"
+                           AutomationProperties.Name="{x:Static res:Strings.SettingsCornerRadius}" />
+          </Grid>
+        </StackPanel>
+      </controls:SettingsCardExpander>
+
+      <!-- The About dialog every Enigma app shares (icon, name, version, build, copyright) opens from here, and from
+           the title bar. -->
       <controls:SettingsCard Header="{x:Static res:Strings.SettingsAboutLabel}"
                              Description="{Binding AboutNote}"
                              IconData="{ei:IconGeometry Info}">

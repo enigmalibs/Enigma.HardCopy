@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              x:Class="Enigma.HardCopy.Desktop.App"
              RequestedThemeVariant="Default">
@@ -79,6 +80,12 @@
     <Style Selector=":is(TextBox).mono">
       <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}" />
       <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!-- The library's editors have no context menu of their own. This is FluentTheme's, the one every text box has: cut,
+         copy and paste with the mouse. -->
+    <Style Selector=":is(editors|BaseEditor)">
+      <Setter Property="ContextFlyout" Value="{DynamicResource DefaultTextBoxContextFlyout}" />
     </Style>
 
     <!-- An icon and its label side by side: the content of most buttons and the head of most cards. The icon

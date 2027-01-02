@@ -60,7 +60,9 @@
                Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
 
     <!-- Collapsed: the details are for a bug report, not for reading. Selectable, so a part of them can
-         be copied too, and bounded, so a long stack scrolls inside the dialog. -->
+         be copied too, and bounded, so a long stack scrolls inside the dialog. A plain text box, not one of the
+         library's editors: it is not a field, and their template scrolls neither sideways nor within a limited
+         height. -->
     <Expander x:Name="DetailsExpander"
               Header="{x:Static res:Strings.UnhandledErrorDetails}"
               IsExpanded="False"

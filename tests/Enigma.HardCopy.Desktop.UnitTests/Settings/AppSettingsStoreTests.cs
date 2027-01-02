@@ -152,6 +152,79 @@ public sealed class AppSettingsStoreTests : IDisposable
         Assert.True(Warned);
     }
 
+    /// <summary>What 1.1 to 1.7 wrote: the theme is kept, and the window looks like a first run's.</summary>
+    [Fact]
+    public void Load_WithAFileOf17_KeepsTheTheme_AndHasTheShellsDefaults()
+    {
+        Given("{ \"formatVersion\": 1, \"theme\": \"Dark\" }");
+
+        Assert.Equal(new AppSettings { Theme = AppTheme.Dark, Shell = new ShellSettings() }, Create().Load());
+        Assert.False(Warned);
+    }
+
+    [Fact]
+    public void Save_ThenLoad_ReturnsEverySettingOfTheShell()
+    {
+        AppSettings settings = new()
+        {
+            Theme = AppTheme.Light,
+            Shell = new ShellSettings
+            {
+                ShowIcon = false,
+                ShowTitle = false,
+                ShowThemeButton = false,
+                ShowAboutButton = false,
+                ShowSettingsButton = false,
+                NavigationSide = NavigationSide.Bottom,
+                NavigationDisplay = NavigationDisplay.LargeIconAndTitle,
+                CornerRadius = 0,
+            },
+        };
+
+        Create().Save(settings);
+
+        Assert.Equal(settings, Create().Load());
+        string written = File.ReadAllText(FilePath);
+        Assert.Contains("\"navigationSide\": \"Bottom\"", written, StringComparison.Ordinal);
+        Assert.Contains("\"navigationDisplay\": \"LargeIconAndTitle\"", written, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("\"navigationSide\": \"Middle\"")]
+    [InlineData("\"navigationSide\": 7")]
+    [InlineData("\"navigationDisplay\": \"Huge\"")]
+    [InlineData("\"navigationDisplay\": 7")]
+    [InlineData("\"cornerRadius\": \"round\"")]
+    public void Load_WithAShellSettingThisVersionDoesNotHave_ReturnsTheDefaults_AndWarns(string setting)
+    {
+        Given($"{{ \"formatVersion\": 1, \"shell\": {{ {setting} }} }}");
+
+        Assert.Equal(new AppSettings(), Create().Load());
+        Assert.True(Warned);
+    }
+
+    /// <summary>A number only means more or less round, so the nearest one on offer is what was meant.</summary>
+    [Theory]
+    [InlineData(-3, 0)]
+    [InlineData(16, 16)]
+    [InlineData(500, ShellSettings.MaxCornerRadius)]
+    public void Load_WithACornerRadiusOutOfRange_TakesTheNearest(int stored, int expected)
+    {
+        Given($"{{ \"theme\": \"Dark\", \"shell\": {{ \"cornerRadius\": {stored} }} }}");
+
+        AppSettings loaded = Create().Load();
+        Assert.Equal(expected, loaded.Shell.CornerRadius);
+        Assert.Equal(AppTheme.Dark, loaded.Theme);
+    }
+
+    [Fact]
+    public void Load_WithNoShellButANull_HasTheShellsDefaults()
+    {
+        Given("{ \"theme\": \"Dark\", \"shell\": null }");
+
+        Assert.Equal(new AppSettings { Theme = AppTheme.Dark }, Create().Load());
+    }
+
     [Fact]
     public void Load_WithAHigherFormatVersion_ReturnsTheDefaults_AndWarns()
     {

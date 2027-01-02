@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.Settings;
 
@@ -16,5 +18,31 @@ internal sealed class FakeThemeService : IThemeService
     internal IReadOnlyList<AppTheme> Applied => _applied;
 
     /// <inheritdoc/>
-    public void Apply(AppTheme theme) => _applied.Add(theme);
+    public event EventHandler? Changed;
+
+    /// <summary>Gets or sets a value indicating whether the operating system is dark, for the variant that follows it.</summary>
+    internal bool SystemIsDark
+    {
+        get;
+        set
+        {
+            field = value;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool IsDark => _applied.LastOrDefault() switch
+    {
+        AppTheme.Light => false,
+        AppTheme.Dark => true,
+        _ => SystemIsDark,
+    };
+
+    /// <inheritdoc/>
+    public void Apply(AppTheme theme)
+    {
+        _applied.Add(theme);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 }

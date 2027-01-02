@@ -1,5 +1,71 @@
 # Enigma.HardCopy Release Notes
 
+## 1.8.0
+
+A release about the desktop app's window. **It has a title bar of its own, with the theme, About and settings at hand, and a
+section in the settings to arrange it all.** Backing up and recovering work as in 1.7.0, and the format is untouched: every
+backup printed by 1.0 to 1.7 recovers, on the desktop and on the phone alike, for files of up to 256 MiB.
+
+### The window
+
+- **The title bar belongs to the app.** The icon and the title are on its left. On its right, three buttons:
+  - **Theme** switches between light and dark, and the choice is kept.
+  - **About** opens the About dialog.
+  - **Settings** leads to the settings page, which also keeps its place at the foot of the navigation bar.
+- **The page that is open stands out more** in the navigation bar, with an accent bar and a tint.
+- **On Linux the window has slightly rounded corners**, where the desktop runs it on X11 or XWayland.
+
+### Settings
+
+- **A new section, *Shell*,** for what the window has around the page. Each choice applies at once and is kept:
+  - the side the navigation bar is on, and whether its entries are small or large, with or without titles;
+  - whether the icon, the title and each of the three buttons are shown;
+  - on Linux, how round the corners are, from 0 to 16.
+
+### Recovering a file
+
+- **A long code typed or pasted by hand wraps and scrolls in its box.** Before, a code ran out of sight to the right, and a
+  long paste was cut off together with the *Add codes* button.
+- **A right click in that box offers cut, copy and paste.**
+
+### Compatibility — the paper is unchanged
+
+- **The backup format is the same EHC1 format.** A PDF printed by 1.8 recovers with 1.0 to 1.7, and the other way round.
+- **The settings file gains a part named `shell`.** A file of 1.7.0 keeps its theme. 1.7.0 reads the new file too, but writes
+  it without that part when a theme is chosen there.
+- **The window opens 40 pixels higher than before**, and can be made no lower than 600 instead of 560: the title bar is now
+  part of that height.
+- **The MSI upgrades 1.4.0 to 1.7.0 in place.** `Enigma.HardCopy.1.8.0.msi` carries the same upgrade code.
+- **HardCopy Recover, the Android app, is unchanged** but for its version. Its `versionCode` is now `10800`, and it installs as
+  an update over a release-signed 1.7.0.
+
+### For developers
+
+- The main window is the `ShellWindow` of Enigma.Avalonia.Desktop. Its menu bar, status bar and right panel are not used.
+- `CurrentSettings` holds the settings in use. Each part of the app changes its own value there, and the whole is written.
+- **The suite grows** from 1,201 to 1,248 tests.
+
+### Dependencies
+
+- `Enigma.Avalonia.Desktop` 1.4.0 → 1.6.0. Every other package is as in 1.7.0.
+
+No package in the solution has a known vulnerability, direct or transitive.
+
+### Known limitations
+
+- **The new window has been run on Linux only**, not yet on Windows.
+- On X11 the window opens 40 pixels to the right of and below the centre of the screen.
+- **Reading a printed page with a real phone has not been recorded yet**, as in 1.7.0. `docs/android.md` says how to test a
+  phone.
+- HardCopy Recover reports two codes that claim the same number, but cannot ask which one to keep. The desktop app can.
+- A save that fails while replacing an existing file loses that file: the system empties it before the first byte is written.
+- The desktop app does not end on a termination signal (`kill`), as in 1.7.0. Closing its window ends it.
+- The MSI is a 32-bit Windows Installer package, so it installs under `Program Files (x86)` on 64-bit Windows. The
+  application it installs is 64-bit.
+- The MSI is not signed.
+
+---
+
 ## 1.7.0
 
 A release about one question: does a printed backup always read back? **Every code is now checked before it is printed, every
