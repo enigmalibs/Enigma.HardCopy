@@ -7,6 +7,8 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Editors;
 using Avalonia.Layout;
 using Enigma.HardCopy.Core;
 using Enigma.HardCopy.Desktop.Resources;
@@ -148,6 +150,63 @@ public sealed class PageViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             await import;
 
             Assert.True(viewModel.Progress.HasMetadata);
+            window.Close();
+        });
+
+    // A code is one line, far longer than the box: it has to wrap, its end has to be in reach, and so does the button under
+    // the text.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALongPaste_ScrollsInTheCodeBox_AboveItsButton(bool focused)
+        => await ui.RunAsync(async () =>
+        {
+            RecoverViewModel viewModel = Recovery();
+            Window window = await new RecoverView { DataContext = viewModel }.ShowAsync();
+            MultiLineTextEditor box = window.GetVisualDescendants().OfType<MultiLineTextEditor>().Single();
+            if (focused)
+            {
+                box.Focus();
+            }
+
+            viewModel.ManualEntry = new string('A', 4_000);
+            await window.SettleAsync();
+
+            Border frame = box.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_Border");
+            ScrollViewer text = box.GetVisualDescendants().OfType<ScrollViewer>().Single();
+            Button add = box.GetVisualDescendants().OfType<Button>().Single(button => button.Command == viewModel.AddCodesCommand);
+            Assert.Equal(focused ? 200 : 198, frame.Bounds.Height);
+            Assert.True(text.Extent.Height > text.Viewport.Height, "There is nothing to scroll.");
+            Assert.Equal(text.Viewport.Width, text.Extent.Width, 1.0);
+            Assert.InRange(Bottom(text), 0, Top(add));
+            Assert.InRange(Bottom(add), 0, Bottom(frame));
+            Assert.InRange(Bottom(frame), 0, box.Bounds.Height);
+
+            text.ScrollToEnd();
+            await window.SettleAsync();
+            Assert.Equal(text.Extent.Height, text.Offset.Y + text.Viewport.Height, 1.0);
+            window.Close();
+
+            double Top(Visual part) => part.TranslatePoint(default, box)!.Value.Y;
+            double Bottom(Visual part) => Top(part) + part.Bounds.Height;
+        });
+
+    // Codes come from elsewhere, so pasting with the mouse is the way in.
+    [Fact]
+    public async Task TheCodeBox_HasTheMenuOfEveryTextBox_OnARightClick()
+        => await ui.RunAsync(async () =>
+        {
+            Window window = await new RecoverView { DataContext = Recovery() }.ShowAsync();
+            MultiLineTextEditor box = window.GetVisualDescendants().OfType<MultiLineTextEditor>().Single();
+            Point place = box.TranslatePoint(new Point(40, 60), window)!.Value;
+
+            window.MouseDown(place, MouseButton.Right);
+            window.MouseUp(place, MouseButton.Right);
+            await window.SettleAsync();
+
+            Assert.NotNull(box.ContextFlyout);
+            Assert.True(box.ContextFlyout.IsOpen);
+            box.ContextFlyout.Hide();
             window.Close();
         });
 
