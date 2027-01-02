@@ -82,16 +82,78 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
                 .FirstOrDefault(tip => tip is not null);
         });
 
-    // Later children are drawn over earlier ones. A question asked during a run must not be under the run's scrim.
     [Fact]
-    public async Task TheHosts_AreDrawnOverThePage_TheDialogOverTheOverlay()
-        => await ui.RunAsync(() =>
+    public async Task TheTitleBar_HasTheIconAndTheTitle_OnTheLeft()
+        => await ui.RunAsync(async () =>
         {
-            MainWindow window = new();
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
 
-            Panel root = Assert.IsType<Panel>(window.Content);
+            Image icon = Assert.IsType<Image>(window.TitleBarIcon);
+            TextBlock title = window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.AppTitle);
 
-            Assert.Equal([window.HostOverlay, window.HostDialog, window.HostInfoBar], root.Children.TakeLast(3));
+            Assert.Equal(new Size(20, 20), icon.Bounds.Size);
+            Rect iconPlace = PlaceOf(icon, window);
+            Rect titlePlace = PlaceOf(title, window);
+            Assert.InRange(iconPlace.Left, 0, 44);
+            Assert.InRange(titlePlace.Left, iconPlace.Right, iconPlace.Right + 20);
+            Assert.True(titlePlace.Bottom <= window.TitleBarHeight, "The title is not in the title bar.");
+            window.Close();
+        });
+
+    // The shell has more to offer than this application has a use for.
+    [Fact]
+    public async Task TheWindow_HasItsNavigationOnTheLeft_AndNoOtherBarOrPanel()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+
+            NavigationView rail = Assert.IsType<NavigationView>(window.NavigationBar);
+            Assert.Equal(NavigationDisplayMode.SmallIconWithTooltip, rail.DisplayMode);
+            Assert.Equal(new Point(0, window.TitleBarHeight), PlaceOf(rail, window).Position);
+            Assert.Null(window.MenuBar);
+            Assert.Null(window.StatusBar);
+            Assert.Null(window.RightPanel);
+            window.Close();
+        });
+
+    // A question asked during a run must not be under the run's scrim: it is the one that answers to a click.
+    [Fact]
+    public async Task ADialog_IsOverTheOverlay_AndABannerOverBoth()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+            Point centre = new(window.Bounds.Width / 2, (window.Bounds.Height + window.TitleBarHeight) / 2);
+
+            window.OverlayHost.Content = new ProgressOverlayCard { Title = "title" };
+            window.OverlayHost.IsOpen = true;
+            await window.SettleAsync();
+            Assert.Same(window.OverlayHost, HostAt(window, centre));
+
+            window.DialogHost.Title = "question";
+            window.DialogHost.Content = new Border { Height = 200 };
+            window.DialogHost.PrimaryButtonText = "Yes";
+            window.DialogHost.IsOpen = true;
+            await window.SettleAsync();
+            Assert.Same(window.DialogHost, HostAt(window, centre));
+
+            window.InfoBarHost.Title = "banner";
+            window.InfoBarHost.IsOpen = true;
+            await window.SettleAsync();
+            Assert.Same(window.InfoBarHost, HostAt(window, PlaceOf(Text(window, "banner"), window).Center));
+            window.Close();
+
+            static TextBlock Text(Window window, string text)
+                => window.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == text);
+
+            static Control? HostAt(MainWindow window, Point point) => (window.InputHitTest(point) as Visual)?
+                .GetSelfAndVisualAncestors()
+                .OfType<Control>()
+                .FirstOrDefault(control => control == window.OverlayHost
+                    || control == window.DialogHost
+                    || control == window.InfoBarHost);
         });
 
     [Fact]
@@ -150,6 +212,11 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
 
         return services.BuildServiceProvider();
     }
+
+    private static Rect PlaceOf(Visual visual, Window window)
+        => visual.TransformToVisual(window) is { } transform
+            ? new Rect(visual.Bounds.Size).TransformToAABB(transform)
+            : throw new InvalidOperationException("Not shown.");
 
     private static async Task<MainWindow> ShowAsync(ServiceProvider provider)
     {

@@ -113,7 +113,7 @@
 | BUG-B4C8         | MSI build deletes signing keys               | DONE        | docs/plan/BUG-B4C8.md         |
 | FEATURE-E7C3     | Enigma shell window                          | IN PROGRESS | docs/plan/FEATURE-E7C3.md     |
 | - PHASE01        | Enigma.Avalonia.Desktop 1.6.0                | DONE        | (in FEATURE-E7C3.md)          |
-| - PHASE02        | Shell window and navigation bar              | TODO        | (in FEATURE-E7C3.md)          |
+| - PHASE02        | Shell window and navigation bar              | DONE        | (in FEATURE-E7C3.md)          |
 | - PHASE03        | Title bar buttons                            | TODO        | (in FEATURE-E7C3.md)          |
 | - PHASE04        | Shell settings, stored and applied           | TODO        | (in FEATURE-E7C3.md)          |
 | - PHASE05        | Shell section on the settings page           | TODO        | (in FEATURE-E7C3.md)          |

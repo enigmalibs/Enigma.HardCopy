@@ -40,7 +40,7 @@ The desktop app runs in the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0. Its 
 
 ## PHASE02 — Shell window and navigation bar
 
-**Status:** TODO
+**Status:** DONE
 
 1. `MainWindow` is a `ShellWindow`: icon and title in the title bar, corner radius 6.
 2. The navigation bar through `AddNavigationBar` with the service, on the left, `SmallIconWithTooltip`.

@@ -54,15 +54,15 @@ public partial class App : Application
             // IFileDialogService below is the LIBRARY's: this file imports Enigma.Avalonia.Desktop.Services and
             // not the application's own Services namespace, which declares an interface of the same name.
             // The application's own picker service wraps this one and is never touched here.
-            services.GetRequiredService<IOverlayService>().RegisterHost(window.HostOverlay);
-            services.GetRequiredService<IContentDialogService>().RegisterHost(window.HostDialog);
-            services.GetRequiredService<IInfoBarService>().RegisterHost(window.HostInfoBar);
+            services.GetRequiredService<IOverlayService>().RegisterHost(window.OverlayHost);
+            services.GetRequiredService<IContentDialogService>().RegisterHost(window.DialogHost);
+            services.GetRequiredService<IInfoBarService>().RegisterHost(window.InfoBarHost);
             services.GetRequiredService<IFileDialogService>().SetStorageProvider(window.StorageProvider);
             services.GetRequiredService<IFolderDialogService>().SetStorageProvider(window.StorageProvider);
 
             // The safety net takes over from the early hooks: what was reported before the container existed is
             // handed over now, and the error dialog shows on the same host as every other question.
-            services.GetRequiredService<ErrorDialog>().RegisterHost(window.HostDialog);
+            services.GetRequiredService<ErrorDialog>().RegisterHost(window.DialogHost);
             IUnhandledErrorReporter errors = services.GetRequiredService<IUnhandledErrorReporter>();
             UnhandledExceptionHooks.Attach(errors);
             desktop.ShutdownRequested += (_, _) => errors.ShutdownStarted();
