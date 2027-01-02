@@ -42,6 +42,14 @@ public static class Strings
     /// <summary>The navigation label of the settings view, on the rail's footer.</summary>
     public static string NavSettings => Get(nameof(NavSettings));
 
+    // ===== Title bar =====
+
+    /// <summary>What the theme button does while the dark variant is on screen.</summary>
+    public static string TitleBarLightTheme => Get(nameof(TitleBarLightTheme));
+
+    /// <summary>What the theme button does while the light variant is on screen.</summary>
+    public static string TitleBarDarkTheme => Get(nameof(TitleBarDarkTheme));
+
     // ===== Backup view =====
 
     /// <summary>The backup view's heading.</summary>

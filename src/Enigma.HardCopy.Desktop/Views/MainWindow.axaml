@@ -1,5 +1,7 @@
 <shell:ShellWindow xmlns="https://github.com/avaloniaui"
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+                   xmlns:res="using:Enigma.HardCopy.Desktop.Resources"
                    xmlns:vm="using:Enigma.HardCopy.Desktop.ViewModels"
                    xmlns:nav="using:Enigma.Avalonia.Desktop.Controls.Navigation"
                    xmlns:shell="using:Enigma.Avalonia.Desktop.Controls.Shell"
@@ -43,5 +45,33 @@
            Height="20"
            RenderOptions.BitmapInterpolationMode="HighQuality" />
   </shell:ShellWindow.TitleBarIcon>
+
+  <!-- On the right, before the window's own buttons. The shell disables them while a dialog or the progress overlay is
+       open. -->
+  <shell:ShellWindow.TitleBarTrailingContent>
+    <StackPanel Orientation="Horizontal">
+      <!-- The icon of the theme a click brings, as the tooltip says. -->
+      <shell:ShellTitleBarButton Command="{Binding Settings.SwitchThemeCommand}"
+                                 ToolTip.Tip="{Binding Settings.SwitchThemeText}"
+                                 AutomationProperties.Name="{Binding Settings.SwitchThemeText}">
+        <Panel>
+          <ei:Icon Kind="Sun" Size="16" IsVisible="{Binding Settings.IsDarkTheme}" />
+          <ei:Icon Kind="Moon" Size="16" IsVisible="{Binding !Settings.IsDarkTheme}" />
+        </Panel>
+      </shell:ShellTitleBarButton>
+
+      <shell:ShellTitleBarButton Command="{Binding Settings.OpenAboutCommand}"
+                                 ToolTip.Tip="{x:Static res:Strings.SettingsAboutButton}"
+                                 AutomationProperties.Name="{x:Static res:Strings.SettingsAboutButton}">
+        <ei:Icon Kind="Info" Size="16" />
+      </shell:ShellTitleBarButton>
+
+      <shell:ShellTitleBarButton Command="{Binding ShowSettingsCommand}"
+                                 ToolTip.Tip="{x:Static res:Strings.NavSettings}"
+                                 AutomationProperties.Name="{x:Static res:Strings.NavSettings}">
+        <ei:Icon Kind="Gear" Size="16" />
+      </shell:ShellTitleBarButton>
+    </StackPanel>
+  </shell:ShellWindow.TitleBarTrailingContent>
 
 </shell:ShellWindow>

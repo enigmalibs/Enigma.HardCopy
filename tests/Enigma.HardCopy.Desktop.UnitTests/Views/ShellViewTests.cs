@@ -4,15 +4,19 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Desktop.Hosting;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.Services;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
@@ -98,6 +102,95 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
             Assert.InRange(iconPlace.Left, 0, 44);
             Assert.InRange(titlePlace.Left, iconPlace.Right, iconPlace.Right + 20);
             Assert.True(titlePlace.Bottom <= window.TitleBarHeight, "The title is not in the title bar.");
+            window.Close();
+        });
+
+    [Fact]
+    public async Task TheTitleBar_HasThemeAboutAndSettings_BeforeTheWindowsOwnButtons()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+
+            provider.GetRequiredService<IThemeService>().Apply(AppTheme.Light);
+            await window.SettleAsync();
+
+            Button[] buttons = [.. window
+                .GetVisualDescendants()
+                .OfType<Button>()
+                .Where(button => button.IsEffectivelyVisible && PlaceOf(button, window).Bottom <= window.TitleBarHeight)
+                .OrderBy(button => PlaceOf(button, window).Left)];
+            string[] own = [Strings.TitleBarDarkTheme, Strings.SettingsAboutButton, Strings.NavSettings];
+            Assert.Equal([.. own, "Minimize", "Maximize", "Close"], buttons.Select(AutomationProperties.GetName));
+            Assert.Equal(own, buttons.Take(3).Select(ToolTip.GetTip));
+            Assert.True(PlaceOf(buttons[0], window).Left > window.Bounds.Width / 2);
+            provider.GetRequiredService<IThemeService>().Apply(AppTheme.System);
+            window.Close();
+        });
+
+    [Fact]
+    public async Task TheThemeButton_BringsTheOtherTheme_AndTheSettingsPageFollows()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+            IThemeService theme = provider.GetRequiredService<IThemeService>();
+            theme.Apply(AppTheme.Light);
+            await window.SettleAsync();
+            Click(window, Strings.NavSettings);
+            await window.SettleAsync();
+            ComboBox choice = window.GetVisualDescendants().OfType<ComboBox>().First();
+
+            Click(window, Strings.TitleBarDarkTheme);
+            await window.SettleAsync();
+            Assert.True(theme.IsDark);
+            Assert.Same(ThemeOption.For(AppTheme.Dark), choice.SelectedItem);
+
+            Click(window, Strings.TitleBarLightTheme);
+            await window.SettleAsync();
+            Assert.False(theme.IsDark);
+            Assert.Same(ThemeOption.For(AppTheme.Light), choice.SelectedItem);
+
+            theme.Apply(AppTheme.System);
+            window.Close();
+        });
+
+    [Fact]
+    public async Task TheSettingsButton_ShowsTheSettingsPage_AsItsEntryOnTheRailDoes()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+            INavigationService navigation = provider.GetRequiredService<INavigationService>();
+            navigation.SelectedItem = navigation.Items[0];
+            await window.SettleAsync();
+
+            Click(window, Strings.NavSettings);
+            await window.SettleAsync();
+
+            Assert.IsType<SettingsView>(window.Content);
+            Assert.Same(navigation.FooterItems.Single(), ((NavigationView)window.NavigationBar!).SelectedItem);
+            window.Close();
+        });
+
+    // Nothing in the title bar may open a second dialog over the first, or leave the page a run belongs to.
+    [Fact]
+    public async Task TheAboutButton_ShowsTheAboutDialog_AndTheButtonsWaitForIt()
+        => await ui.RunAsync(async () =>
+        {
+            await using ServiceProvider provider = Services();
+            MainWindow window = await ShowAsync(provider);
+            provider.GetRequiredService<IContentDialogService>().RegisterHost(window.DialogHost);
+
+            Click(window, Strings.SettingsAboutButton);
+            await window.SettleAsync();
+
+            Assert.True(window.DialogHost.IsOpen);
+            Assert.Single(window.GetVisualDescendants().OfType<AboutView>());
+            Assert.All(
+                window.GetVisualDescendants().OfType<ShellTitleBarButton>(),
+                button => Assert.False(button.IsEffectivelyEnabled));
+            window.DialogHost.IsOpen = false;
             window.Close();
         });
 
@@ -211,6 +304,18 @@ public sealed class ShellViewTests(HeadlessAvaloniaFixture<TestApp> ui)
         services.AddSingleton<IAppSettingsStore>(new FakeAppSettingsStore());
 
         return services.BuildServiceProvider();
+    }
+
+    /// <summary>Clicks a button of the title bar, where a user would.</summary>
+    private static void Click(MainWindow window, string name)
+    {
+        ShellTitleBarButton button = window
+            .GetVisualDescendants()
+            .OfType<ShellTitleBarButton>()
+            .Single(button => AutomationProperties.GetName(button) == name);
+        Point centre = PlaceOf(button, window).Center;
+        window.MouseDown(centre, MouseButton.Left);
+        window.MouseUp(centre, MouseButton.Left);
     }
 
     private static Rect PlaceOf(Visual visual, Window window)

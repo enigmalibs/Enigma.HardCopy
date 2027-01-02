@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Enigma.HardCopy.Desktop.Diagnostics;
+using Enigma.HardCopy.Desktop.Resources;
 using Enigma.HardCopy.Desktop.Settings;
 using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
@@ -126,7 +128,41 @@ public sealed class SettingsViewModelTests
 
         viewModel.SelectedTheme = ThemeOption.For(AppTheme.Dark);
 
-        Assert.Equal([nameof(SettingsViewModel.SelectedTheme)], changed);
+        Assert.Single(changed, nameof(SettingsViewModel.SelectedTheme));
+    }
+
+    [Fact]
+    public void SwitchTheme_ChoosesTheOtherOneThanOnScreen_AndKeepsIt()
+    {
+        FakeThemeService theme = new() { SystemIsDark = true };
+        FakeAppSettingsStore store = new();
+        SettingsViewModel viewModel = new(theme, store, new FakeAboutDialogService());
+
+        viewModel.SwitchThemeCommand.Execute(null);
+        Assert.Equal(AppTheme.Light, viewModel.SelectedTheme.Theme);
+
+        viewModel.SwitchThemeCommand.Execute(null);
+        Assert.Equal(AppTheme.Dark, viewModel.SelectedTheme.Theme);
+
+        Assert.Equal([AppTheme.Light, AppTheme.Dark], theme.Applied);
+        Assert.Equal([AppTheme.Light, AppTheme.Dark], store.Saved.Select(saved => saved.Theme));
+    }
+
+    /// <summary>The system may change its theme while the application follows it, and the button then offers the other one.</summary>
+    [Fact]
+    public void SwitchThemeText_NamesTheThemeAClickBrings_AlsoWhenTheSystemChanges()
+    {
+        FakeThemeService theme = new();
+        SettingsViewModel viewModel = new(theme, new FakeAppSettingsStore(), new FakeAboutDialogService());
+        List<string?> changed = [];
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.Equal((false, Strings.TitleBarDarkTheme), (viewModel.IsDarkTheme, viewModel.SwitchThemeText));
+
+        theme.SystemIsDark = true;
+
+        Assert.Equal((true, Strings.TitleBarLightTheme), (viewModel.IsDarkTheme, viewModel.SwitchThemeText));
+        Assert.Equal([nameof(SettingsViewModel.IsDarkTheme), nameof(SettingsViewModel.SwitchThemeText)], changed);
     }
 
     [Fact]

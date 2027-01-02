@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.HardCopy.Desktop.Resources;
+using Enigma.HardCopy.Desktop.UnitTests.TestDoubles;
 using Enigma.HardCopy.Desktop.ViewModels;
 using Enigma.HardCopy.Desktop.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -116,11 +117,12 @@ public sealed class MainWindowViewModelTests
     {
         ServiceProvider services = new ServiceCollection().BuildServiceProvider();
 
-        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(null!, new NavigationService(), BackupIcon, RecoverIcon, SettingsIcon));
-        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, null!, BackupIcon, RecoverIcon, SettingsIcon));
-        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, new NavigationService(), null!, RecoverIcon, SettingsIcon));
-        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, new NavigationService(), BackupIcon, null!, SettingsIcon));
-        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, new NavigationService(), BackupIcon, RecoverIcon, null!));
+        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(null!, new NavigationService(), Settings(), BackupIcon, RecoverIcon, SettingsIcon));
+        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, null!, Settings(), BackupIcon, RecoverIcon, SettingsIcon));
+        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, new NavigationService(), null!, BackupIcon, RecoverIcon, SettingsIcon));
+        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, new NavigationService(), Settings(), null!, RecoverIcon, SettingsIcon));
+        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, new NavigationService(), Settings(), BackupIcon, null!, SettingsIcon));
+        Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(services, new NavigationService(), Settings(), BackupIcon, RecoverIcon, null!));
     }
 
     private static MainWindowViewModel Create(
@@ -129,9 +131,13 @@ public sealed class MainWindowViewModelTests
         => new(
             services ?? new ServiceCollection().BuildServiceProvider(),
             navigation ?? new NavigationService(),
+            Settings(),
             BackupIcon,
             RecoverIcon,
             SettingsIcon);
+
+    private static SettingsViewModel Settings()
+        => new(new FakeThemeService(), new FakeAppSettingsStore(), new FakeAboutDialogService());
 
     private sealed class StubPage : UserControl;
 

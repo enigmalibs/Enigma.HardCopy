@@ -111,6 +111,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(provider => new MainWindowViewModel(
                 provider,
                 provider.GetRequiredService<LibraryNavigation>(),
+                provider.GetRequiredService<SettingsViewModel>(),
                 AppIcons.Backup,
                 AppIcons.Recover,
                 AppIcons.Settings));

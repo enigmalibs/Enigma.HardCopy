@@ -13,7 +13,7 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 
 /// <summary>
 /// The settings page: the appearance of the application — the one preference it keeps — and the way to its About
-/// dialog.
+/// dialog. The buttons of the title bar for both are this ViewModel's too.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,7 +26,11 @@ namespace Enigma.HardCopy.Desktop.ViewModels;
 /// through <see cref="IThemeService"/>, and it writes the choice through <see cref="IAppSettingsStore"/>. The
 /// stored choice is read once here, into the backing field rather than through the property, because
 /// <c>App</c> has already applied it before the window was shown — going through the setter would repaint
-/// what is already painted and rewrite the file on every first visit to this page.
+/// what is already painted and rewrite the file at every start.
+/// </para>
+/// <para>
+/// The title bar's button makes the same choice by the same property, so the selector on the page and the button are
+/// never of two minds.
 /// </para>
 /// </remarks>
 public sealed class SettingsViewModel : ObservableObject
@@ -51,6 +55,7 @@ public sealed class SettingsViewModel : ObservableObject
         _about = about;
 
         OpenAboutCommand = new AsyncRelayCommand(_about.ShowAsync);
+        SwitchThemeCommand = new RelayCommand(OnSwitchTheme);
 
         // A page that throws while being built is a blank window, so a stored value outside the enum falls
         // back here as well — the store already guards its own file, this guards the contract.
@@ -59,6 +64,7 @@ public sealed class SettingsViewModel : ObservableObject
 
         // Last: what was stored is already applied, and only a choice made from here on is worth a repaint and a write.
         PropertyChanged += OnThemeChosen;
+        _theme.Changed += OnThemeOnScreenChanged;
     }
 
     /// <summary>Gets the about row's description: the product's name and the version of the running build.</summary>
@@ -70,6 +76,18 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>Gets the command that opens the About dialog.</summary>
     public AsyncRelayCommand OpenAboutCommand { get; }
+
+    /// <summary>
+    /// Gets the command that chooses the light variant while the dark one is on screen, and the other way round. Following
+    /// the system ends with it, and is chosen again on the page.
+    /// </summary>
+    public RelayCommand SwitchThemeCommand { get; }
+
+    /// <summary>Gets a value indicating whether the dark variant is on screen, chosen or the system's.</summary>
+    public bool IsDarkTheme => _theme.IsDark;
+
+    /// <summary>Gets what <see cref="SwitchThemeCommand"/> does now, in words.</summary>
+    public string SwitchThemeText => IsDarkTheme ? Strings.TitleBarLightTheme : Strings.TitleBarDarkTheme;
 
     /// <summary>Gets the variants on offer.</summary>
     public IReadOnlyList<ThemeOption> Themes => ThemeOption.All;
@@ -86,6 +104,14 @@ public sealed class SettingsViewModel : ObservableObject
                 SetProperty(ref field, value);
             }
         }
+    }
+
+    private void OnSwitchTheme() => SelectedTheme = ThemeOption.For(IsDarkTheme ? AppTheme.Light : AppTheme.Dark);
+
+    private void OnThemeOnScreenChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(SwitchThemeText));
     }
 
     private void OnThemeChosen(object? sender, PropertyChangedEventArgs e)

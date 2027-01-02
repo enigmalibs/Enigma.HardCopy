@@ -81,6 +81,14 @@
     <value>Settings</value>
   </data>
 
+  <!-- Title bar -->
+  <data name="TitleBarLightTheme" xml:space="preserve">
+    <value>Switch to the light theme</value>
+  </data>
+  <data name="TitleBarDarkTheme" xml:space="preserve">
+    <value>Switch to the dark theme</value>
+  </data>
+
   <!-- ===== Backup view ===== -->
   <data name="BackupHeader" xml:space="preserve">
     <value>Back up a file to paper</value>

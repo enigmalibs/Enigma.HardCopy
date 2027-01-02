@@ -35,8 +35,8 @@
         </ComboBox>
       </controls:SettingsCard>
 
-      <!-- The About dialog every Enigma app shares (icon, name, version, build, copyright) opens from here: the
-           rail holds the pages, and this application has no menu to put it on. -->
+      <!-- The About dialog every Enigma app shares (icon, name, version, build, copyright) opens from here, and from
+           the title bar. -->
       <controls:SettingsCard Header="{x:Static res:Strings.SettingsAboutLabel}"
                              Description="{Binding AboutNote}"
                              IconData="{ei:IconGeometry Info}">
